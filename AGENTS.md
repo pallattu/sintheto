@@ -18,12 +18,11 @@ Sintheto currently has no third-party runtime dependencies. App definitions use 
 
 ## Code hygiene and best practices
 
-### File size and modularity
+### Modularity and cohesion
 
-- Target 300 lines or fewer per source file in `src/` and `scripts/`, with a hard limit of 400 lines for any new file.
-- Do not keep growing files that are already over 400 lines. When adding substantial behavior to an oversized file, extract cohesive responsibilities into focused sibling modules instead.
-- Keep test files focused on one module or feature area, and split them when they grow past roughly 400 to 500 lines.
-- Separate concerns cleanly: avoid combining HTTP routing, state management, validation, and large HTML/CSS or client script templates in a single module.
+- Prioritize cohesion and clear ownership over arbitrary file line-count limits; keep tightly related code together instead of splitting files just to hit a line cap.
+- Separate distinct concerns cleanly: extract sibling modules when a file mixes unrelated responsibilities (for example, HTTP routing, state management, validation, and large HTML/CSS or client script templates).
+- Organize test files by module or feature area rather than splitting them by line count.
 
 ### Functions, style, and cleanup
 
