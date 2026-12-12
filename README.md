@@ -6,7 +6,7 @@ Sintheto runs internal tools and workflows from JSON blueprints. Run the CLI
 on your infrastructure or embed the runtime in a Node.js project. Keep
 blueprints in your repository and store records separately.
 
-Live Showcase and Studio Demo: https://jacob-git.github.io/sintheto/
+Live Showcase and Studio Demo: https://pallattu.github.io/sintheto/
 
 ## Get started
 
@@ -15,7 +15,7 @@ You'll need Node.js 22 or newer. The runtime has no third-party dependencies.
 Clone the repository and run the built-in showcase and Studio locally:
 
 ```sh
-git clone https://github.com/jacob-git/sintheto.git
+git clone https://github.com/pallattu/sintheto.git
 cd sintheto
 npm run showcase
 ```

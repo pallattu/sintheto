@@ -1,7 +1,7 @@
 # Security reports
 
 Please report suspected security vulnerabilities privately through
-[GitHub Private Vulnerability Reporting](https://github.com/jacob-git/sintheto/security/advisories/new).
+[GitHub Private Vulnerability Reporting](https://github.com/pallattu/sintheto/security/advisories/new).
 Do not open public GitHub issues for suspected security vulnerabilities.
 
 Include the affected commit or version, component, expected and observed

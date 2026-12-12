@@ -220,7 +220,7 @@ export async function buildDemoSite(outDir = 'dist-demo') {
       if (entry.out === 'index.html') {
         body = body.replace(
           '<span class="runtime-label"><span></span>Local workspace</span>',
-          '<a class="runtime-label" href="https://github.com/jacob-git/sintheto" target="_blank" rel="noopener"><span></span>Live demo · GitHub</a>'
+          '<a class="runtime-label" href="https://github.com/pallattu/sintheto" target="_blank" rel="noopener"><span></span>Live demo · GitHub</a>'
         );
       }
       const dest = join(targetDir, entry.out);

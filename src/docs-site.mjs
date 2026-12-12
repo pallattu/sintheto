@@ -13,7 +13,7 @@ export const docsScript = readFileSync(new URL('./docs-client.mjs', import.meta.
 export const docsSchemaJson = readFileSync(new URL('../docs/app-v1.schema.json', import.meta.url), 'utf8');
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-const repoBlobBase = 'https://github.com/jacob-git/sintheto/blob/main/';
+const repoBlobBase = 'https://github.com/pallattu/sintheto/blob/main/';
 
 const curatedGroups = [
   {

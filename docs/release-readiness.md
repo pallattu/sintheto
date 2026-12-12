@@ -66,4 +66,4 @@ does not install the browser tools.
 One-time setup required on npm / GitHub before the first workflow run can publish:
 
 - Add a granular npm publish token for `@pallattu/sintheto` as repository secret `NPM_TOKEN` in GitHub Settings (`Settings -> Secrets and variables -> Actions`), OR
-- Configure Trusted Publishing on `npmjs.com` for package `@pallattu/sintheto` linking repository `jacob-git/sintheto` and workflow `publish-npm.yml` (after the initial package exists on npm under `@pallattu`).
+- Configure Trusted Publishing on `npmjs.com` for package `@pallattu/sintheto` linking repository `pallattu/sintheto` and workflow `publish-npm.yml` (after the initial package exists on npm under `@pallattu`).

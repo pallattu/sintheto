@@ -28,7 +28,7 @@ One summary for the owner to review completed engineering gates alongside the re
 
 - [x] Owner selects and commits software license (`Apache-2.0` in [LICENSE](../LICENSE), [NOTICE](../NOTICE), and [CITATION.cff](../CITATION.cff)).
 - [x] Full Git commit history audited for private material, credentials, or oversized binaries (clean single-author history `Jacob George <jacob.ptpm@gmail.com>`).
-- [x] Private vulnerability reporting channel updated in [SECURITY.md](../SECURITY.md) (`https://github.com/jacob-git/sintheto/security/advisories/new`).
-- [x] Public GitHub repository enabled (`https://github.com/jacob-git/sintheto`) with GitHub Pages showcase live (`https://jacob-git.github.io/sintheto/`).
+- [x] Private vulnerability reporting channel updated in [SECURITY.md](../SECURITY.md) (`https://github.com/pallattu/sintheto/security/advisories/new`).
+- [x] Public GitHub repository enabled (`https://github.com/pallattu/sintheto`) with GitHub Pages showcase live (`https://pallattu.github.io/sintheto/`).
 - [x] Published to npm as `@pallattu/sintheto` with automated CI channels (`@canary` on `main` and `@latest` on `v*.*.*` tags).
 - [ ] Owner records ongoing GA launch bar sign-off after external pilot (`SIN-805`).
