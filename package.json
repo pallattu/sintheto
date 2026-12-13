@@ -22,7 +22,13 @@
     "nodejs"
   ],
   "type": "module",
-  "exports": "./src/index.mjs",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
   "bin": {
     "sintheto": "src/cli.mjs"
   },
@@ -38,6 +44,7 @@
   },
   "files": [
     "src/",
+    "types/",
     "apps/",
     "docs/",
     "README.md",

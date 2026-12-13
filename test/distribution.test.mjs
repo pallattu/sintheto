@@ -63,6 +63,11 @@ test('one offline tarball installation runs the CLI and the Node.js quickstart',
   const manifest = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
   assert.equal(manifest.private, false);
   assert.ok(!manifest.dependencies || !Object.keys(manifest.dependencies).length);
+  assert.equal(manifest.types, './types/index.d.ts');
+  assert.equal(manifest.exports?.['.']?.types, './types/index.d.ts');
+  assert.equal(manifest.exports?.['.']?.import, './src/index.mjs');
+  const installedTypes = await readFile(join(installed, 'types', 'index.d.ts'), 'utf8');
+  assert.match(installedTypes, /export declare function createAppServer\b/);
   const blueprints = join(host, 'blueprints');
   await mkdir(blueprints);
   for (const app of ['requests.json', 'directory.json']) await copyFile(join(installed, 'apps', app), join(blueprints, app));
