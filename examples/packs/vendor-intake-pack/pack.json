@@ -1,0 +1,30 @@
+{
+  "manifestVersion": 1,
+  "id": "vendor-intake-pack",
+  "version": "1.0.0",
+  "name": "Vendor Intake Pack",
+  "summary": "Manage vendor records with USD spend tracking, CSV import/export, lifecycle archiving, and legal review approvals.",
+  "kind": "workflow-pack",
+  "runtimeVersion": "0.2.0",
+  "tags": ["procurement", "vendors", "compliance"],
+  "author": "Pallattu",
+  "license": "Apache-2.0",
+  "capabilities": {
+    "requires": [
+      "operations-overview",
+      "entity-list",
+      "form",
+      "workflow",
+      "record"
+    ]
+  },
+  "blueprints": [
+    {
+      "id": "vendor-intake",
+      "title": "Vendor Intake Desk",
+      "path": "./blueprints/vendor-intake.json",
+      "summary": "Track vendor onboarding details, NDA status, and legal review decisions.",
+      "fixtures": "./fixtures/vendor-intake-fixtures.json"
+    }
+  ]
+}

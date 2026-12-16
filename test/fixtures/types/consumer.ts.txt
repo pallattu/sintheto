@@ -1,14 +1,21 @@
 import { createServer } from 'node:http';
 import {
   attachAppRuntime,
+  bundledPacksDir,
   createAppServer,
   createBuiltinRegistry,
   createFileStorage,
+  discoverPackRegistry,
+  installShareablePack,
+  loadShareablePack,
+  materializePackBlueprints,
   validateBlueprint,
+  validatePackManifest,
   type BlueprintDefinition,
   type EntityDefinition,
   type FileStorage,
-  type LoadedAppsResult
+  type LoadedAppsResult,
+  type PackManifest
 } from '@pallattu/sintheto';
 
 const registry = createBuiltinRegistry();
@@ -114,3 +121,40 @@ attachAppRuntime(createServer(), { directory: './apps' });
 attachAppRuntime(createServer(), { dataDirectory: './data' });
 // @ts-expect-error attachAppRuntime rejects empty options.
 attachAppRuntime(createServer(), {});
+
+// SIN-602 positive cases: shareable pack manifest, discovery, installation, and materialization.
+const packManifest: PackManifest = {
+  manifestVersion: 1,
+  id: 'sample-pack',
+  version: '1.0.0',
+  name: 'Sample Pack',
+  summary: 'Sample shareable pack.',
+  kind: 'workflow-pack',
+  blueprints: [{ id: 'sample-app', title: 'Sample App', path: './blueprints/sample.json' }]
+};
+validatePackManifest(packManifest);
+
+async function exercisePacks(): Promise<void> {
+  const discovered = await discoverPackRegistry(bundledPacksDir, { kind: 'workflow-pack' });
+  const loaded = await loadShareablePack(bundledPacksDir + '/it-access-approvals', {
+    registry,
+    allowExtensions: false
+  });
+  await installShareablePack(loaded, { registry, allowExtensions: false });
+  await materializePackBlueprints(loaded, './apps', { overwrite: false });
+  void discovered;
+}
+void exercisePacks;
+
+// SIN-602 negative cases: invalid pack kind and missing required registry option.
+validatePackManifest({
+  manifestVersion: 1,
+  id: 'bad-pack',
+  version: '1.0.0',
+  name: 'Bad Pack',
+  summary: 'Invalid kind.',
+  // @ts-expect-error Unknown pack kind must fail TypeScript validation.
+  kind: 'unknown-pack'
+});
+// @ts-expect-error installShareablePack requires registry in options.
+void installShareablePack(bundledPacksDir + '/it-access-approvals', {});

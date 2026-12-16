@@ -1683,6 +1683,127 @@ export interface ServeMcpStdioOptions {
   errorOutput?: Writable;
 }
 
+export type PackKind = 'workflow-pack' | 'capability-pack' | 'hybrid-pack';
+
+export interface PackBlueprintEntry {
+  id: string;
+  title: string;
+  path: string;
+  summary?: string;
+  fixtures?: string;
+}
+
+export interface PackExtensionEntry {
+  module: string;
+  exportName?: string;
+}
+
+export interface PackCapabilitiesSpec {
+  provides?: string[];
+  requires?: string[];
+}
+
+export interface PackManifest {
+  manifestVersion: 1;
+  id: string;
+  version: string;
+  name: string;
+  summary: string;
+  kind: PackKind;
+  runtimeVersion?: string;
+  tags?: string[];
+  author?: string;
+  license?: string;
+  capabilities?: PackCapabilitiesSpec;
+  permissions?: string[];
+  blueprints?: PackBlueprintEntry[];
+  extension?: PackExtensionEntry;
+}
+
+export interface LoadedPackBlueprint {
+  readonly id: string;
+  readonly title: string;
+  readonly path: string;
+  readonly summary: string | null;
+  readonly definition: Readonly<BlueprintDefinition>;
+}
+
+export interface LoadedShareablePack {
+  readonly manifest: Readonly<PackManifest>;
+  readonly rootDir: string;
+  readonly digest: string;
+  readonly runtimeCompatible: boolean;
+  readonly extensionLoaded: boolean;
+  readonly extensionPack: CapabilityPack | null;
+  readonly blueprints: readonly LoadedPackBlueprint[];
+  readonly fixtures: Readonly<Record<string, readonly Record<string, unknown>[]>>;
+  readonly warnings: readonly string[];
+}
+
+export interface PackRegistryEntry {
+  readonly id: string;
+  readonly version: string;
+  readonly name: string;
+  readonly summary: string;
+  readonly kind: PackKind;
+  readonly tags: readonly string[];
+  readonly permissions: readonly string[];
+  readonly blueprints: readonly string[];
+  readonly hasExtension: boolean;
+  readonly extensionLoaded: boolean;
+  readonly runtimeCompatible: boolean;
+  readonly digest: string;
+  readonly rootDir: string;
+  readonly warnings: readonly string[];
+}
+
+export interface PackRegistryResult {
+  readonly packs: ReadonlyMap<string, LoadedShareablePack>;
+  readonly entries: readonly PackRegistryEntry[];
+  readonly errors: readonly string[];
+  readonly digest: string;
+}
+
+export interface LoadShareablePackOptions {
+  registry?: CapabilityRegistry;
+  allowExtensions?: boolean;
+  grantPermissions?: readonly string[];
+  validateBlueprints?: boolean;
+}
+
+export interface DiscoverPackRegistryOptions extends LoadShareablePackOptions {
+  kind?: PackKind;
+  tag?: string;
+  query?: string;
+}
+
+export interface InstallShareablePackOptions {
+  registry: CapabilityRegistry;
+  allowExtensions?: boolean;
+  grantPermissions?: readonly string[];
+}
+
+export interface InstalledShareablePack {
+  readonly pack: LoadedShareablePack;
+  readonly installedExtension: boolean;
+  readonly blueprints: readonly BlueprintDefinition[];
+  readonly diagnosis: Readonly<CompatibilityDiagnosis>;
+}
+
+export interface MaterializePackOptions {
+  overwrite?: boolean;
+  allowExtensions?: boolean;
+  grantPermissions?: readonly string[];
+  registry?: CapabilityRegistry;
+}
+
+export interface MaterializePackResult {
+  readonly packId: string;
+  readonly version: string;
+  readonly targetDir: string;
+  readonly files: readonly string[];
+}
+
 export declare function attachAppRuntime(server: Server, options: AppServerOptions): RequestListener;
 export declare function createAppServer(options: AppServerOptions): Server;
 export declare function createBuiltinRegistry(): CapabilityRegistry;
@@ -1839,3 +1960,25 @@ export declare function verifySignedIdToken(
 ): Readonly<IdTokenClaims>;
 export declare function createMcpServer(options?: McpServerOptions): McpServer;
 export declare function serveMcpStdio(options?: ServeMcpStdioOptions): Promise<void>;
+export declare const bundledPacksDir: string;
+export declare function validatePackManifest(
+  manifest: PackManifest,
+  sourceLabel?: string
+): Readonly<PackManifest>;
+export declare function loadShareablePack(
+  packDir: string,
+  options?: LoadShareablePackOptions
+): Promise<LoadedShareablePack>;
+export declare function discoverPackRegistry(
+  packsDir?: string,
+  options?: DiscoverPackRegistryOptions
+): Promise<PackRegistryResult>;
+export declare function installShareablePack(
+  packOrDir: string | LoadedShareablePack,
+  options: InstallShareablePackOptions
+): Promise<InstalledShareablePack>;
+export declare function materializePackBlueprints(
+  packOrDir: string | LoadedShareablePack,
+  targetDir: string,
+  options?: MaterializePackOptions
+): Promise<MaterializePackResult>;

@@ -26,7 +26,7 @@ test('repeatable release verification emits traceable evidence and blocks regres
   assert.ok(evidence.commit && evidence.nodeVersion === process.version);
   assert.deepEqual(
     evidence.checks.map(c => c.name),
-    ['dependency-audit', 'validate-apps', 'validate-starters', 'catalog-export', 'compat-fixture-restore', 'pack-check']
+    ['dependency-audit', 'validate-apps', 'validate-starters', 'validate-packs', 'catalog-export', 'compat-fixture-restore', 'pack-check']
   );
   assert.ok(evidence.checks.every(c => c.ok === true));
 

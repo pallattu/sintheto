@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 1,
+  "id": "it-access-approvals",
+  "version": "1.0.0",
+  "name": "IT Access Approvals",
+  "summary": "Multi-stage system access intake, level-based security routing, 48-hour SLA tracking, and approved systems catalog.",
+  "kind": "workflow-pack",
+  "runtimeVersion": "0.2.0",
+  "tags": ["it-ops", "approvals", "access"],
+  "author": "Pallattu",
+  "license": "Apache-2.0",
+  "capabilities": {
+    "requires": [
+      "operations-overview",
+      "content-page",
+      "workflow-intake",
+      "workflow",
+      "entity-list",
+      "form",
+      "records",
+      "record"
+    ]
+  },
+  "blueprints": [
+    {
+      "id": "it-access-approvals",
+      "title": "IT Access Approvals",
+      "path": "./blueprints/it-access-approvals.json",
+      "summary": "Track access requests across manager and security review queues with a 48-hour SLA.",
+      "fixtures": "./fixtures/it-access-approvals-fixtures.json"
+    }
+  ]
+}

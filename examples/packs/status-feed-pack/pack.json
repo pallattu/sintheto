@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 1,
+  "id": "status-feed-pack",
+  "version": "1.0.0",
+  "name": "Service Status Feed Pack",
+  "summary": "Hybrid pack combining a permissioned status-feed capability and connector with an incident tracking workflow.",
+  "kind": "hybrid-pack",
+  "runtimeVersion": "0.2.0",
+  "tags": ["operations", "status", "connector"],
+  "author": "Pallattu",
+  "license": "Apache-2.0",
+  "capabilities": {
+    "provides": ["status-feed"],
+    "requires": ["text", "workflow"]
+  },
+  "permissions": ["status-feed:read"],
+  "blueprints": [
+    {
+      "id": "service-status",
+      "title": "Service Status Board",
+      "path": "./blueprints/service-status.json",
+      "summary": "Live connector-backed service health board paired with an incident tracking workflow."
+    }
+  ],
+  "extension": {
+    "module": "./extension.mjs",
+    "exportName": "statusFeedPack"
+  }
+}

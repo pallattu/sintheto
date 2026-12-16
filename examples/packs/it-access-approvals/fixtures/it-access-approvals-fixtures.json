@@ -1,0 +1,28 @@
+[
+  {
+    "scope": "entity",
+    "collection": "systems",
+    "rows": [
+      { "id": "sys-ledger", "values": { "name": "Northline Ledger", "owner": "Finance Ops", "tier": 3 } },
+      { "id": "sys-helpdesk", "values": { "name": "Support Portal", "owner": "Customer Ops", "tier": 1 } }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "access-requests",
+    "rows": [
+      {
+        "id": "req-access-1",
+        "text": "Admin export access for quarterly close",
+        "state": "security-review",
+        "values": { "system-name": "Northline Ledger", "team": "Finance", "access-level": 3 }
+      },
+      {
+        "id": "req-access-2",
+        "text": "Agent queue view for new support hire",
+        "state": "manager-review",
+        "values": { "system-name": "Support Portal", "team": "Support", "access-level": 1 }
+      }
+    ]
+  }
+]

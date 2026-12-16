@@ -1,0 +1,40 @@
+[
+  {
+    "scope": "entity",
+    "collection": "vendors",
+    "rows": [
+      {
+        "id": "vnd-1",
+        "values": {
+          "name": "Cedar Logistics",
+          "category": "Freight",
+          "annual-spend": 18500,
+          "nda-signed": true,
+          "review-date": "2026-12-20"
+        }
+      },
+      {
+        "id": "vnd-2",
+        "values": {
+          "name": "Harbor Packaging",
+          "category": "Supplies",
+          "annual-spend": 4200,
+          "nda-signed": false,
+          "review-date": "2027-01-15"
+        }
+      }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "reviews",
+    "rows": [
+      {
+        "id": "rev-1",
+        "text": "Harbor Packaging annual supply agreement",
+        "state": "legal-review",
+        "values": { "category": "Supplies" }
+      }
+    ]
+  }
+]

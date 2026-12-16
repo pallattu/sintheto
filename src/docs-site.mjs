@@ -65,6 +65,7 @@ const curatedGroups = [
     title: 'Integrations & Packs',
     entries: [
       { slug: 'connectors', title: 'Connectors, mapping & sync', source: 'docs/connectors.md' },
+      { slug: 'packs', title: 'Shareable workflow & capability packs', source: 'docs/packs.md' },
       { slug: 'webhook-connector', title: 'Webhook ERP connector example', source: 'examples/webhook-connector/README.md' },
       { slug: 'compatibility', title: 'Pack & connector compatibility', source: 'docs/compatibility.md' },
       { slug: 'pilot-integration-spec', title: 'Flagship ERP integration spec', source: 'docs/pilot-integration-spec.md' }

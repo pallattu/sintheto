@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
 import { validate } from '../src/definition.mjs';
+import { bundledPacksDir } from '../src/pack-registry.mjs';
 import { createFileStorage } from '../src/storage.mjs';
 import { restoreStorage } from '../src/storage-snapshot.mjs';
 
@@ -91,6 +92,18 @@ export function verifyRelease(argv = process.argv.slice(2)) {
       validate(def, registry);
     }
     return { validated: templateFiles.length };
+  }));
+
+  checks.push(runCheck('validate-packs', () => {
+    const res = spawnSync(process.execPath, [
+      'src/cli.mjs', 'packs', 'validate', bundledPacksDir,
+      '--allow-extensions', '--grant', 'status-feed:read', '--json'
+    ], { encoding: 'utf8' });
+    if (res.status !== 0) {
+      throw new Error((res.stderr || res.stdout || 'Pack validation failed').trim());
+    }
+    const parsed = JSON.parse(res.stdout);
+    return { validated: parsed.validated, packs: parsed.entries.map(entry => entry.id) };
   }));
 
   checks.push(runCheck('catalog-export', () => {

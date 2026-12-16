@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "id": "vendor-intake",
+  "title": "Vendor Intake Desk",
+  "presentation": "workspace",
+  "entities": [
+    {
+      "id": "vendors",
+      "label": "Vendors",
+      "fields": [
+        { "id": "name", "label": "Vendor name", "type": "text", "required": true },
+        { "id": "category", "label": "Category", "type": "text", "required": true },
+        { "id": "annual-spend", "label": "Estimated annual spend", "type": "number", "currency": "USD", "default": 0 },
+        { "id": "nda-signed", "label": "NDA signed", "type": "boolean", "default": false },
+        { "id": "review-date", "label": "Target review date", "type": "date" }
+      ],
+      "unique": [["name"]]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "Vendor directory",
+      "blocks": [
+        {
+          "type": "operations-overview",
+          "eyebrow": "VENDOR ONBOARDING",
+          "heading": "Keep vendor reviews and NDA checks in one place.",
+          "body": "Maintain the active vendor list, import or export records via CSV, and route new engagements through legal review.",
+          "source": "reviews",
+          "links": [
+            { "page": "onboard", "label": "Add vendor" },
+            { "page": "reviews", "label": "Open legal review queue" }
+          ],
+          "metrics": [
+            { "label": "All onboarding reviews", "page": "reviews" },
+            { "label": "Awaiting legal review", "states": ["legal-review"], "page": "reviews" },
+            { "label": "Approved vendors", "states": ["approved"], "page": "reviews" }
+          ]
+        },
+        {
+          "type": "entity-list",
+          "id": "vendor-directory",
+          "heading": "Registered vendors",
+          "entity": "vendors",
+          "columns": ["name", "category", "annual-spend", "nda-signed", "review-date"],
+          "search": ["name", "category"],
+          "filters": ["category", "nda-signed"],
+          "sort": ["name", "annual-spend"],
+          "editable": true,
+          "lifecycle": true,
+          "portability": true
+        }
+      ]
+    },
+    {
+      "id": "onboard",
+      "title": "Add vendor",
+      "blocks": [
+        {
+          "type": "form",
+          "id": "add-vendor",
+          "heading": "Register a vendor",
+          "entity": "vendors",
+          "intro": "Enter the vendor profile and target legal review date."
+        }
+      ]
+    },
+    {
+      "id": "reviews",
+      "title": "Legal review",
+      "blocks": [
+        {
+          "type": "workflow",
+          "id": "reviews",
+          "heading": "Vendor onboarding reviews",
+          "fieldLabel": "Vendor and scope summary",
+          "initial": "intake",
+          "queueFilters": true,
+          "compactDecisions": true,
+          "detailPage": "review",
+          "textFields": [
+            { "id": "category", "label": "Category", "required": true }
+          ],
+          "states": [
+            { "id": "intake", "label": "Intake" },
+            { "id": "legal-review", "label": "Legal review", "next": ["approved", "rejected"] },
+            { "id": "approved", "label": "Approved" },
+            { "id": "rejected", "label": "Rejected" }
+          ],
+          "events": {
+            "created": [
+              { "type": "set-state", "state": "legal-review" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Review details",
+      "recordSource": "reviews",
+      "blocks": [
+        {
+          "type": "record",
+          "heading": "Onboarding review details",
+          "columns": ["category"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "service-status",
+  "title": "Service Status Board",
+  "pages": [
+    {
+      "id": "home",
+      "title": "Service Status Board",
+      "blocks": [
+        {
+          "type": "text",
+          "heading": "Platform status overview",
+          "body": "Review live connector feeds for core and edge services, and log incidents below."
+        },
+        {
+          "type": "status-feed",
+          "heading": "Core services",
+          "connector": "service-status-feed",
+          "operation": "list",
+          "input": { "group": "core" },
+          "columns": ["service", "state", "uptime"]
+        },
+        {
+          "type": "status-feed",
+          "heading": "Edge services",
+          "connector": "service-status-feed",
+          "operation": "list",
+          "input": { "group": "edge" },
+          "columns": ["service", "state", "uptime"]
+        },
+        {
+          "type": "workflow",
+          "id": "incidents",
+          "heading": "Active incidents",
+          "fieldLabel": "Incident summary",
+          "initial": "investigating",
+          "states": [
+            { "id": "investigating", "label": "Investigating", "next": ["mitigated", "resolved"] },
+            { "id": "mitigated", "label": "Mitigated", "next": ["resolved"] },
+            { "id": "resolved", "label": "Resolved" }
+          ]
+        }
+      ]
+    }
+  ]
+}

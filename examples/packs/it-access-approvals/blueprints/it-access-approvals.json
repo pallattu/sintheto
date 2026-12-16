@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "id": "it-access-approvals",
+  "title": "IT Access Approvals",
+  "presentation": "workspace",
+  "entities": [
+    {
+      "id": "systems",
+      "label": "Managed systems",
+      "fields": [
+        { "id": "name", "label": "System name", "type": "text", "required": true },
+        { "id": "owner", "label": "Owner team", "type": "text", "required": true },
+        { "id": "tier", "label": "Access tier", "type": "number", "required": true, "default": 1 }
+      ],
+      "unique": [["name"]]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "Access overview",
+      "blocks": [
+        {
+          "type": "operations-overview",
+          "eyebrow": "IDENTITY AND ACCESS",
+          "heading": "Keep system access reviews accountable.",
+          "body": "Submit access requests, route privileged tiers through security review, and track open approvals against a 48-hour SLA.",
+          "source": "access-requests",
+          "links": [
+            { "page": "intake", "label": "Request access" },
+            { "page": "queue", "label": "Open review queue" },
+            { "page": "systems", "label": "View systems catalog" }
+          ],
+          "metrics": [
+            { "label": "Total requests", "page": "register" },
+            { "label": "Manager review", "states": ["manager-review"], "page": "queue" },
+            { "label": "Security review", "states": ["security-review"], "page": "queue" },
+            { "label": "Provisioned", "states": ["provisioned"], "page": "register" }
+          ]
+        },
+        {
+          "type": "content-page",
+          "heading": "How routing works",
+          "body": "Requests below tier 3 go to manager review. Requests at tier 3 or higher escalate directly to security review.",
+          "sections": [
+            { "heading": "01 · Request", "body": "Provide the target system, requester team, and requested access level." },
+            { "heading": "02 · Review", "body": "Approvers record a mandatory decision reason before access is provisioned or declined." },
+            { "heading": "03 · Audit", "body": "Every decision and SLA timestamp remains visible in the access register." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intake",
+      "title": "Request access",
+      "blocks": [
+        { "type": "workflow-intake", "heading": "New access request", "source": "access-requests" }
+      ]
+    },
+    {
+      "id": "queue",
+      "title": "Review queue",
+      "blocks": [
+        {
+          "type": "workflow",
+          "id": "access-requests",
+          "heading": "Access requests",
+          "fieldLabel": "Request summary",
+          "initial": "intake",
+          "pageSize": 10,
+          "queueFilters": true,
+          "compactDecisions": true,
+          "queuePriority": ["security-review", "manager-review"],
+          "deadline": { "hours": 48, "activeStates": ["manager-review", "security-review"] },
+          "intakePage": "intake",
+          "detailPage": "request",
+          "textFields": [
+            { "id": "system-name", "label": "Target system", "required": true },
+            { "id": "team", "label": "Team", "required": true, "choices": ["Engineering", "Finance", "Operations", "Support"] }
+          ],
+          "numberFields": [
+            { "id": "access-level", "label": "Access tier (1-4)", "required": true }
+          ],
+          "states": [
+            { "id": "intake", "label": "Submitted" },
+            { "id": "manager-review", "label": "Manager review", "next": ["provisioned", "declined"] },
+            { "id": "security-review", "label": "Security review", "next": ["provisioned", "declined"] },
+            { "id": "provisioned", "label": "Provisioned" },
+            { "id": "declined", "label": "Declined" }
+          ],
+          "decisionActions": [
+            { "id": "approve-manager", "label": "Approve access", "from": "manager-review", "to": "provisioned", "reasonLabel": "Approval justification" },
+            { "id": "decline-manager", "label": "Decline access", "from": "manager-review", "to": "declined", "reasonLabel": "Decline reason" },
+            { "id": "approve-security", "label": "Approve privileged access", "from": "security-review", "to": "provisioned", "reasonLabel": "Security sign-off note" },
+            { "id": "decline-security", "label": "Decline privileged access", "from": "security-review", "to": "declined", "reasonLabel": "Security decline reason" }
+          ],
+          "events": {
+            "created": [
+              { "type": "require", "when": { "op": "gte", "field": "access-level", "value": 1 }, "message": "Access tier must be between 1 and 4." },
+              { "type": "require", "when": { "op": "lte", "field": "access-level", "value": 4 }, "message": "Access tier must be between 1 and 4." },
+              {
+                "type": "if",
+                "when": { "op": "gte", "field": "access-level", "value": 3 },
+                "then": [{ "type": "set-state", "state": "security-review" }],
+                "else": [{ "type": "set-state", "state": "manager-review" }]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "title": "Systems catalog",
+      "blocks": [
+        {
+          "type": "entity-list",
+          "id": "system-list",
+          "heading": "Managed systems",
+          "entity": "systems",
+          "columns": ["name", "owner", "tier"],
+          "search": ["name", "owner"],
+          "sort": ["name", "tier"]
+        },
+        {
+          "type": "form",
+          "id": "add-system",
+          "heading": "Register a system",
+          "entity": "systems",
+          "intro": "Add a system to the shared access catalog."
+        }
+      ]
+    },
+    {
+      "id": "register",
+      "title": "Access register",
+      "blocks": [
+        {
+          "type": "records",
+          "heading": "All access requests",
+          "source": "access-requests",
+          "detailPage": "request",
+          "columns": ["system-name", "team", "access-level"]
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "title": "Access request details",
+      "recordSource": "access-requests",
+      "blocks": [
+        {
+          "type": "record",
+          "heading": "Request record",
+          "columns": ["system-name", "team", "access-level"]
+        }
+      ]
+    }
+  ]
+}

@@ -27,3 +27,11 @@ export { dataGovernancePolicy, deleteSubjectData, exportSubjectData, rotateConne
 export { createOllamaModelConnection, createOpenAIModelConnection } from './studio-model-adapters.mjs';
 export { createOidcHostAuth, verifySignedIdToken } from './idp.mjs';
 export { createMcpServer, serveMcpStdio } from './mcp.mjs';
+export {
+  bundledPacksDir,
+  discoverPackRegistry,
+  installShareablePack,
+  loadShareablePack,
+  materializePackBlueprints,
+  validatePackManifest
+} from './pack-registry.mjs';

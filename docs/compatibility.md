@@ -1,6 +1,6 @@
 # Supported connector and pack compatibility
 
-Sintheto hosts declare capabilities and external connectors explicitly in code before validating or running JSON blueprints. Use [compatibility.mjs](../src/compatibility.mjs) (`compatibilityMatrix` and `diagnoseCompatibility`) to verify installed packs, versions, capabilities, and connector operations on startup or release check.
+Sintheto hosts declare capabilities and external connectors explicitly in code before validating or running JSON blueprints. Use [compatibility.mjs](../src/compatibility.mjs) (`compatibilityMatrix` and `diagnoseCompatibility`) to verify installed packs, versions, capabilities, and connector operations on startup or release check. For repo-hosted shareable `pack.json` bundles, see [packs.md](packs.md).
 
 ## Supported combinations
 
