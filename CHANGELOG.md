@@ -2,6 +2,20 @@
 
 All notable changes to Sintheto are documented in this file.
 
+## 0.2.0 (2026-12-15)
+
+### Visual Studio Builder and forms
+- Added Visual Studio Builder (`/__sintheto/studio/builder`) with a three-pane workspace, drag-and-drop block palette, live property inspector, Data and Workflows drawers, inline SVG charts, theme presets, Flow view, page controls, and local Studio validation and save round-trip.
+- Added the optional `@pallattu/forms` progressive enhancement pack (`--pallattu-forms`) with Visual Builder support.
+- Added declarative `links` on `text` blocks for page-to-page navigation.
+
+### Documentation and embedding API
+- Added a built-in documentation site and Docs navigation links with mobile guide filtering, plus system architecture documentation (`docs/architecture.md`) and connector integration guidance.
+- Added TypeScript declarations (`types/index.d.ts`) for the public embedding API, strict consumer type checks in CI (`scripts/check-types.mjs`), and startup option validation in `createAppServer` and `attachAppRuntime`.
+
+### Packaging and operations
+- Completed the repository migration to `pallattu/sintheto` and added canary npm publish conflict retry handling.
+
 ## 0.1.0 (2026-12-08)
 
 First public milestone release of `@pallattu/sintheto`.
