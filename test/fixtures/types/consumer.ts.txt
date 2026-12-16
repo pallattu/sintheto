@@ -1,0 +1,116 @@
+import { createServer } from 'node:http';
+import {
+  attachAppRuntime,
+  createAppServer,
+  createBuiltinRegistry,
+  createFileStorage,
+  validateBlueprint,
+  type BlueprintDefinition,
+  type EntityDefinition,
+  type FileStorage,
+  type LoadedAppsResult
+} from '@pallattu/sintheto';
+
+const registry = createBuiltinRegistry();
+const storage: FileStorage = createFileStorage('./records');
+const getDefinitions = (): LoadedAppsResult => ({
+  apps: new Map<string, BlueprintDefinition>(),
+  errors: []
+});
+
+// Issue #1 positive cases: single-field and composite unique key groups.
+const singleUniqueEntity: EntityDefinition = {
+  id: 'people',
+  label: 'People',
+  fields: [{ id: 'email', label: 'Email', type: 'text', required: true }],
+  unique: [['email']]
+};
+
+const compositeUniqueEntity: EntityDefinition = {
+  id: 'seats',
+  label: 'Seats',
+  fields: [
+    { id: 'office', label: 'Office', type: 'text', required: true },
+    { id: 'seat', label: 'Seat', type: 'text', required: true }
+  ],
+  unique: [['office', 'seat']]
+};
+
+const validBlueprint: BlueprintDefinition = {
+  version: 1,
+  id: 'seating',
+  title: 'Seating',
+  entities: [singleUniqueEntity, compositeUniqueEntity],
+  blocks: [{ type: 'text', heading: 'Seating', body: 'Assigned seats.' }]
+};
+
+validateBlueprint(validBlueprint, registry);
+
+// Issue #1 negative cases: flat unique arrays must fail compile-time checking.
+const badFlatEntity: EntityDefinition = {
+  id: 'bad-seats',
+  label: 'Bad Seats',
+  fields: [
+    { id: 'office', label: 'Office', type: 'text' },
+    { id: 'seat', label: 'Seat', type: 'text' }
+  ],
+  // @ts-expect-error Flat string[] unique keys must be rejected by TypeScript.
+  unique: ['office', 'seat']
+};
+
+validateBlueprint(
+  {
+    version: 1,
+    id: 'bad-blueprint',
+    title: 'Bad Blueprint',
+    entities: [
+      {
+        id: 'seats',
+        label: 'Seats',
+        fields: [
+          { id: 'office', label: 'Office', type: 'text' },
+          { id: 'seat', label: 'Seat', type: 'text' }
+        ],
+        // @ts-expect-error Flat string[] unique keys in blueprints must be rejected.
+        unique: ['office', 'seat']
+      }
+    ],
+    blocks: [{ type: 'text', heading: 'Bad', body: 'Invalid unique shape.' }]
+  },
+  registry
+);
+
+void badFlatEntity;
+
+// Issue #2 positive cases: all valid combinations of definitions and storage sources.
+createAppServer({ directory: './apps', dataDirectory: './data' });
+createAppServer({ directory: './apps', storage });
+createAppServer({ getDefinitions, dataDirectory: './data' });
+createAppServer({ getDefinitions, storage });
+createAppServer({ directory: './apps', getDefinitions, dataDirectory: './data', storage });
+createAppServer({
+  directory: './apps',
+  dataDirectory: './data',
+  getDefinitions: undefined,
+  storage: undefined
+});
+attachAppRuntime(createServer(), { directory: './apps', dataDirectory: './data' });
+attachAppRuntime(createServer(), { getDefinitions, storage });
+
+// Issue #2 negative cases: missing definitions or storage source must fail at compile time.
+// @ts-expect-error Missing dataDirectory or storage.
+createAppServer({ directory: './apps' });
+// @ts-expect-error Missing directory or getDefinitions.
+createAppServer({ dataDirectory: './data' });
+// @ts-expect-error Missing both definitions and storage sources.
+createAppServer({});
+// @ts-expect-error dataDirectory cannot be explicitly undefined without storage.
+createAppServer({ directory: './apps', dataDirectory: undefined });
+// @ts-expect-error getDefinitions cannot be explicitly undefined without directory.
+createAppServer({ getDefinitions: undefined, storage });
+// @ts-expect-error attachAppRuntime requires dataDirectory or storage.
+attachAppRuntime(createServer(), { directory: './apps' });
+// @ts-expect-error attachAppRuntime requires directory or getDefinitions.
+attachAppRuntime(createServer(), { dataDirectory: './data' });
+// @ts-expect-error attachAppRuntime rejects empty options.
+attachAppRuntime(createServer(), {});

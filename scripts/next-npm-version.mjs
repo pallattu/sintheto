@@ -41,13 +41,19 @@ export function computeCanaryVersion(localVersion, publishedLatest, publishedCan
   return base + '-canary.' + (maxCounter + 1);
 }
 
+export function isPublishVersionConflict(output) {
+  if (typeof output !== 'string' || !output) return false;
+  return /\bE409\b|409 Conflict|previously (?:staged|published) versions?\b|cannot publish over/i.test(output);
+}
+
 export function resolvePublishPlan({
   channel = 'latest',
   tagName,
   localVersion,
   publishedLatest = null,
   publishedCanary = null,
-  publishedVersions = []
+  publishedVersions = [],
+  excludeVersions = []
 }) {
   if (channel !== 'canary' && channel !== 'latest') {
     throw new Error('Unsupported npm publish channel: ' + String(channel));
@@ -67,8 +73,12 @@ export function resolvePublishPlan({
     return { version: cleanTag, distTag: 'latest' };
   }
   if (channel === 'canary') {
+    const seen = [
+      ...(Array.isArray(publishedVersions) ? publishedVersions : []),
+      ...(Array.isArray(excludeVersions) ? excludeVersions : [])
+    ];
     return {
-      version: computeCanaryVersion(localVersion, publishedLatest, publishedCanary, publishedVersions),
+      version: computeCanaryVersion(localVersion, publishedLatest, publishedCanary, seen),
       distTag: 'canary'
     };
   }
@@ -124,11 +134,23 @@ function readFlagValue(argv, name) {
   return argv[index + 1];
 }
 
+function readFlagValues(argv, name) {
+  const values = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === name && i + 1 < argv.length) {
+      values.push(argv[++i]);
+    }
+  }
+  return values;
+}
+
 function runCli(argv = process.argv.slice(2)) {
   const apply = argv.includes('--apply');
   const jsonOutput = argv.includes('--json');
   const channel = readFlagValue(argv, '--channel') ?? 'latest';
   const tagName = readFlagValue(argv, '--tag');
+  const baseVersion = readFlagValue(argv, '--base-version');
+  const excludeVersions = readFlagValues(argv, '--exclude');
   const pkgPath = resolve('package.json');
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
   const tags = fetchPublishedDistTags(pkg.name);
@@ -136,10 +158,11 @@ function runCli(argv = process.argv.slice(2)) {
   const plan = resolvePublishPlan({
     channel,
     tagName,
-    localVersion: pkg.version,
+    localVersion: baseVersion ?? pkg.version,
     publishedLatest: tags.latest ?? null,
     publishedCanary: tags.canary ?? null,
-    publishedVersions: versions
+    publishedVersions: versions,
+    excludeVersions
   });
   if (apply && plan.version !== pkg.version) {
     pkg.version = plan.version;

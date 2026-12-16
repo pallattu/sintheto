@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { computeCanaryVersion, computeNextVersion, resolvePublishPlan } from '../scripts/next-npm-version.mjs';
+import { computeCanaryVersion, computeNextVersion, isPublishVersionConflict, resolvePublishPlan } from '../scripts/next-npm-version.mjs';
 
 test('repeatable release verification emits traceable evidence and blocks regressions', t => {
   const dir = mkdtempSync(join(tmpdir(), 'sintheto-rel-verify-'));
@@ -95,4 +95,29 @@ test('split npm channel planner separates @canary main builds from tagged @lates
     () => resolvePublishPlan({ channel: 'latest', tagName: 'v0.0.1', localVersion: '0.0.1', publishedLatest: '0.0.1' }),
     /greater than published latest/
   );
+  assert.deepEqual(
+    resolvePublishPlan({
+      channel: 'canary',
+      localVersion: '0.1.0',
+      publishedLatest: '0.1.0',
+      publishedCanary: '0.1.1-canary.8',
+      excludeVersions: ['0.1.1-canary.9']
+    }),
+    { version: '0.1.1-canary.10', distTag: 'canary' }
+  );
+});
+
+test('publish conflict detector identifies npm E409 version collisions without masking other errors', () => {
+  assert.equal(
+    isPublishVersionConflict('npm error code E409\nnpm error 409 Conflict - PUT https://registry.npmjs.org/@pallattu%2fsintheto - Cannot publish over previously staged version "0.1.1-canary.9".'),
+    true
+  );
+  assert.equal(
+    isPublishVersionConflict('npm error You cannot publish over the previously published versions: 0.1.1-canary.9.'),
+    true
+  );
+  assert.equal(isPublishVersionConflict('npm error code E401\n401 Unauthorized'), false);
+  assert.equal(isPublishVersionConflict('npm error code E404\n404 Not Found'), false);
+  assert.equal(isPublishVersionConflict('npm error code ETIMEDOUT'), false);
+  assert.equal(isPublishVersionConflict(''), false);
 });

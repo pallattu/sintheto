@@ -33,7 +33,7 @@ export interface EntityDefinition {
   id: string;
   label: string;
   fields: EntityFieldDefinition[];
-  unique?: string[];
+  unique?: string[][];
   computed?: ComputedFieldDefinition[];
 }
 
@@ -369,18 +369,14 @@ export type PresentationRenderer = (
   helpers: Record<string, unknown>
 ) => string;
 
-export interface AppServerOptions {
-  directory?: string;
-  dataDirectory?: string;
+export interface AppServerBaseOptions {
   registry?: CapabilityRegistry;
   assets?: Map<string, string>;
   workflow?: AppServerWorkflowOptions;
   theme?: 'light' | 'midnight' | ThemeSpec;
   renderers?: Record<string, PresentationRenderer>;
-  storage?: FileStorage;
   registryForApp?: (appId: string) => CapabilityRegistry;
   appThemes?: Record<string, 'light' | 'midnight' | ThemeSpec>;
-  getDefinitions?: () => LoadedAppsResult | Promise<LoadedAppsResult>;
   previewReview?: (device: string | null, actor: Actor | null) => string | null;
   reviewPath?: string;
   appPrefix?: string;
@@ -399,6 +395,28 @@ export interface AppServerOptions {
   writeAudit?: (event: ActionAuditEvent) => unknown;
   onDiagnostic?: (event: Readonly<DiagnosticEvent>) => unknown;
 }
+
+export type AppServerDefinitionsSource =
+  | {
+      directory: string;
+      getDefinitions?: (() => LoadedAppsResult | Promise<LoadedAppsResult>) | undefined;
+    }
+  | {
+      directory?: string | undefined;
+      getDefinitions: () => LoadedAppsResult | Promise<LoadedAppsResult>;
+    };
+
+export type AppServerStorageSource =
+  | {
+      dataDirectory: string;
+      storage?: FileStorage | undefined;
+    }
+  | {
+      dataDirectory?: string | undefined;
+      storage: FileStorage;
+    };
+
+export type AppServerOptions = AppServerBaseOptions & AppServerDefinitionsSource & AppServerStorageSource;
 
 export interface ReleaseOperator {
   uid: number;

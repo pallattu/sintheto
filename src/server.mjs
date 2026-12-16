@@ -120,20 +120,50 @@ async function form(req, limit, signal) {
     signal?.removeEventListener('abort', onAbort);
   }
 }
+function resolveAppServerSources({ directory, dataDirectory, storage, getDefinitions, registry, registryForApp }) {
+  if (getDefinitions !== undefined && typeof getDefinitions !== 'function') {
+    throw new TypeError('getDefinitions must be a function.');
+  }
+  if (getDefinitions === undefined && (typeof directory !== 'string' || !directory.trim())) {
+    throw new TypeError('App server requires either a non-empty directory path or a getDefinitions function.');
+  }
+  if (storage !== undefined && (!storage || typeof storage !== 'object' || typeof storage.read !== 'function')) {
+    throw new TypeError('storage must be a storage adapter object.');
+  }
+  if (storage === undefined && (typeof dataDirectory !== 'string' || !dataDirectory.trim())) {
+    throw new TypeError('App server requires either a non-empty dataDirectory path or a storage adapter.');
+  }
+  return {
+    storage: storage ?? createFileStorage(dataDirectory),
+    getDefinitions: getDefinitions ?? (() => loadApps(directory, registry, { registryForApp }))
+  };
+}
+
 export function createAppServer(options) {
   const server = createServer();
   server.on('request', attachAppRuntime(server, options));
   return server;
 }
 
-export function attachAppRuntime(server, { directory, dataDirectory, registry = createBuiltinRegistry(), assets = new Map(), workflow = {}, theme, renderers, storage = createFileStorage(dataDirectory),
-  registryForApp = () => registry, appThemes = {}, getDefinitions = () => loadApps(directory, registry, { registryForApp }),
-  previewReview, reviewPath = previewPath, appPrefix = '', publicOrigin, studioRoutes, mountStudio, sharedBlueprints = [],
-  authenticate, requireIdentity = false, maxRequests = Infinity, requestTimeoutMs = Infinity, workerTimeoutMs = Infinity, writeAudit, onDiagnostic }) {
-  requestTimeoutMs = validateTimeout(requestTimeoutMs, 'requestTimeoutMs');
-  workerTimeoutMs = validateTimeout(workerTimeoutMs, 'workerTimeoutMs');
+export function attachAppRuntime(server, options) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new TypeError('App server options must be an object.');
+  }
+  const {
+    directory, dataDirectory, registry = createBuiltinRegistry(), assets = new Map(), workflow = {}, theme, renderers,
+    storage: providedStorage, registryForApp = () => registry, appThemes = {}, getDefinitions: providedGetDefinitions,
+    previewReview, reviewPath = previewPath, appPrefix = '', publicOrigin, studioRoutes, mountStudio, sharedBlueprints = [],
+    authenticate, requireIdentity = false, maxRequests = Infinity,
+    requestTimeoutMs: rawRequestTimeoutMs = Infinity, workerTimeoutMs: rawWorkerTimeoutMs = Infinity,
+    writeAudit, onDiagnostic
+  } = options;
+  const requestTimeoutMs = validateTimeout(rawRequestTimeoutMs, 'requestTimeoutMs');
+  const workerTimeoutMs = validateTimeout(rawWorkerTimeoutMs, 'workerTimeoutMs');
   const normalizedPublicOrigin = parsePublicOrigin(publicOrigin);
   if (onDiagnostic !== undefined && typeof onDiagnostic !== 'function') throw new TypeError('onDiagnostic must be a function');
+  const { storage, getDefinitions } = resolveAppServerSources({
+    directory, dataDirectory, storage: providedStorage, getDefinitions: providedGetDefinitions, registry, registryForApp
+  });
   const report = event => {
     try { Promise.resolve(onDiagnostic(Object.freeze(event))).catch(() => {}); }
     catch { /* An optional observer must not change runtime behavior. */ }

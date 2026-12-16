@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -103,4 +107,98 @@ test('types/index.d.ts stays self-contained and syntactically well-formed', asyn
     }
   }
   assert.equal(stack.length, 0, `Unclosed delimiters: ${stack.join(' ')}`);
+});
+
+test('EntityDefinition unique contract and runtime validation require key groups (Issue #1)', async () => {
+  const source = await readFile(declarationPath, 'utf8');
+  assert.match(source, /export interface EntityDefinition\s*\{[\s\S]*?unique\?:\s*string\[\]\[\];/);
+
+  const registry = publicApi.createBuiltinRegistry();
+  const makeBlueprint = unique => ({
+    version: 1,
+    id: 'seating',
+    title: 'Seating',
+    entities: [
+      {
+        id: 'seats',
+        label: 'Seats',
+        fields: [
+          { id: 'office', label: 'Office', type: 'text', required: true },
+          { id: 'seat', label: 'Seat', type: 'text', required: true }
+        ],
+        unique
+      }
+    ],
+    blocks: [{ type: 'text', heading: 'Seating', body: 'Assigned seats.' }]
+  });
+
+  assert.doesNotThrow(() => publicApi.validateBlueprint(makeBlueprint([['office']]), registry));
+  assert.doesNotThrow(() => publicApi.validateBlueprint(makeBlueprint([['office', 'seat']]), registry));
+  assert.throws(() => publicApi.validateBlueprint(makeBlueprint(['office', 'seat']), registry), /unique key/);
+});
+
+test('AppServerOptions types and createAppServer/attachAppRuntime enforce required sources (Issue #2)', async t => {
+  const source = await readFile(declarationPath, 'utf8');
+  assert.match(source, /export type AppServerDefinitionsSource\s*=/);
+  assert.match(source, /export type AppServerStorageSource\s*=/);
+  assert.match(
+    source,
+    /export type AppServerOptions\s*=\s*AppServerBaseOptions\s*&\s*AppServerDefinitionsSource\s*&\s*AppServerStorageSource;/
+  );
+
+  const root = await mkdtemp(join(tmpdir(), 'sintheto-server-opts-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const missingDataDir = join(root, 'never-created-data');
+  const getDefinitions = () => ({ apps: new Map(), errors: [] });
+  const storage = { read: () => [], save: () => {}, writeReceipt: () => {} };
+
+  for (const bad of [undefined, null, [], {}, { directory: './apps' }, { dataDirectory: missingDataDir }]) {
+    assert.throws(() => publicApi.createAppServer(bad), TypeError);
+    assert.throws(() => publicApi.attachAppRuntime(createServer(), bad), TypeError);
+  }
+  assert.equal(existsSync(missingDataDir), false);
+
+  for (const bad of [
+    { directory: '   ', dataDirectory: missingDataDir },
+    { directory: './apps', dataDirectory: '   ' },
+    { directory: './apps', storage: null },
+    { dataDirectory: missingDataDir, getDefinitions: 'not-a-function' }
+  ]) {
+    assert.throws(() => publicApi.createAppServer(bad), TypeError);
+    assert.throws(() => publicApi.attachAppRuntime(createServer(), bad), TypeError);
+  }
+  assert.equal(existsSync(missingDataDir), false);
+
+  const validDataDir = join(root, 'valid-data');
+  const validCombinations = [
+    { directory: join(repo, 'apps'), dataDirectory: validDataDir },
+    { directory: join(repo, 'apps'), storage },
+    { getDefinitions, dataDirectory: validDataDir },
+    { getDefinitions, storage }
+  ];
+  for (const opts of validCombinations) {
+    const server = publicApi.createAppServer(opts);
+    assert.equal(typeof server.close, 'function');
+    server.close();
+    const listener = publicApi.attachAppRuntime(createServer(), opts);
+    assert.equal(typeof listener, 'function');
+  }
+});
+
+test('scripts/check-types.mjs requires explicit type tooling and passes when SINTHETO_TYPES_DIR is provided', () => {
+  const missing = spawnSync(process.execPath, ['scripts/check-types.mjs'], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: { ...process.env, SINTHETO_TYPES_DIR: '' }
+  });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /--types-dir|SINTHETO_TYPES_DIR/);
+
+  if (process.env.SINTHETO_TYPES_DIR) {
+    const run = spawnSync(process.execPath, ['scripts/check-types.mjs', '--types-dir', process.env.SINTHETO_TYPES_DIR], {
+      cwd: repo,
+      encoding: 'utf8'
+    });
+    assert.equal(run.status, 0, run.stderr || run.stdout);
+  }
 });
