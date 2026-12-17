@@ -91,6 +91,8 @@ test('Visual Studio Builder serves three-pane workspace, starter payloads, and d
   assert.match(js, /pruneRemovedWorkflowState/);
   assert.match(js, /On create routing rules/);
   assert.match(html, /id="builder-theme-preset"/);
+  assert.match(html, /<option value="pulse">Pulse Portal Dark<\/option>/);
+  assert.ok(bootstrap.themePresets?.meridian && bootstrap.themePresets?.pulse?.dark);
   assert.match(html, /\.preview-kpi-grid/);
   assert.match(html, /\.preview-chart/);
   assert.match(js, /THEME_PRESETS/);

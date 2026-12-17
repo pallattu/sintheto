@@ -27,6 +27,17 @@ export const BUILDER_THEME_PRESETS = {
     border: '#e2dac8', inputBorder: '#7d7057', accent: '#7a5311',
     accentSurface: '#f4ead4', accentText: '#5d3e0a', font: 'Iowan Old Style,Palatino Linotype,Georgia,serif'
   },
+  meridian: {
+    canvas: '#f1f6f9', surface: '#ffffff', text: '#112432', muted: '#3d5566',
+    border: '#c9dae4', inputBorder: '#546e80', accent: '#0b5c7a',
+    accentSurface: '#dfeff6', accentText: '#07455c', font: 'system-ui,-apple-system,sans-serif'
+  },
+  pulse: {
+    dark: true,
+    canvas: '#0c1219', surface: '#141e2a', text: '#eef5fb', muted: '#a9bfd1',
+    border: '#2a3b4e', inputBorder: '#7896b0', accent: '#38d9a9',
+    accentSurface: '#12382f', accentText: '#96f2d7', font: 'system-ui,-apple-system,sans-serif'
+  },
   midnight: {
     dark: true,
     canvas: '#121626', surface: '#1a2138', text: '#f1f4ff', muted: '#b5c0dc',
@@ -128,6 +139,10 @@ a{color:var(--sin-accent-text);text-underline-offset:.2em}
 .canvas-frame.is-phone{max-width:390px;margin-inline:auto;border-width:2px}
 .canvas-frame.is-dark{background:#121626;color:#f1f4ff;border-color:#344162;--sin-surface:#1a2138;--sin-border:#344162;--sin-muted:#b5c0dc;--sin-accent-surface:#2c2452;--sin-accent-text:#dcd2ff}
 .canvas-frame.is-light{background:#ffffff;color:#1b152b;--sin-surface:#fcfbfe;--sin-border:#e1d9ee;--sin-muted:#5a5072;--sin-accent-surface:#f2ecfc;--sin-accent-text:#492aa6}
+.canvas-content[data-presentation="portal"] .canvas-app-nav{border-top:3px solid var(--sin-accent);border-radius:999px;padding:.38rem .55rem}
+.canvas-content[data-presentation="portal"] .canvas-nav-tab{border-radius:999px}
+.canvas-content[data-presentation="portal"] .canvas-block{border-top:2px solid var(--sin-accent)}
+.canvas-content[data-presentation="editorial"] .canvas-app-header h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:-.02em}
 .canvas-app-nav{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;padding:.45rem .6rem;margin-bottom:.8rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-surface)}
 .canvas-app-nav-brand{font-size:.8rem;font-weight:750;margin-inline-end:.35rem;color:var(--sin-text)}
 .canvas-nav-tab{min-height:1.75rem;padding:.18rem .55rem;border:1px solid transparent;border-radius:.45rem;background:transparent;color:var(--sin-muted);font:inherit;font-size:.78rem;font-weight:640;cursor:pointer}

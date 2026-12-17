@@ -148,6 +148,8 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<option value="facilities">Facilities Teal</option>' +
     '<option value="service-desk">Service Desk Blue</option>' +
     '<option value="editorial">Resource Editorial</option>' +
+    '<option value="meridian">Meridian Field Cyan</option>' +
+    '<option value="pulse">Pulse Portal Dark</option>' +
     '<option value="midnight">Midnight Dark</option>' +
     '</select>' +
     '</div>' +

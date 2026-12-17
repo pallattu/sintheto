@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,7 +22,7 @@ test('static GitHub Pages demo builds all flagships, Studio previews, and zero b
   t.after(() => rm(outDir, { recursive: true, force: true }));
 
   const summary = await buildDemoSite(outDir);
-  assert.deepEqual(summary.apps, ['northline', 'hospital-facilities', 'service-desk', 'customer-onboarding', 'meridian-ops', 'pulse-portal']);
+  assert.deepEqual(summary.apps, ['northline', 'hospital-facilities', 'service-desk', 'customer-onboarding', 'meridian-ops', 'pulse-portal', 'ministry-hub', 'resource-hub']);
   assert.ok(summary.files > 40);
 
   for (const expected of [
@@ -56,6 +57,8 @@ test('static GitHub Pages demo builds all flagships, Studio previews, and zero b
     'pulse-portal/incidents/index.html',
     'pulse-portal/releases/index.html',
     'pulse-portal/responders/index.html',
+    'ministry-hub/index.html',
+    'resource-hub/index.html',
     'blueprints/northline/index.html',
     'blueprints/northline/download.json',
     'assets/docs.js',
@@ -80,4 +83,11 @@ test('static GitHub Pages demo builds all flagships, Studio previews, and zero b
     }
   }
   assert.deepEqual(broken, [], 'Broken static demo links: ' + broken.join('; '));
+
+  const staticDemoFile = join(outDir, 'assets/static-demo.js');
+  const staticDemoCode = await readFile(staticDemoFile, 'utf8');
+  assert.match(staticDemoCode, /sessionStorage/);
+  assert.doesNotMatch(staticDemoCode, /\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/);
+  const syntax = spawnSync(process.execPath, ['--check', staticDemoFile], { encoding: 'utf8' });
+  assert.equal(syntax.status, 0, syntax.stderr);
 });

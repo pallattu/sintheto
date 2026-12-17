@@ -1438,8 +1438,8 @@ function renderBlockPreview(block) {
 
 function applyCanvasTheme() {
   const preset = THEME_PRESETS[state.themePreset] || THEME_PRESETS.default;
-  const dark = state.themeMode === 'dark';
-  const activeTokens = dark ? THEME_PRESETS.midnight : preset;
+  const dark = state.themeMode === 'dark' || Boolean(preset.dark);
+  const activeTokens = (state.themeMode === 'dark' && !preset.dark) ? THEME_PRESETS.midnight : preset;
   canvasFrameEl.className = 'canvas-frame ' +
     (state.deviceMode === 'phone' ? 'is-phone ' : '') +
     (dark ? 'is-dark' : 'is-light');
@@ -1461,6 +1461,7 @@ function renderCanvas() {
   const activePage = getActivePage();
   applyCanvasTheme();
 
+  canvasContentEl.dataset.presentation = blueprint.presentation || '';
   canvasContentEl.textContent = '';
   canvasContentEl.appendChild(renderCanvasNavBar(blueprint, activePage, id => navigateToPage(id)));
 

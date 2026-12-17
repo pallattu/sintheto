@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import flagshipThemes from '../examples/flagship-themes.json' with { type: 'json' };
@@ -13,32 +13,6 @@ import { createMemoryStorage } from '../src/preview.mjs';
 import { createAppServer } from '../src/server.mjs';
 import { loadStarter, loadStarterCatalog, showcaseStarters } from '../src/starter-templates.mjs';
 import { mountShowcaseStudio } from '../src/studio.mjs';
-
-const staticDemoScript = `document.addEventListener('submit', event => {
-  const form = event.target;
-  if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') return;
-  event.preventDefault();
-  let notice = document.getElementById('sin-static-notice');
-  if (!notice) {
-    notice = document.createElement('div');
-    notice.id = 'sin-static-notice';
-    notice.setAttribute('role', 'status');
-    notice.style.cssText = 'position:fixed;bottom:1rem;right:1rem;z-index:99;max-width:26rem;padding:.85rem 1rem;border:1px solid #d8cfea;border-radius:.75rem;background:#ffffff;color:#211b34;box-shadow:0 12px 28px -8px rgba(15,23,42,.22);font:600 .86rem/1.45 system-ui,-apple-system,sans-serif';
-    const text = document.createElement('div');
-    text.textContent = 'This live demo is read-only on GitHub Pages. Run the interactive showcase locally: ';
-    const code = document.createElement('code');
-    code.textContent = 'npx @pallattu/sintheto showcase';
-    code.style.cssText = 'display:inline-block;margin-top:.3rem;padding:.2rem .45rem;border-radius:.35rem;background:#f1ebfc;color:#412594;font-family:ui-monospace,monospace';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.textContent = 'Dismiss';
-    close.style.cssText = 'display:block;margin-top:.55rem;padding:.28rem .65rem;border:1px solid #d8cfea;border-radius:.45rem;background:#fcfbfe;color:#412594;font:600 .78rem system-ui,sans-serif;cursor:pointer';
-    close.addEventListener('click', () => notice.remove());
-    notice.append(text, code, close);
-    document.body.append(notice);
-  }
-});
-`;
 
 function relativeHref(fromOutPath, toOutPath, hash = '') {
   const rel = posix.relative(posix.dirname(fromOutPath), toOutPath);
@@ -201,6 +175,7 @@ export async function buildDemoSite(outDir = 'dist-demo') {
 
     await writeFile(join(targetDir, '.nojekyll'), '', 'utf8');
     await mkdir(join(targetDir, 'assets'), { recursive: true });
+    const staticDemoScript = await readFile(new URL('./static-demo-client.mjs', import.meta.url), 'utf8');
     await writeFile(join(targetDir, 'assets/static-demo.js'), staticDemoScript, 'utf8');
 
     for (const entry of entries) {

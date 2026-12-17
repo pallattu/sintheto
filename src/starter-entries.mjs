@@ -104,7 +104,7 @@ export const entries = [
     name: 'Church Ministry Hub',
     kind: 'data',
     version: '1.1.0',
-    showcase: false,
+    showcase: true,
     audience: 'Ministry coordinators and volunteer team leads',
     job: 'Schedule services, copy recurring rosters without duplicate assignments, and publish a mobile volunteer view.',
     detail: 'Plan or copy services, fill open serving slots, and give volunteers a quick assignment view.',
@@ -143,7 +143,7 @@ export const entries = [
     name: 'Team resource hub',
     kind: 'content',
     version: '1.1.0',
-    showcase: false,
+    showcase: true,
     audience: 'New hires, team leads, and operations documentation owners',
     job: 'Publish searchable policies, guide first-week onboarding tasks, and organize team reference pages.',
     detail: 'Search team policies and guides, complete onboarding tasks, and organize handbook pages.',
@@ -204,7 +204,9 @@ export const showcaseStarters = new Map([
   ['service-desk', 'service-desk'],
   ['customer-onboarding', 'customer-onboarding'],
   ['meridian-ops', 'meridian-ops'],
-  ['pulse-portal', 'pulse-portal']
+  ['pulse-portal', 'pulse-portal'],
+  ['ministry-hub', 'church-ministry'],
+  ['resource-hub', 'resource-hub']
 ]);
 
 export const sampleRemixStarter = id => showcaseStarters.get(id);
