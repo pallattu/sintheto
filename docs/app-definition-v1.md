@@ -394,3 +394,13 @@ details use server-filtered data. A protected workflow can require
 conditions, but cannot use a timer or a rule to move to another state.
 Configuration never creates accounts or
 asserts an actor's roles; see [host identity integration](admin-operations.md#host-integration-boundary).
+
+## Visual and UI blocks
+
+Built-in visual and UI capabilities render zero-dependency HTML and SVG by default and enhance cleanly when matching `@pallattu/*` UI packs are enabled:
+
+- **Workflow and schedule boards:** `kanban-board`, `schedule-view`, `calendar-view`, and `timeline-view`.
+- **Analytics and data tools:** `chart-panel`, `deck-panel`, `query-builder`, and `data-ingest`.
+- **Navigation, disclosure, and overlays:** `tabs-panel`, `accordion-panel`, `stepper-panel`, `tree-view`, `command-palette`, `dialog-panel`, `action-menu`, and `split-pane`.
+
+See [app-v1.schema.json](app-v1.schema.json) for field-level constraints and [compatibility.md](compatibility.md) for optional client enhancement packs.

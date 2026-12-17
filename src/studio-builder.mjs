@@ -30,7 +30,9 @@ export const paletteGroups = [
       { type: 'layout', label: 'Columns / Layout', detail: 'Responsive multi-block container' },
       { type: 'tabs-panel', label: 'Tabs panel', detail: 'Accessible tabbed content sections' },
       { type: 'accordion-panel', label: 'Accordion panel', detail: 'Collapsible FAQ or policy disclosures' },
-      { type: 'stepper-panel', label: 'Stepper panel', detail: 'Sequential milestone steps' }
+      { type: 'stepper-panel', label: 'Stepper panel', detail: 'Sequential milestone steps' },
+      { type: 'dialog-panel', label: 'Dialog / Drawer', detail: 'Slide-over protocol or help drawer' },
+      { type: 'split-pane', label: 'Split pane', detail: 'Resizable two-pane guidance layout' }
     ]
   },
   {
@@ -64,7 +66,8 @@ export const paletteGroups = [
       { type: 'workflow', label: 'Workflow queue', detail: 'States, approvals, and request intake' },
       { type: 'kanban-board', label: 'Kanban board', detail: 'Workflow items grouped into status lanes' },
       { type: 'timeline-view', label: 'Activity timeline', detail: 'Chronological record and status history' },
-      { type: 'command-palette', label: 'Command palette', detail: 'Keyboard Cmd/Ctrl+K quick navigation' }
+      { type: 'command-palette', label: 'Command palette', detail: 'Keyboard Cmd/Ctrl+K quick navigation' },
+      { type: 'action-menu', label: 'Action menu', detail: 'Popup menu linking to app pages' }
     ]
   },
   {

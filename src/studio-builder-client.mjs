@@ -300,6 +300,41 @@ function createBlockForType(type, app, activePage) {
         ]
       };
     }
+    case 'dialog-panel': {
+      const targetPage = getPages(app).find(p => !p.recordSource)?.id;
+      return {
+        type: 'dialog-panel',
+        heading: 'Operational protocol',
+        triggerLabel: 'View protocol',
+        title: 'Standard review protocol',
+        body: 'Verify required approvals and checklist items before updating record status.',
+        variant: 'drawer-end',
+        ...(targetPage ? { primaryAction: { label: 'Open workspace', page: targetPage } } : {})
+      };
+    }
+    case 'split-pane':
+      return {
+        type: 'split-pane',
+        id: toSlug('split-view', actionIds, 'split-view'),
+        heading: 'Policy comparison',
+        orientation: 'horizontal',
+        initialRatio: 0.5,
+        primaryTitle: 'Standard path',
+        primaryText: 'Requests under threshold complete routine review.',
+        secondaryTitle: 'Escalated path',
+        secondaryText: 'High-impact items require written approval notes.'
+      };
+    case 'action-menu': {
+      const targetPage = getPages(app).find(p => !p.recordSource)?.id || 'home';
+      return {
+        type: 'action-menu',
+        heading: 'Quick actions',
+        triggerLabel: 'Actions',
+        items: [
+          { id: 'open-main', label: 'Open page', page: targetPage, shortcut: 'G H' }
+        ]
+      };
+    }
     case 'entity-form': {
       const entity = ensureEntity(app);
       return {
@@ -1347,6 +1382,40 @@ function renderBlockPreview(block) {
         list.appendChild(pill);
       }
       wrap.appendChild(list);
+      return wrap;
+    }
+
+    case 'dialog-panel': {
+      const pill = document.createElement('span');
+      pill.className = 'preview-pill';
+      pill.textContent = (block.triggerLabel || 'Open drawer') + ' (' + (block.variant || 'drawer-end') + ')';
+      wrap.appendChild(pill);
+      return wrap;
+    }
+
+    case 'action-menu': {
+      const bar = document.createElement('div');
+      bar.className = 'preview-toolbar';
+      const trigger = document.createElement('span');
+      trigger.className = 'preview-pill';
+      trigger.textContent = block.triggerLabel || 'Actions';
+      bar.appendChild(trigger);
+      wrap.appendChild(bar);
+      return wrap;
+    }
+
+    case 'split-pane': {
+      const grid = document.createElement('div');
+      grid.className = 'preview-dashboard-grid';
+      for (const title of [block.primaryTitle, block.secondaryTitle]) {
+        const card = document.createElement('div');
+        card.className = 'preview-detail-card';
+        const h4 = document.createElement('h4');
+        h4.textContent = title;
+        card.appendChild(h4);
+        grid.appendChild(card);
+      }
+      wrap.appendChild(grid);
       return wrap;
     }
 

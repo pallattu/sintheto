@@ -18,6 +18,9 @@ import { accordionPanelCapability } from './accordion-panel.mjs';
 import { stepperPanelCapability } from './stepper-panel.mjs';
 import { treeViewCapability } from './tree-view.mjs';
 import { commandPaletteCapability } from './command-palette.mjs';
+import { dialogPanelCapability } from './dialog-panel.mjs';
+import { actionMenuCapability } from './action-menu.mjs';
+import { splitPaneCapability } from './split-pane.mjs';
 import { chartPanelCapability } from './chart-panel.mjs';
 import { deckPanelCapability } from './deck-panel.mjs';
 import { queryBuilderCapability } from './query-builder.mjs';
@@ -48,6 +51,9 @@ export function createBuiltinRegistry() {
     .register('stepper-panel', builtin(stepperPanelCapability))
     .register('tree-view', builtin(treeViewCapability))
     .register('command-palette', builtin(commandPaletteCapability))
+    .register('dialog-panel', builtin(dialogPanelCapability))
+    .register('action-menu', builtin(actionMenuCapability))
+    .register('split-pane', builtin(splitPaneCapability))
     .register('chart-panel', builtin(chartPanelCapability))
     .register('deck-panel', builtin(deckPanelCapability))
     .register('query-builder', builtin(queryBuilderCapability))

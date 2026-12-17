@@ -296,7 +296,7 @@ export function registerPallattuIngest(registry, options = {}) {
 
 function buildUiScript(vendorPath) {
   return `import "${vendorPath}";
-const { PallattuKanban, PallattuCalendar, PallattuTimeline, PallattuTabs, PallattuAccordion, PallattuStepper, PallattuTree, PallattuCommand } = globalThis.PallattuUi;
+const { PallattuKanban, PallattuCalendar, PallattuTimeline, PallattuTabs, PallattuAccordion, PallattuStepper, PallattuTree, PallattuCommand, PallattuDialog, PallattuMenu, PallattuSplitPane, PallattuToastRegion } = globalThis.PallattuUi;
 const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
 function hydrateLinks(fallback, spec) {
   if (!fallback) return spec;
@@ -310,6 +310,7 @@ function hydrateLinks(fallback, spec) {
   const patchList = list => Array.isArray(list) ? list.map(entry => entry && hrefs.has(entry.id) ? { ...entry, href: hrefs.get(entry.id) } : entry) : list;
   return {
     ...spec,
+    ...(spec.primaryAction && hrefs.has("primary") ? { primaryAction: { ...spec.primaryAction, href: hrefs.get("primary") } } : {}),
     ...(Array.isArray(spec.cards) ? { cards: patchList(spec.cards) } : {}),
     ...(Array.isArray(spec.items) ? { items: patchList(spec.items) } : {}),
     ...(Array.isArray(spec.steps) ? { steps: patchList(spec.steps) } : {})
@@ -326,7 +327,10 @@ const uiSpecs = [
   ["[data-sintheto-command]", "sinthetoCommand", "[data-command-mount]", "[data-command-fallback]", PallattuCommand, "command", {
     globalShortcut: true,
     onSelect: ({ item }) => { if (item && item.href) window.location.assign(item.href); }
-  }]
+  }],
+  ["[data-sintheto-dialog]", "sinthetoDialog", "[data-dialog-mount]", "[data-dialog-fallback]", PallattuDialog, "dialog", null],
+  ["[data-sintheto-menu]", "sinthetoMenu", "[data-menu-mount]", "[data-menu-fallback]", PallattuMenu, "menu", null],
+  ["[data-sintheto-split]", "sinthetoSplit", "[data-split-mount]", "[data-split-fallback]", PallattuSplitPane, "split-pane", null]
 ];
 for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label, extra] of uiSpecs) {
   for (const panel of document.querySelectorAll(selector)) {
@@ -346,13 +350,29 @@ for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label, extra] of uiS
     }
   }
 }
+const confirmBanner = document.getElementById("workflow-action-confirmation");
+const confirmMessage = confirmBanner?.textContent?.trim();
+if (confirmMessage && PallattuToastRegion) {
+  try {
+    const toastHost = document.createElement("div");
+    toastHost.className = "pallattu-toast-mount";
+    document.body.append(toastHost);
+    new PallattuToastRegion(toastHost, {
+      theme,
+      position: "bottom-end",
+      initialToasts: [{ id: "sintheto-confirm", message: confirmMessage, tone: "success", durationMs: 6000 }]
+    });
+  } catch (error) {
+    console.error("Sintheto could not enhance workflow toast:", error);
+  }
+}
 `;
 }
 
 export function registerUiWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {
   assertVersion('ui', version);
   const vendorPath = '/__sintheto/pallattu-ui-' + version + '.mjs';
-  for (const capability of ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette']) {
+  for (const capability of ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane']) {
     registry.addScript(capability, uiMountPath);
   }
   return new Map([[vendorPath, moduleSource], [uiMountPath, buildUiScript(vendorPath)]]);

@@ -505,6 +505,15 @@
           "$ref": "#/$defs/commandPaletteBlock"
         },
         {
+          "$ref": "#/$defs/dialogPanelBlock"
+        },
+        {
+          "$ref": "#/$defs/actionMenuBlock"
+        },
+        {
+          "$ref": "#/$defs/splitPaneBlock"
+        },
+        {
           "$ref": "#/$defs/chartPanelBlock"
         },
         {
@@ -2029,6 +2038,71 @@
       },
       "required": ["type"]
     },
+    "dialogPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "dialog-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "triggerLabel": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+        "variant": { "enum": ["modal", "drawer-end", "drawer-start"] },
+        "primaryAction": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "page": { "$ref": "#/$defs/id" }
+          },
+          "required": ["label", "page"]
+        }
+      },
+      "required": ["type", "triggerLabel", "title", "body"]
+    },
+    "actionMenuBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "action-menu" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "triggerLabel": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "page": { "$ref": "#/$defs/id" },
+              "shortcut": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "\\S" },
+              "danger": { "type": "boolean" }
+            },
+            "required": ["id", "label", "page"]
+          }
+        }
+      },
+      "required": ["type", "triggerLabel", "items"]
+    },
+    "splitPaneBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "split-pane" },
+        "id": { "$ref": "#/$defs/id" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "orientation": { "enum": ["horizontal", "vertical"] },
+        "initialRatio": { "type": "number", "minimum": 0.2, "maximum": 0.8 },
+        "primaryTitle": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "primaryText": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+        "secondaryTitle": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "secondaryText": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" }
+      },
+      "required": ["type", "id", "primaryTitle", "primaryText", "secondaryTitle", "secondaryText"]
+    },
     "deckPanelBlock": {
       "type": "object",
       "additionalProperties": false,
@@ -2249,6 +2323,71 @@
         }
       },
       "required": ["type"]
+    },
+    "dialogPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "dialog-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "triggerLabel": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+        "variant": { "enum": ["modal", "drawer-end", "drawer-start"] },
+        "primaryAction": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+            "page": { "$ref": "#/$defs/id" }
+          },
+          "required": ["label", "page"]
+        }
+      },
+      "required": ["type", "triggerLabel", "title", "body"]
+    },
+    "actionMenuBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "action-menu" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "triggerLabel": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "page": { "$ref": "#/$defs/id" },
+              "shortcut": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "\\S" },
+              "danger": { "type": "boolean" }
+            },
+            "required": ["id", "label", "page"]
+          }
+        }
+      },
+      "required": ["type", "triggerLabel", "items"]
+    },
+    "splitPaneBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "split-pane" },
+        "id": { "$ref": "#/$defs/id" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "orientation": { "enum": ["horizontal", "vertical"] },
+        "initialRatio": { "type": "number", "minimum": 0.2, "maximum": 0.8 },
+        "primaryTitle": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "primaryText": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+        "secondaryTitle": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "secondaryText": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" }
+      },
+      "required": ["type", "id", "primaryTitle", "primaryText", "secondaryTitle", "secondaryText"]
     }
   },
   "oneOf": [

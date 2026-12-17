@@ -1,7 +1,7 @@
 import { uiFont } from './ui-design.mjs';
 
 export const appCss = `
-.app-body{--gutter:clamp(1rem,4vw,3.5rem);--panel-padding:clamp(1rem,2.5vw,1.65rem);margin:0;min-height:100vh;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
+.app-body{--gutter:clamp(1rem,4vw,3.5rem);--panel-padding:clamp(1rem,2.5vw,1.65rem);--pd-bg:var(--sin-canvas);--pd-surface:var(--sin-surface);--pd-surface-subtle:var(--sin-canvas);--pd-border:var(--sin-border);--pd-border-strong:var(--sin-input-border);--pd-text:var(--sin-text);--pd-text-muted:var(--sin-muted);--pd-accent:var(--sin-accent);--pd-accent-surface:var(--sin-accent-surface);--pd-accent-text:var(--sin-accent-text);--pd-accent-contrast:var(--sin-canvas);--pd-focus:var(--sin-focus);--pd-success-surface:var(--sin-success-surface);--pd-success-text:var(--sin-success-text);--pd-warning-surface:var(--sin-warning-surface);--pd-warning-text:var(--sin-warning-text);--pd-danger-surface:var(--sin-danger-surface);--pd-danger-text:var(--sin-danger-text);--pd-radius:calc(var(--sin-radius) * .75);margin:0;min-height:100vh;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
 .app-body[data-typography="humanist"]{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
 .app-body[data-typography="humanist"] :is(h1,.ops-metrics dd,.app-identity,.app-nav a[aria-current="page"]){font-weight:700}
 .app-body[data-typography="editorial"]{line-height:1.65}
@@ -435,6 +435,24 @@ export const appCss = `
 .command-fallback-link{display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .72rem;border:1px solid var(--sin-border);border-radius:.55rem;background:var(--sin-canvas);color:var(--sin-text);text-decoration:none;font-size:.83rem;font-weight:620}
 .command-fallback-link:hover{border-color:var(--sin-accent);color:var(--sin-accent-text)}
 .command-fallback-link kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;padding:.05rem .35rem;border:1px solid var(--sin-border);border-radius:.3rem;color:var(--sin-muted)}
+.dialog-fallback[hidden],.menu-fallback[hidden],.split-fallback[hidden]{display:none}
+.dialog-panel,.action-menu-panel,.split-pane-panel{display:grid;gap:.85rem}
+.dialog-panel h2,.action-menu-panel h2,.split-pane-panel h2{margin:0}
+.dialog-fallback,.menu-fallback{padding:.68rem .85rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-canvas)}
+.dialog-fallback summary,.menu-fallback summary{cursor:pointer;font-weight:680;font-size:.88rem;color:var(--sin-text)}
+.dialog-fallback-body{margin-top:.55rem;display:grid;gap:.45rem}
+.dialog-fallback-body h3{margin:0;font-size:.95rem;font-weight:700}
+.dialog-fallback-body p{margin:0;font-size:.84rem;color:var(--sin-muted)}
+.dialog-fallback-action{margin:0}
+.dialog-fallback-action a{font-weight:660;text-decoration:none}
+.menu-fallback-list{display:grid;gap:.35rem;margin:.55rem 0 0;padding:0;list-style:none}
+.menu-fallback-list a{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.38rem .55rem;border:1px solid var(--sin-border);border-radius:.45rem;background:var(--sin-surface);color:var(--sin-text);text-decoration:none;font-size:.84rem;font-weight:620}
+.menu-fallback-list a:hover{border-color:var(--sin-accent);color:var(--sin-accent-text)}
+.menu-fallback-list kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;color:var(--sin-muted)}
+.split-fallback{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
+.split-fallback-pane{padding:.78rem .9rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-canvas)}
+.split-fallback-pane h3{margin:0 0 .35rem;font-size:.92rem;font-weight:700}
+.split-fallback-pane p{margin:0;font-size:.84rem;color:var(--sin-muted);line-height:1.45}
 `;
 
 export const workspaceCss = `
@@ -565,7 +583,7 @@ export const commandCss = `
 .command-app .ops-hero h2{font-size:clamp(1.18rem,1.8vw,1.5rem)}
 @container command-main (inline-size > 58rem){
  .command-app .app-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
- .command-app .app-panels>:is(.deck-panel,.schedule-view,.calendar-view,.timeline-view,.tabs-panel,.accordion-panel,.stepper-panel,.tree-view,.command-palette-panel,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
- .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-calendar-mount,.pallattu-timeline-mount,.pallattu-kanban-mount,.pallattu-deck-mount,.pallattu-tabs-mount,.pallattu-accordion-mount,.pallattu-stepper-mount,.pallattu-tree-mount){grid-column:1 / -1}
+ .command-app .app-panels>:is(.deck-panel,.schedule-view,.calendar-view,.timeline-view,.tabs-panel,.accordion-panel,.stepper-panel,.tree-view,.command-palette-panel,.dialog-panel,.action-menu-panel,.split-pane-panel,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
+ .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-calendar-mount,.pallattu-timeline-mount,.pallattu-kanban-mount,.pallattu-deck-mount,.pallattu-tabs-mount,.pallattu-accordion-mount,.pallattu-stepper-mount,.pallattu-tree-mount,.pallattu-split-mount){grid-column:1 / -1}
 }
 `;

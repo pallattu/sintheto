@@ -50,6 +50,15 @@
           "heading": "Repairs by status",
           "source": "repairs",
           "kind": "bar"
+        },
+        {
+          "type": "dialog-panel",
+          "heading": "Safety & lockout protocol",
+          "triggerLabel": "Open lockout protocol",
+          "title": "Equipment hold and lockout check",
+          "body": "Reporting a fault automatically places the linked unit on hold. Verify asset tag lockouts and record release review notes before returning equipment to service.",
+          "variant": "drawer-end",
+          "primaryAction": { "label": "Open repair queue", "page": "queue" }
         }
       ]
     },

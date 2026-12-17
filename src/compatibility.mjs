@@ -64,6 +64,50 @@ export const compatibilityMatrix = Object.freeze({
       dataAccess: 'Receives only declared entity field metadata and non-archived reference labels; submits through standard POST actions with server validation.',
       upgradeBehavior: 'Enhances [data-form-mount] with PallattuForm while preserving fallback HTML form inside [data-form-fallback].',
       fallback: 'Server-rendered HTML form inside [data-form-fallback] stays usable when client enhancement is inactive.'
+    }),
+    '@pallattu/schedule': Object.freeze({
+      id: '@pallattu/schedule',
+      supportedVersions: supportedPallattuVersions,
+      capabilities: Object.freeze(['schedule-view']),
+      connectors: Object.freeze({}),
+      permissions: Object.freeze([]),
+      configuration: 'Install @pallattu/schedule (1.5.0 or 1.6.0) and call registerPallattuSchedule(registry) on host startup.',
+      dataAccess: 'Receives only projected dated entity fields (title, timestamps, resource label) declared on schedule-view.',
+      upgradeBehavior: 'Enhances [data-schedule-mount] with PallattuSchedule while preserving SSR lanes inside [data-schedule-fallback].',
+      fallback: 'Server-rendered HTML resource lanes inside [data-schedule-fallback] remain visible without client enhancement.'
+    }),
+    '@pallattu/query': Object.freeze({
+      id: '@pallattu/query',
+      supportedVersions: supportedPallattuVersions,
+      capabilities: Object.freeze(['query-builder']),
+      connectors: Object.freeze({}),
+      permissions: Object.freeze([]),
+      configuration: 'Install @pallattu/query (1.5.0 or 1.6.0) and call registerPallattuQuery(registry) on host startup.',
+      dataAccess: 'Evaluates client-side rules strictly against the declared source columns serialized into the block.',
+      upgradeBehavior: 'Enhances [data-query-mount] with PallattuQuery and live client result filtering.',
+      fallback: 'Server-rendered results table below [data-query-mount] stays readable when client scripts are absent.'
+    }),
+    '@pallattu/ingest': Object.freeze({
+      id: '@pallattu/ingest',
+      supportedVersions: supportedPallattuVersions,
+      capabilities: Object.freeze(['data-ingest']),
+      connectors: Object.freeze({}),
+      permissions: Object.freeze([]),
+      configuration: 'Install @pallattu/ingest (1.5.0 or 1.6.0) and call registerPallattuIngest(registry) on host startup.',
+      dataAccess: 'Parses and validates CSV/XLSX rows client-side against declared entity field metadata.',
+      upgradeBehavior: 'Enhances [data-ingest-mount] with PallattuIngest schema mapping wizard and sample CSV loader.',
+      fallback: 'Declared schema badges and sample CSV disclosure inside [data-ingest-fallback] remain usable without scripts.'
+    }),
+    '@pallattu/ui': Object.freeze({
+      id: '@pallattu/ui',
+      supportedVersions: Object.freeze(['1.6.0']),
+      capabilities: Object.freeze(['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane']),
+      connectors: Object.freeze({}),
+      permissions: Object.freeze([]),
+      configuration: 'Install @pallattu/ui (1.6.0) and call registerPallattuUi(registry) or enablePallattuShowcasePacks(registry).',
+      dataAccess: 'Receives projected block content and inherits app brand palette tokens via --pd-* CSS custom properties.',
+      upgradeBehavior: 'Progressively enhances Kanban, calendar, timeline, navigation, disclosure, overlay, and workflow toast blocks while keeping SSR fallbacks intact.',
+      fallback: 'Zero-dependency server-rendered HTML fallbacks inside [data-*-fallback] and #workflow-action-confirmation stay interactive without scripts.'
     })
   })
 });

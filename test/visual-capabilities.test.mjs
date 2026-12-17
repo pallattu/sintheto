@@ -202,6 +202,35 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
             items: [
               { id: 'open-queue', label: 'Open task queue', page: 'queue', shortcut: 'G Q' }
             ]
+          },
+          {
+            type: 'dialog-panel',
+            heading: 'Safety protocol',
+            triggerLabel: 'Open protocol',
+            title: 'Lockout protocol',
+            body: 'Verify unit lockout before starting maintenance.',
+            variant: 'drawer-end',
+            primaryAction: { label: 'Open queue', page: 'queue' }
+          },
+          {
+            type: 'action-menu',
+            heading: 'Quick actions',
+            triggerLabel: 'Actions',
+            items: [
+              { id: 'go-home', label: 'Overview', page: 'home', shortcut: 'G H' },
+              { id: 'go-queue', label: 'Queue', page: 'queue', shortcut: 'G Q' }
+            ]
+          },
+          {
+            type: 'split-pane',
+            id: 'ops-split',
+            heading: 'Review tiers',
+            orientation: 'horizontal',
+            initialRatio: 0.5,
+            primaryTitle: 'Routine',
+            primaryText: 'Completed within 48 hours.',
+            secondaryTitle: 'Urgent',
+            secondaryText: 'Escalated after 12 hours.'
           }
         ]
       },
@@ -292,6 +321,16 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
   assert.match(html, /class="command-palette-panel"/);
   assert.match(html, /data-sintheto-command="/);
   assert.match(html, /data-command-fallback/);
+  assert.match(html, /--pd-accent:var\(--sin-accent\)/);
+  assert.match(html, /class="dialog-panel"/);
+  assert.match(html, /data-sintheto-dialog="/);
+  assert.match(html, /data-dialog-fallback/);
+  assert.match(html, /class="action-menu-panel"/);
+  assert.match(html, /data-sintheto-menu="/);
+  assert.match(html, /data-menu-fallback/);
+  assert.match(html, /class="split-pane-panel"/);
+  assert.match(html, /data-sintheto-split="/);
+  assert.match(html, /data-split-fallback/);
 
   const queueHtml = await (await fetch(origin + '/visual-lab/queue')).text();
   assert.match(queueHtml, /data-sintheto-register-table="/);
@@ -362,11 +401,32 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
     entities: [{ id: 'items', label: 'Items', fields: [{ id: 'name', label: 'Name', type: 'text' }] }],
     blocks: [{ type: 'tree-view', heading: 'Tree', entity: 'items', labelField: 'name', groupBy: 'missing' }]
   }, registry), /groupBy must refer to a declared field/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-dialog-page',
+    title: 'Bad dialog',
+    blocks: [{ type: 'dialog-panel', triggerLabel: 'Open', title: 'Help', body: 'Notes', primaryAction: { label: 'Go', page: 'missing' } }]
+  }, registry), /primaryAction\.page: must point to a regular app page/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-menu-page',
+    title: 'Bad menu',
+    blocks: [{ type: 'action-menu', triggerLabel: 'Actions', items: [{ id: 'go', label: 'Go', page: 'missing' }] }]
+  }, registry), /must point to a regular app page/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-split-ratio',
+    title: 'Bad split',
+    blocks: [{ type: 'split-pane', id: 'split', initialRatio: 0.95, primaryTitle: 'A', primaryText: '1', secondaryTitle: 'B', secondaryText: '2' }]
+  }, registry), /initialRatio: must be between 0.2 and 0.8/);
 });
 
 test('Pallattu 1.5.0 and 1.6.0 enhancement modules register local scripts and pass module syntax checks', async t => {
   const registry = createBuiltinRegistry();
-  const uiStub = 'globalThis.PallattuUi={PallattuKanban:class{},PallattuCalendar:class{},PallattuTimeline:class{},PallattuTabs:class{},PallattuAccordion:class{},PallattuStepper:class{},PallattuTree:class{},PallattuCommand:class{}};';
+  const uiStub = 'globalThis.PallattuUi={PallattuKanban:class{},PallattuCalendar:class{},PallattuTimeline:class{},PallattuTabs:class{},PallattuAccordion:class{},PallattuStepper:class{},PallattuTree:class{},PallattuCommand:class{},PallattuDialog:class{},PallattuMenu:class{},PallattuSplitPane:class{},PallattuToastRegion:class{}};';
   const assets = new Map([
     ...registerChartWithModule(registry, 'globalThis.PallattuCharts={PallattuChart:class{}};', { version: '1.6.0' }),
     ...registerScheduleWithModule(registry, 'export class PallattuSchedule {}', { version: '1.6.0' }),
@@ -377,7 +437,8 @@ test('Pallattu 1.5.0 and 1.6.0 enhancement modules register local scripts and pa
 
   assert.match(assets.get('/__sintheto/pallattu-chart-client.mjs'), /globalThis\.PallattuCharts/);
   assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /globalThis\.PallattuUi/);
-  const uiCapabilities = ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette'];
+  assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /PallattuToastRegion/);
+  const uiCapabilities = ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane'];
   for (const capability of uiCapabilities) {
     assert.ok(registry.get(capability).scripts.includes('/__sintheto/pallattu-ui-client.mjs'), 'Missing UI script on ' + capability);
   }
@@ -453,6 +514,9 @@ test('all 8 showcase apps expose distinct layout shells and visual capabilities'
   assert.match(await (await fetch(origin + '/service-desk/register')).text(), /class="query-builder-panel"/);
   assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="schedule-view"/);
   assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="data-ingest-panel"/);
+  assert.match(await (await fetch(origin + '/northline')).text(), /class="split-pane-panel"/);
+  assert.match(await (await fetch(origin + '/hospital-facilities')).text(), /class="dialog-panel"/);
+  assert.match(await (await fetch(origin + '/service-desk')).text(), /class="action-menu-panel"/);
   assert.match(await (await fetch(origin + '/pulse-portal')).text(), /class="tabs-panel"/);
   assert.match(await (await fetch(origin + '/pulse-portal/services')).text(), /class="query-builder-panel"/);
   assert.match(await (await fetch(origin + '/pulse-portal/services')).text(), /class="tree-view"/);

@@ -118,7 +118,12 @@
       "Purchase summary": "Resumen de compra",
       "Request submitted.": "Solicitud enviada.",
       "Decision saved.": "Decisión guardada.",
-      "Assignment saved.": "Asignación guardada."
+      "Assignment saved.": "Asignación guardada.",
+      "Approval policy & escalation tiers": "Política de aprobación y niveles de escalamiento",
+      "Standard review (under $5,000)": "Revisión estándar (menos de $5,000)",
+      "Department spend requests below $5,000 route directly to standard review with a 48-hour SLA.": "Las solicitudes de gasto por debajo de $5,000 pasan directo a revisión estándar con un plazo de 48 horas.",
+      "Escalated review ($5,000+)": "Revisión escalada ($5,000 o más)",
+      "Purchases of $5,000 or more automatically escalate for priority director sign-off and require a written reason.": "Las compras de $5,000 o más escalan automáticamente a revisión prioritaria y requieren un motivo por escrito."
     }
   },
   "pages": [
@@ -164,6 +169,17 @@
               "kind": "donut"
             }
           ]
+        },
+        {
+          "id": "policy-split",
+          "type": "split-pane",
+          "heading": "Approval policy & escalation tiers",
+          "orientation": "horizontal",
+          "initialRatio": 0.5,
+          "primaryTitle": "Standard review (under $5,000)",
+          "primaryText": "Department spend requests below $5,000 route directly to standard review with a 48-hour SLA.",
+          "secondaryTitle": "Escalated review ($5,000+)",
+          "secondaryText": "Purchases of $5,000 or more automatically escalate for priority director sign-off and require a written reason."
         },
         {
           "type": "content-page",

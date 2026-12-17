@@ -28,6 +28,15 @@
           { "label": "Resolved", "states": ["resolved"] }
         ]
       }, {
+        "type": "action-menu",
+        "heading": "Quick actions",
+        "triggerLabel": "Desk actions",
+        "items": [
+          { "id": "submit-ticket", "label": "Submit request", "page": "intake", "shortcut": "G I" },
+          { "id": "triage-queue", "label": "Open triage queue", "page": "queue", "shortcut": "G Q" },
+          { "id": "browse-register", "label": "Query register", "page": "register", "shortcut": "G R" }
+        ]
+      }, {
         "type": "layout",
         "mode": "regions",
         "blocks": [
