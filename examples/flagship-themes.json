@@ -127,6 +127,24 @@
       "radius": 10
     }
   },
+  "pulse-portal": {
+    "base": "midnight",
+    "density": "compact",
+    "tokens": {
+      "canvas": "#0c1219",
+      "surface": "#141e2a",
+      "navigationSurface": "#101823",
+      "text": "#eef5fb",
+      "muted": "#a9bfd1",
+      "border": "#2a3b4e",
+      "inputBorder": "#7896b0",
+      "accent": "#38d9a9",
+      "accentSurface": "#12382f",
+      "accentText": "#96f2d7",
+      "focus": "#63e6be",
+      "radius": 14
+    }
+  },
   "resource-hub": {
     "typography": "editorial",
     "tokens": {

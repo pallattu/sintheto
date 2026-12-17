@@ -1,0 +1,12 @@
+{
+  "id": "services",
+  "label": "Production services",
+  "unique": [["slug"]],
+  "fields": [
+    { "id": "name", "label": "Service name", "type": "text", "required": true },
+    { "id": "slug", "label": "Service slug", "type": "text", "required": true },
+    { "id": "tier", "label": "Reliability tier", "type": "text", "required": true },
+    { "id": "owner", "label": "Owning team", "type": "text", "required": true },
+    { "id": "region", "label": "Primary region", "type": "text", "required": true }
+  ]
+}

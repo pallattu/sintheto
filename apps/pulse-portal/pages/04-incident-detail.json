@@ -1,0 +1,12 @@
+{
+  "id": "incident-detail",
+  "title": "Incident timeline",
+  "recordSource": "incidents",
+  "blocks": [
+    {
+      "type": "record",
+      "heading": "Incident record",
+      "columns": ["service", "commander", "severity", "impact"]
+    }
+  ]
+}

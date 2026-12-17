@@ -46,6 +46,7 @@ Open **http://127.0.0.1:3000/**. The workspace homepage explains how Sintheto us
 - **Equipment Inventory** (`/inventory`): define typed equipment records and link requests to them.
 - **Volunteer Signups** (`/volunteers`): join the waitlist, confirm a signup, and check the volunteer in.
 - **Meridian Field Operations** (`/meridian-ops`): a modular multi-workflow flagship composed from folder slices and `$ref` fragments (`apps/meridian-ops/`), combining five relational entities, derived fleet holds, job slot cloning, parts spend routing, CSV portability, lifecycle archiving, and Spanish translations.
+- **Pulse Command Portal** (`/pulse-portal`): a dark-themed top-bar Bento portal (`"presentation": "portal"`) tracking active incident holds, commander handoffs, and risk-gated production releases without a left sidebar.
 
 Workflows keep separate records in `./.sintheto` across restarts.
 

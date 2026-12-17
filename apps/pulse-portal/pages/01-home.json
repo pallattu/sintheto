@@ -1,0 +1,54 @@
+{
+  "id": "home",
+  "title": "Command center",
+  "blocks": [
+    {
+      "type": "operations-overview",
+      "eyebrow": "LIVE INCIDENT BRIDGE",
+      "heading": "Contain disruptions and clear service holds.",
+      "body": "Each active incident places its linked production service on hold until monitoring confirmation is recorded and the bridge closes.",
+      "source": "incidents",
+      "links": [
+        { "page": "incidents", "label": "Open incident bridge" },
+        { "page": "services", "label": "Check service health" },
+        { "page": "releases", "label": "Review release train" }
+      ],
+      "metrics": [
+        { "label": "Active incidents", "states": ["investigating", "mitigating", "monitoring"], "page": "services" },
+        { "label": "Mitigating", "states": ["mitigating"], "page": "incidents" },
+        { "label": "Investigating", "states": ["investigating"], "page": "incidents" },
+        { "label": "Resolved", "states": ["resolved"], "page": "incidents" }
+      ]
+    },
+    {
+      "type": "text",
+      "heading": "Incident bridge & change freeze protocol",
+      "body": "SEV-1 and SEV-2 incidents assign an incident commander before mitigation starts, enforce a 4-hour SLA with 2-hour escalation alerts, and require explicit monitoring confirmation before closing. High-risk releases (score 7 or higher) automatically route to CAB review."
+    },
+    {
+      "type": "form",
+      "id": "register-service",
+      "heading": "Register monitored service",
+      "entity": "services",
+      "intro": "Add a production service with a unique slug and reliability tier. Status starts Operational until an active incident targets it."
+    },
+    {
+      "type": "operations-overview",
+      "eyebrow": "PRODUCTION RELEASE TRAIN",
+      "heading": "Gate high-risk rollouts before deployment.",
+      "body": "Submissions scoring 7 or higher on change risk route directly into CAB review with 24-hour release deadlines.",
+      "source": "releases",
+      "links": [
+        { "page": "releases", "label": "Manage release train" },
+        { "page": "services", "label": "Inspect service tiers" },
+        { "page": "responders", "label": "Open on-call roster" }
+      ],
+      "metrics": [
+        { "label": "Awaiting sign-off", "states": ["cab-review", "ready"], "page": "releases" },
+        { "label": "CAB review", "states": ["cab-review"], "page": "releases" },
+        { "label": "Deployed", "states": ["deployed"], "page": "releases" },
+        { "label": "Rolled back", "states": ["rolled-back"], "page": "releases" }
+      ]
+    }
+  ]
+}

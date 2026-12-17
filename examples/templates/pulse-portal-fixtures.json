@@ -1,0 +1,126 @@
+[
+  {
+    "scope": "entity",
+    "collection": "services",
+    "rows": [
+      { "id": "90000000-0000-4000-8000-000000000001", "values": { "name": "Edge Auth Gateway", "slug": "edge-auth", "tier": "Tier 0", "owner": "Identity Platform", "region": "us-east" } },
+      { "id": "90000000-0000-4000-8000-000000000002", "values": { "name": "Billing Ledger API", "slug": "billing-ledger", "tier": "Tier 0", "owner": "FinTech Core", "region": "us-west" } },
+      { "id": "90000000-0000-4000-8000-000000000003", "values": { "name": "Telemetry Ingest", "slug": "telemetry-ingest", "tier": "Tier 1", "owner": "Observability", "region": "eu-central" } },
+      { "id": "90000000-0000-4000-8000-000000000004", "values": { "name": "Search Indexer", "slug": "search-indexer", "tier": "Tier 1", "owner": "Discovery", "region": "us-east" } },
+      { "id": "90000000-0000-4000-8000-000000000005", "values": { "name": "Webhook Dispatcher", "slug": "webhook-dispatch", "tier": "Tier 2", "owner": "Integrations", "region": "us-west" } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "responders",
+    "rows": [
+      { "id": "91000000-0000-4000-8000-000000000001", "values": { "name": "Devon Park", "handle": "dpark", "role": "Incident Commander", "on-call": true } },
+      { "id": "91000000-0000-4000-8000-000000000002", "values": { "name": "Nadia Okafor", "handle": "nokafor", "role": "Staff SRE", "on-call": true } },
+      { "id": "91000000-0000-4000-8000-000000000003", "values": { "name": "Samir Patel", "handle": "spatel", "role": "Release Lead", "on-call": false } },
+      { "id": "91000000-0000-4000-8000-000000000004", "values": { "name": "Claire Dawson", "handle": "cdawson", "role": "Security Engineer", "on-call": true } }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "incidents",
+    "rows": [
+      {
+        "id": "92000000-0000-4000-8000-000000000001",
+        "text": "Edge Auth token refresh latency spike",
+        "state": "monitoring",
+        "dueInHours": -1,
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000001",
+          "commander": "91000000-0000-4000-8000-000000000001",
+          "severity": "SEV-1",
+          "impact": "Degraded"
+        }
+      },
+      {
+        "id": "92000000-0000-4000-8000-000000000002",
+        "text": "Telemetry Ingest Kafka consumer lag",
+        "state": "investigating",
+        "dueInHours": 2,
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000003",
+          "severity": "SEV-2",
+          "impact": "Elevated errors"
+        }
+      },
+      {
+        "id": "92000000-0000-4000-8000-000000000003",
+        "text": "Billing Ledger cache cold-start timeout",
+        "state": "resolved",
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000002",
+          "commander": "91000000-0000-4000-8000-000000000002",
+          "severity": "SEV-2",
+          "impact": "Degraded"
+        }
+      },
+      {
+        "id": "92000000-0000-4000-8000-000000000004",
+        "text": "Webhook Dispatcher TLS handshake retries",
+        "state": "resolved",
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000005",
+          "commander": "91000000-0000-4000-8000-000000000004",
+          "severity": "SEV-3",
+          "impact": "Elevated errors"
+        }
+      }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "releases",
+    "rows": [
+      {
+        "id": "93000000-0000-4000-8000-000000000001",
+        "text": "v4.18.0 · Edge Auth key rotation rollout",
+        "state": "cab-review",
+        "dueInHours": -4,
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000001",
+          "owner": "91000000-0000-4000-8000-000000000004",
+          "channel": "Canary",
+          "risk-score": 9
+        }
+      },
+      {
+        "id": "93000000-0000-4000-8000-000000000002",
+        "text": "v2.9.4 · Search Indexer shard rebalance",
+        "state": "ready",
+        "dueInHours": 12,
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000004",
+          "owner": "91000000-0000-4000-8000-000000000003",
+          "channel": "Regional",
+          "risk-score": 3
+        }
+      },
+      {
+        "id": "93000000-0000-4000-8000-000000000003",
+        "text": "v7.4.1 · Billing Ledger idempotency patch",
+        "state": "deployed",
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000002",
+          "owner": "91000000-0000-4000-8000-000000000002",
+          "channel": "Global",
+          "risk-score": 4
+        }
+      },
+      {
+        "id": "93000000-0000-4000-8000-000000000004",
+        "text": "v1.11.0 · Webhook retry backoff tuning",
+        "state": "rolled-back",
+        "values": {
+          "service": "90000000-0000-4000-8000-000000000005",
+          "owner": "91000000-0000-4000-8000-000000000003",
+          "channel": "Canary",
+          "risk-score": 8
+        }
+      }
+    ]
+  }
+]

@@ -1,4 +1,4 @@
-import { appCss, editorialCss, workspaceCss } from './workspace-ui.mjs';
+import { appCss, editorialCss, portalCss, workspaceCss } from './workspace-ui.mjs';
 import { appMonogram, navIcon } from './ui-design.mjs';
 import { appPages, pagePath, walkBlocks } from './application.mjs';
 import { deadlineStatus } from './workflow-deadline.mjs';
@@ -17,8 +17,8 @@ export const confirmationMarkup = message => '<p class="workflow-confirmation" i
   '" role="status">' + esc(message) + '</p>';
 export function page(title, content, scripts = [], theme = defaultTheme, locale = localize({}), shell, navigation = '') {
   const { msg } = locale;
-  const layout = shell === 'workspace' ? ' workspace-app' : shell === 'editorial' ? ' editorial-app' : '';
-  const stylesheet = appCss + (shell === 'workspace' ? workspaceCss : shell === 'editorial' ? editorialCss : '');
+  const layout = shell === 'workspace' ? ' workspace-app' : shell === 'editorial' ? ' editorial-app' : shell === 'portal' ? ' portal-app' : '';
+  const stylesheet = appCss + (shell === 'workspace' ? workspaceCss : shell === 'editorial' ? editorialCss : shell === 'portal' ? portalCss : '');
   const fallbackTarget = navigation ? '' : ' id="main-content" tabindex="-1"';
   return '<!doctype html><html lang="' + esc(locale.lang) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) +
     '</title><style>' + stylesheet + '</style></head><body class="app-body' + layout + '" data-typography="' + theme.typography +
@@ -72,7 +72,7 @@ export function render(app, current, registry, readRecords, record, entityAccess
     }).join('')
   };
   function pageBadge(appPage) {
-    if (app.presentation !== 'workspace' || typeof readRecords !== 'function') return '';
+    if (!['workspace', 'portal'].includes(app.presentation) || typeof readRecords !== 'function') return '';
     const blocks = [...walkBlocks(appPage.blocks, registry)].map(({ block }) => block);
     const workflow = blocks.find(b => b.type === 'workflow');
     if (workflow) {
@@ -112,8 +112,11 @@ export function render(app, current, registry, readRecords, record, entityAccess
   const appLinks = (app.pages ? localLinks.join('') : '') +
     (appPrefix ? '' : '<a class="back-to-apps" href="/">' + esc(msg('chrome.allApps')) + '</a>');
   const nav = appLinks ? '<nav class="app-nav" aria-label="' + esc(msg('chrome.applicationNav')) + '">' + appLinks + '</nav>' : '';
-  const navigation = app.presentation === 'workspace' ? '<aside class="workspace-rail">' + identity + nav + '</aside>' :
-    '<header class="app-masthead"><div class="app-masthead-inner">' + identity + nav + '</div></header>';
+  const navigation = app.presentation === 'workspace'
+    ? '<aside class="workspace-rail">' + identity + nav + '</aside>'
+    : app.presentation === 'portal'
+      ? '<header class="portal-bar"><div class="portal-bar-inner">' + identity + nav + '</div></header>'
+      : '<header class="app-masthead"><div class="app-masthead-inner">' + identity + nav + '</div></header>';
   const scripts = new Set();
   for (const { capability } of walkBlocks(current.blocks, registry)) {
     for (const script of capability.scripts) scripts.add(script);

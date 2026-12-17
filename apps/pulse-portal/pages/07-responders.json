@@ -1,0 +1,40 @@
+{
+  "id": "responders",
+  "title": "On-call roster",
+  "blocks": [
+    {
+      "type": "entity-list",
+      "id": "responder-list",
+      "heading": "On-call responders",
+      "description": "Editable responder rotation with archive/restore lifecycle and CSV export/import.",
+      "entity": "responders",
+      "editable": true,
+      "lifecycle": true,
+      "portability": true,
+      "columns": ["name", "handle", "role", "on-call"],
+      "search": ["name", "handle", "role"],
+      "filters": ["role", "on-call"],
+      "sort": ["name", "handle"],
+      "pageSize": 10
+    },
+    {
+      "type": "form",
+      "id": "add-responder",
+      "heading": "Add on-call responder",
+      "entity": "responders",
+      "intro": "Register a responder with a unique callsign handle."
+    },
+    {
+      "type": "text",
+      "heading": "Post-incident review checklist",
+      "body": "Verify service status returned to Operational, confirm timeline notes capture mitigation steps and root-cause hypothesis, and export CSV snapshots as needed before archiving rotated responders."
+    },
+    {
+      "type": "records",
+      "heading": "Incident ledger",
+      "source": "incidents",
+      "detailPage": "incident-detail",
+      "columns": ["service", "commander", "severity", "impact"]
+    }
+  ]
+}

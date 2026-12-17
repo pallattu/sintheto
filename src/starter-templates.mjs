@@ -131,6 +131,7 @@ export function loadStarterCards() {
       appId: definition.id,
       name: entry.name,
       kind: entry.kind,
+      presentation: definition.presentation ?? '',
       version: entry.version,
       showcase: entry.showcase,
       audience: entry.audience,

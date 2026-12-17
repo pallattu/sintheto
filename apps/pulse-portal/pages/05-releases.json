@@ -1,0 +1,103 @@
+{
+  "id": "releases",
+  "title": "Release train",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Automated risk gating and deployment sign-off",
+      "body": "Enter a change risk score from 1 to 10. Changes scoring 7 or higher enter CAB review ahead of standard ready rollouts."
+    },
+    {
+      "type": "workflow",
+      "id": "releases",
+      "heading": "Production release queue",
+      "fieldLabel": "Release title",
+      "initial": "submitted",
+      "pageSize": 12,
+      "queueFilters": true,
+      "compactDecisions": true,
+      "queuePriority": ["cab-review", "ready"],
+      "deadline": {
+        "hours": 24,
+        "activeStates": ["cab-review", "ready"],
+        "escalationHours": 6
+      },
+      "detailPage": "release-detail",
+      "referenceFields": [
+        { "id": "service", "label": "Target service", "target": "services", "required": true },
+        { "id": "owner", "label": "Release owner", "target": "responders", "required": true }
+      ],
+      "textFields": [
+        {
+          "id": "channel",
+          "label": "Rollout channel",
+          "required": true,
+          "choices": ["Canary", "Regional", "Global"]
+        }
+      ],
+      "numberFields": [
+        { "id": "risk-score", "label": "Change risk score (1-10)", "required": true }
+      ],
+      "states": [
+        { "id": "submitted", "label": "Submitted" },
+        { "id": "ready", "label": "Ready to deploy", "next": ["deployed", "rolled-back"] },
+        { "id": "cab-review", "label": "CAB review", "next": ["deployed", "rolled-back"] },
+        { "id": "deployed", "label": "Deployed" },
+        { "id": "rolled-back", "label": "Rolled back" }
+      ],
+      "decisionActions": [
+        {
+          "id": "deploy-ready",
+          "label": "Approve & deploy",
+          "from": "ready",
+          "to": "deployed",
+          "reasonLabel": "Deployment verification notes"
+        },
+        {
+          "id": "rollback-ready",
+          "label": "Abort & roll back",
+          "from": "ready",
+          "to": "rolled-back",
+          "reasonLabel": "Rollback reason"
+        },
+        {
+          "id": "deploy-cab",
+          "label": "CAB approve & deploy",
+          "from": "cab-review",
+          "to": "deployed",
+          "reasonLabel": "CAB sign-off notes"
+        },
+        {
+          "id": "rollback-cab",
+          "label": "Reject & roll back",
+          "from": "cab-review",
+          "to": "rolled-back",
+          "reasonLabel": "CAB rejection reason"
+        }
+      ],
+      "events": {
+        "created": [
+          {
+            "type": "require",
+            "when": { "op": "gte", "field": "risk-score", "value": 1 },
+            "message": "Change risk score must be at least 1."
+          },
+          {
+            "type": "require",
+            "when": { "op": "lte", "field": "risk-score", "value": 10 },
+            "message": "Change risk score must be at most 10."
+          },
+          {
+            "type": "if",
+            "when": { "op": "gte", "field": "risk-score", "value": 7 },
+            "then": [{ "type": "set-state", "state": "cab-review" }],
+            "else": [{ "type": "set-state", "state": "ready" }]
+          }
+        ]
+      },
+      "durable": {
+        "approvalStates": ["cab-review", "ready"]
+      }
+    }
+  ]
+}

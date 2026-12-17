@@ -1,0 +1,119 @@
+{
+  "id": "incidents",
+  "title": "Incident bridge",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Triage, assign commander, and verify recovery",
+      "body": "Each service can have at most one active incident at a time. Assign a responder before entering Mitigation, and confirm monitoring stability to resolve."
+    },
+    {
+      "type": "workflow",
+      "id": "incidents",
+      "heading": "Active incidents",
+      "fieldLabel": "Incident summary",
+      "initial": "investigating",
+      "pageSize": 12,
+      "queueFilters": true,
+      "compactDecisions": true,
+      "queuePriority": ["investigating", "mitigating", "monitoring"],
+      "detailPage": "incident-detail",
+      "referenceFields": [
+        { "id": "service", "label": "Affected service", "target": "services", "required": true },
+        { "id": "commander", "label": "Incident commander", "target": "responders" }
+      ],
+      "textFields": [
+        {
+          "id": "severity",
+          "label": "Severity",
+          "required": true,
+          "choices": ["SEV-1", "SEV-2", "SEV-3"]
+        },
+        {
+          "id": "impact",
+          "label": "Customer impact",
+          "required": true,
+          "choices": ["Outage", "Degraded", "Elevated errors"]
+        }
+      ],
+      "assignment": {
+        "field": "commander",
+        "states": ["investigating", "mitigating", "monitoring"]
+      },
+      "deadline": {
+        "hours": 4,
+        "activeStates": ["investigating", "mitigating", "monitoring"],
+        "escalationHours": 2
+      },
+      "exclusiveActive": {
+        "field": "service",
+        "states": ["investigating", "mitigating", "monitoring"]
+      },
+      "states": [
+        { "id": "investigating", "label": "Investigating", "next": ["mitigating"] },
+        { "id": "mitigating", "label": "Mitigating", "next": ["monitoring", "investigating"] },
+        { "id": "monitoring", "label": "Monitoring", "next": ["resolved", "mitigating"] },
+        { "id": "resolved", "label": "Resolved" }
+      ],
+      "decisionActions": [
+        {
+          "id": "begin-mitigation",
+          "label": "Begin mitigation",
+          "from": "investigating",
+          "to": "mitigating",
+          "reasonLabel": "Root-cause hypothesis"
+        },
+        {
+          "id": "move-monitoring",
+          "label": "Move to monitoring",
+          "from": "mitigating",
+          "to": "monitoring",
+          "reasonLabel": "Mitigation applied"
+        },
+        {
+          "id": "resolve-incident",
+          "label": "Resolve incident",
+          "from": "monitoring",
+          "to": "resolved",
+          "reasonLabel": "Recovery verification notes"
+        },
+        {
+          "id": "reopen-mitigation",
+          "label": "Return to mitigation",
+          "from": "monitoring",
+          "to": "mitigating",
+          "reasonLabel": "Regression symptoms"
+        }
+      ],
+      "events": {
+        "transitioned": [
+          {
+            "type": "if",
+            "when": { "op": "state-is", "state": "mitigating" },
+            "then": [
+              {
+                "type": "require",
+                "when": { "op": "reference-present", "field": "commander" },
+                "message": "Assign an incident commander before moving this incident to Mitigating."
+              }
+            ]
+          },
+          {
+            "type": "if",
+            "when": { "op": "state-is", "state": "resolved" },
+            "then": [
+              {
+                "type": "require",
+                "when": { "op": "reference-present", "field": "service" },
+                "message": "The linked service record is unavailable. Restore it before resolving this incident."
+              }
+            ]
+          }
+        ]
+      },
+      "durable": {
+        "approvalStates": ["monitoring"]
+      }
+    }
+  ]
+}

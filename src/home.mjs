@@ -85,13 +85,20 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
     const type = overview?.eyebrow ?? (app === featured ? 'Procurement workflow' : app === facilities ? 'Equipment operations' : appType(app));
     const description = studioHref ? (meta?.job ?? overview?.body ?? '') : '';
     const audience = studioHref && meta ? `<span class="card-audience">For ${escape(meta.audience)}</span>` : '';
-    const appTheme = appThemes?.[app.id]?.tokens ?? flagshipThemes[app.id]?.tokens;
+    const appThemeSpec = appThemes?.[app.id] ?? flagshipThemes[app.id];
+    const appTheme = appThemeSpec?.tokens;
+    const isDarkCard = appThemeSpec?.base === 'midnight';
     const themeVars = appTheme ? [
       '--card-accent:' + appTheme.accent,
       '--card-accent-surface:' + appTheme.accentSurface,
       '--card-accent-text:' + appTheme.accentText,
       '--card-border:' + appTheme.border,
-      '--card-canvas:' + appTheme.canvas
+      '--card-canvas:' + appTheme.canvas,
+      ...(isDarkCard && appTheme.surface && appTheme.text && appTheme.muted ? [
+        '--card-surface:' + appTheme.surface,
+        '--card-text:' + appTheme.text,
+        '--card-muted:' + appTheme.muted
+      ] : [])
     ].join(';') : '';
     const swatches = appTheme ? '<span class="card-swatches" aria-hidden="true">' +
       '<span style="background:var(--card-canvas)"></span>' +
@@ -102,7 +109,7 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
       (studioHref && starterId ? '<a class="app-customize" href="' + escape(studioHref + '/starter-preview/' + starterId) + '" aria-label="Customize ' + escape(app.title) + ' in Studio">Customize in Studio</a>' : '') +
       '</div>' : '';
     return `
-    <li${actions ? ' class="with-blueprint"' : ''}${themeVars ? ' style="' + escape(themeVars) + '"' : ''}><a class="app-card" href="/${escape(app.id)}">
+    <li${actions ? ' class="with-blueprint"' : ''}${isDarkCard ? ' data-scheme="dark"' : ''}${themeVars ? ' style="' + escape(themeVars) + '"' : ''}><a class="app-card" href="/${escape(app.id)}">
       <span class="card-title">${escape(app.title)}</span>
       <span class="card-monogram" aria-hidden="true">${escape(appMonogram(app.title))}</span>
       <span class="card-type">${escape(type)}</span>
@@ -288,6 +295,12 @@ export const homeCss = `
   .with-blueprint{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--card-border,var(--line));border-radius:.9rem;background:#fff}
   .with-blueprint:hover{border-color:color-mix(in srgb,var(--card-accent,#b9a8e3) 65%,var(--line))}
   .with-blueprint .app-card{flex:1;border:0;border-radius:0}
+  .home .with-blueprint[data-scheme="dark"]{background:var(--card-surface);color:var(--card-text)}
+  .home .with-blueprint[data-scheme="dark"] .app-card{background:var(--card-surface);color:var(--card-text)}
+  .home .with-blueprint[data-scheme="dark"] .app-card:hover{background:color-mix(in srgb,var(--card-accent-surface) 45%,var(--card-surface));border-color:var(--card-accent)}
+  .home .with-blueprint[data-scheme="dark"] .card-description,.home .with-blueprint[data-scheme="dark"] .card-audience{color:var(--card-muted)}
+  .home .with-blueprint[data-scheme="dark"] .card-footer{background:var(--card-canvas);border-top-color:var(--card-border)}
+  .home .with-blueprint[data-scheme="dark"] .app-blueprint:hover,.home .with-blueprint[data-scheme="dark"] .app-customize:hover{background:var(--card-accent-surface)}
   .card-monogram{grid-column:1;grid-row:1 / 3;align-self:center;display:grid;place-items:center;width:2.15rem;height:2.15rem;border-radius:.55rem;background:var(--card-accent,var(--accent));color:var(--card-canvas,#fff);font-size:.82rem;font-weight:780;letter-spacing:-.02em;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(15,23,42,.12)}
   .card-swatches{grid-column:3;grid-row:1;align-self:center;justify-self:end;display:inline-flex;align-items:center;gap:.24rem}
   .card-swatches>span{width:.5rem;height:.5rem;border-radius:50%;border:1px solid rgba(15,23,42,.12)}

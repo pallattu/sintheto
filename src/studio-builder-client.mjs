@@ -1737,7 +1737,7 @@ function renderInspector() {
           else blueprint.title = nextPageTitle;
         });
       }),
-      makeSelectRow('Presentation layout', [['', 'Standard'], ['workspace', 'Operations workspace'], ['editorial', 'Editorial site']], blueprint.presentation || '', val => {
+      makeSelectRow('Presentation layout', [['', 'Standard'], ['workspace', 'Operations workspace'], ['editorial', 'Editorial site'], ['portal', 'Command portal']], blueprint.presentation || '', val => {
         commitMutation(() => {
           if (val) blueprint.presentation = val;
           else delete blueprint.presentation;

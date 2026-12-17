@@ -176,6 +176,25 @@ export const entries = [
     upgradeNotes: [
       { version: '1.0.0', summary: 'Modular multi-workflow flagship combining five relational entities, derived fleet readiness, job slot cloning, and parts spend routing.', migration: 'Baseline starter schema.' }
     ]
+  },
+  {
+    id: 'pulse-portal',
+    name: 'Pulse Command Portal',
+    kind: 'workflow',
+    version: '1.0.0',
+    showcase: true,
+    audience: 'Site reliability engineers, incident commanders, and release leads',
+    job: 'Run a dark top-bar command portal with Bento KPI cards, live incident holds, and risk-gated release approvals.',
+    detail: 'Track active incidents, hold impacted services, and gate high-risk production releases in a top-bar Bento portal.',
+    file: '../apps/pulse-portal',
+    fixtures: '../examples/templates/pulse-portal-fixtures.json',
+    connectors: [],
+    setupFields: ['Monitored services and tiers', 'On-call responder roster', 'Incident 4h SLA and bridge', 'Release CAB risk threshold (7+)'],
+    fixturePresets: ['sample', 'blank'],
+    resetBehavior,
+    upgradeNotes: [
+      { version: '1.0.0', summary: 'Top-bar Bento portal layout with midnight theme, exclusive incident holds, and release risk routing.', migration: 'Baseline starter schema.' }
+    ]
   }
 ];
 
@@ -184,7 +203,8 @@ export const showcaseStarters = new Map([
   ['hospital-facilities', 'hospital-facilities'],
   ['service-desk', 'service-desk'],
   ['customer-onboarding', 'customer-onboarding'],
-  ['meridian-ops', 'meridian-ops']
+  ['meridian-ops', 'meridian-ops'],
+  ['pulse-portal', 'pulse-portal']
 ]);
 
 export const sampleRemixStarter = id => showcaseStarters.get(id);

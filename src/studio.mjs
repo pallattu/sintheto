@@ -140,7 +140,7 @@ const css = `
     .starter{box-shadow:0 2px 10px rgba(0,0,0,.35)}
   }
 `;
-const designs = [['', 'Standard'], ['workspace', 'Operations workspace'], ['editorial', 'Editorial site']];
+const designs = [['', 'Standard'], ['workspace', 'Operations workspace'], ['editorial', 'Editorial site'], ['portal', 'Command portal']];
 function editableBlocks(app) {
   const pages = app ? appPages(app) : [];
   const home = pages.find(page => page.id === 'home');
@@ -187,7 +187,7 @@ function studioPage(starterCards, draft, revision, error, goal = '', actor = nul
       '<span style="background:' + theme.canvas + '"></span>' +
       '<span style="background:' + theme.navigationSurface + '"></span>' +
       '<span style="background:' + theme.accent + '"></span></span>' : '';
-    const miniFrame = card.kind === 'content'
+    const miniFrame = card.kind === 'content' || card.presentation === 'editorial' || card.presentation === 'portal'
       ? '<div class="starter-preview starter-preview-editorial"' + previewStyle + '>' +
           '<div class="starter-mini-topbar" aria-hidden="true"' + railStyle + '>' +
             (theme ? '<span style="background:' + theme.accent + '"></span><span style="background:' + theme.border + '"></span><span style="background:' + theme.border + '"></span>' : '') +

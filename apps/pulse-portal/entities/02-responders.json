@@ -1,0 +1,11 @@
+{
+  "id": "responders",
+  "label": "On-call responders",
+  "unique": [["handle"]],
+  "fields": [
+    { "id": "name", "label": "Responder name", "type": "text", "required": true },
+    { "id": "handle", "label": "Callsign", "type": "text", "required": true },
+    { "id": "role", "label": "Primary role", "type": "text", "required": true },
+    { "id": "on-call", "label": "On rotation", "type": "boolean", "default": false }
+  ]
+}

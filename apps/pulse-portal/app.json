@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "pulse-portal",
+  "title": "Pulse Command Portal",
+  "presentation": "portal",
+  "timeZone": "UTC"
+}

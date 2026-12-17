@@ -1,0 +1,12 @@
+{
+  "id": "release-detail",
+  "title": "Release details",
+  "recordSource": "releases",
+  "blocks": [
+    {
+      "type": "record",
+      "heading": "Release record",
+      "columns": ["service", "owner", "channel", "risk-score"]
+    }
+  ]
+}

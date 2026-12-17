@@ -1,0 +1,35 @@
+{
+  "id": "services",
+  "title": "Service health",
+  "selections": [
+    { "id": "selected-service", "entity": "services" }
+  ],
+  "blocks": [
+    {
+      "type": "browse-detail",
+      "id": "service-matrix",
+      "entity": "services",
+      "selection": "selected-service",
+      "list": {
+        "heading": "Monitored production services",
+        "description": "Status reflects active incidents in real time. Select any row to inspect ownership and tier details.",
+        "columns": ["name", "slug", "tier", "owner", "region"],
+        "search": ["name", "slug", "owner"],
+        "filters": ["tier", "region"],
+        "sort": ["tier", "name"],
+        "pageSize": 10,
+        "compactFilters": true,
+        "availability": {
+          "source": "incidents",
+          "label": "Status",
+          "ready": "Operational",
+          "held": "Incident active"
+        }
+      },
+      "detail": {
+        "heading": "Service telemetry profile",
+        "fields": ["name", "slug", "tier", "owner", "region"]
+      }
+    }
+  ]
+}
