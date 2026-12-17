@@ -55,6 +55,12 @@
       ]
     },
     {
+      "type": "command-palette",
+      "heading": "Quick jump",
+      "triggerLabel": "Quick jump (Cmd+K)",
+      "includePages": true
+    },
+    {
       "type": "deck-panel",
       "id": "meridian-deck",
       "heading": "Field telemetry deck",

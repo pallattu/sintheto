@@ -174,7 +174,7 @@ export const timelineViewCapability = {
     const fallback = items.length
       ? '<ol class="timeline-list" data-timeline-fallback>' + items.map(item => {
           const titleNode = item.href
-            ? '<a class="timeline-item-title" href="' + esc(item.href) + '">' + esc(item.title) + '</a>'
+            ? '<a class="timeline-item-title" data-ui-href-id="' + esc(item.id) + '" href="' + esc(item.href) + '">' + esc(item.title) + '</a>'
             : '<span class="timeline-item-title">' + esc(item.title) + '</span>';
           const metaParts = [
             item.category ? '<span class="timeline-badge"' + (item.tone ? ' data-tone="' + esc(item.tone) + '"' : '') + '>' + esc(item.category) + '</span>' : '',

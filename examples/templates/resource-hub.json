@@ -69,29 +69,61 @@
     {
       "id": "first-week",
       "title": "First week",
-      "blocks": [{
-        "type": "content-page",
-        "heading": "From orientation to your first contribution.",
-        "body": "Use this sequence as a starting point and adapt it to your role and team.",
-        "sections": [
-          { "heading": "Day 1 · Set up", "body": "Verify your equipment, request only the access you need, and schedule an introduction with your lead or onboarding partner." },
-          { "heading": "Days 2–3 · Learn the work", "body": "Shadow a handoff, read a recent decision, and ask how the team knows when work is complete." },
-          { "heading": "Days 4–5 · Start small", "body": "Pick one bounded task, agree on the expected outcome, and share what you learned in the next check-in." }
-        ]
-      }]
+      "blocks": [
+        {
+          "type": "content-page",
+          "heading": "From orientation to your first contribution.",
+          "body": "Use this sequence as a starting point and adapt it to your role and team.",
+          "sections": [
+            { "heading": "Day 1 · Set up", "body": "Verify your equipment, request only the access you need, and schedule an introduction with your lead or onboarding partner." },
+            { "heading": "Days 2–3 · Learn the work", "body": "Shadow a handoff, read a recent decision, and ask how the team knows when work is complete." },
+            { "heading": "Days 4–5 · Start small", "body": "Pick one bounded task, agree on the expected outcome, and share what you learned in the next check-in." }
+          ]
+        },
+        {
+          "type": "stepper-panel",
+          "heading": "First-week roadmap",
+          "activeId": "learn-work",
+          "steps": [
+            { "id": "setup", "label": "Day 1 · Set up", "description": "Verify tools and core access", "status": "completed", "page": "onboarding" },
+            { "id": "learn-work", "label": "Days 2-3 · Learn the work", "description": "Shadow a handoff and review guides", "status": "current", "page": "onboarding" },
+            { "id": "start-small", "label": "Days 4-5 · Start small", "description": "Ship a bounded task with your lead", "status": "upcoming", "page": "onboarding" }
+          ]
+        }
+      ]
     },
     {
       "id": "agreements",
       "title": "Working agreements",
-      "blocks": [{
-        "type": "content-page",
-        "heading": "Make work easy to follow.",
-        "body": "These examples model how to record decisions and keep a distributed team aligned without more meetings.",
-        "sections": [
-          { "heading": "Write down decisions", "body": "Record the owner, the choice, the reason, and what would make the team revisit it." },
-          { "heading": "Escalate with context", "body": "Say what is blocked, what you tried, who can unblock it, and when a decision is needed." }
-        ]
-      }]
+      "blocks": [
+        {
+          "type": "content-page",
+          "heading": "Make work easy to follow.",
+          "body": "These examples model how to record decisions and keep a distributed team aligned without more meetings.",
+          "sections": [
+            { "heading": "Write down decisions", "body": "Record the owner, the choice, the reason, and what would make the team revisit it." },
+            { "heading": "Escalate with context", "body": "Say what is blocked, what you tried, who can unblock it, and when a decision is needed." }
+          ]
+        },
+        {
+          "type": "accordion-panel",
+          "heading": "Working agreement FAQs",
+          "showToggleAll": true,
+          "items": [
+            {
+              "id": "decision-record",
+              "summary": "Where do we record reversible vs. durable decisions?",
+              "content": "Log day-to-day execution choices inside the relevant task notes and durable policy updates directly in the Resource Hub guides.",
+              "open": true
+            },
+            {
+              "id": "escalation-timing",
+              "summary": "When should a blocked task be escalated?",
+              "content": "Escalate as soon as a dependency blocks downstream work or approaches half of its target completion window."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "onboarding",

@@ -296,21 +296,47 @@ export function registerPallattuIngest(registry, options = {}) {
 
 function buildUiScript(vendorPath) {
   return `import "${vendorPath}";
-const { PallattuKanban, PallattuCalendar, PallattuTimeline } = globalThis.PallattuUi;
+const { PallattuKanban, PallattuCalendar, PallattuTimeline, PallattuTabs, PallattuAccordion, PallattuStepper, PallattuTree, PallattuCommand } = globalThis.PallattuUi;
 const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
-for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label] of [
-  ["[data-sintheto-kanban]", "sinthetoKanban", "[data-kanban-mount]", "[data-kanban-fallback]", PallattuKanban, "kanban"],
-  ["[data-sintheto-calendar]", "sinthetoCalendar", "[data-calendar-mount]", "[data-calendar-fallback]", PallattuCalendar, "calendar"],
-  ["[data-sintheto-timeline]", "sinthetoTimeline", "[data-timeline-mount]", "[data-timeline-fallback]", PallattuTimeline, "timeline"]
-]) {
+function hydrateLinks(fallback, spec) {
+  if (!fallback) return spec;
+  const hrefs = new Map();
+  for (const anchor of fallback.querySelectorAll("a[data-ui-href-id]")) {
+    const id = anchor.dataset.uiHrefId;
+    const href = anchor.getAttribute("href");
+    if (id && href) hrefs.set(id, href);
+  }
+  if (!hrefs.size) return spec;
+  const patchList = list => Array.isArray(list) ? list.map(entry => entry && hrefs.has(entry.id) ? { ...entry, href: hrefs.get(entry.id) } : entry) : list;
+  return {
+    ...spec,
+    ...(Array.isArray(spec.cards) ? { cards: patchList(spec.cards) } : {}),
+    ...(Array.isArray(spec.items) ? { items: patchList(spec.items) } : {}),
+    ...(Array.isArray(spec.steps) ? { steps: patchList(spec.steps) } : {})
+  };
+}
+const uiSpecs = [
+  ["[data-sintheto-kanban]", "sinthetoKanban", "[data-kanban-mount]", "[data-kanban-fallback]", PallattuKanban, "kanban", null],
+  ["[data-sintheto-calendar]", "sinthetoCalendar", "[data-calendar-mount]", "[data-calendar-fallback]", PallattuCalendar, "calendar", null],
+  ["[data-sintheto-timeline]", "sinthetoTimeline", "[data-timeline-mount]", "[data-timeline-fallback]", PallattuTimeline, "timeline", null],
+  ["[data-sintheto-tabs]", "sinthetoTabs", "[data-tabs-mount]", "[data-tabs-fallback]", PallattuTabs, "tabs", null],
+  ["[data-sintheto-accordion]", "sinthetoAccordion", "[data-accordion-mount]", "[data-accordion-fallback]", PallattuAccordion, "accordion", null],
+  ["[data-sintheto-stepper]", "sinthetoStepper", "[data-stepper-mount]", "[data-stepper-fallback]", PallattuStepper, "stepper", null],
+  ["[data-sintheto-tree]", "sinthetoTree", "[data-tree-mount]", "[data-tree-fallback]", PallattuTree, "tree", null],
+  ["[data-sintheto-command]", "sinthetoCommand", "[data-command-mount]", "[data-command-fallback]", PallattuCommand, "command", {
+    globalShortcut: true,
+    onSelect: ({ item }) => { if (item && item.href) window.location.assign(item.href); }
+  }]
+];
+for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label, extra] of uiSpecs) {
   for (const panel of document.querySelectorAll(selector)) {
     const mount = panel.querySelector(mountSel);
     const fallback = panel.querySelector(fallbackSel);
     if (!mount) continue;
     try {
-      const spec = JSON.parse(panel.dataset[dataKey]);
+      const spec = hydrateLinks(fallback, JSON.parse(panel.dataset[dataKey]));
       mount.hidden = false;
-      new Ctor(mount, { ...spec, theme });
+      new Ctor(mount, { ...spec, ...extra, theme });
       if (fallback) fallback.hidden = true;
     } catch (error) {
       mount.replaceChildren();
@@ -326,7 +352,7 @@ for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label] of [
 export function registerUiWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {
   assertVersion('ui', version);
   const vendorPath = '/__sintheto/pallattu-ui-' + version + '.mjs';
-  for (const capability of ['kanban-board', 'calendar-view', 'timeline-view']) {
+  for (const capability of ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette']) {
     registry.addScript(capability, uiMountPath);
   }
   return new Map([[vendorPath, moduleSource], [uiMountPath, buildUiScript(vendorPath)]]);

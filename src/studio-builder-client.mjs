@@ -267,6 +267,39 @@ function createBlockForType(type, app, activePage) {
           { type: 'text', heading: 'Left column', body: 'Drop or add components inside this layout container.' }
         ]
       };
+    case 'tabs-panel':
+      return {
+        type: 'tabs-panel',
+        heading: 'Playbooks & guidance',
+        activeId: 'overview',
+        items: [
+          { id: 'overview', label: 'Overview', content: 'Key operating rules and expectations for the team.' },
+          { id: 'escalation', label: 'Escalation', content: 'Steps to follow when an item needs urgent review.' }
+        ]
+      };
+    case 'accordion-panel':
+      return {
+        type: 'accordion-panel',
+        heading: 'Frequently asked questions',
+        showToggleAll: true,
+        items: [
+          { id: 'sla', summary: 'Response windows', content: 'Triage new submissions within one business day.', open: true },
+          { id: 'handoff', summary: 'Handoff checklist', content: 'Confirm owner, priority, and next action before resolving.' }
+        ]
+      };
+    case 'stepper-panel': {
+      const targetPage = getPages(app).find(p => !p.recordSource)?.id;
+      return {
+        type: 'stepper-panel',
+        heading: 'Process milestones',
+        activeId: 'prepare',
+        steps: [
+          { id: 'prepare', label: 'Prepare intake', description: 'Verify required fields', status: 'completed', ...(targetPage ? { page: targetPage } : {}) },
+          { id: 'review', label: 'Team review', description: 'Assign an owner and approve', status: 'current' },
+          { id: 'complete', label: 'Complete handoff', description: 'Record final outcome', status: 'upcoming' }
+        ]
+      };
+    }
     case 'entity-form': {
       const entity = ensureEntity(app);
       return {
@@ -423,6 +456,18 @@ function createBlockForType(type, app, activePage) {
         view: 'month'
       };
     }
+    case 'tree-view': {
+      const entity = ensureEntity(app);
+      const groupField = entity.fields[1]?.id || entity.fields[0].id;
+      return {
+        type: 'tree-view',
+        heading: entity.label + ' tree',
+        entity: entity.id,
+        labelField: entity.fields[0].id,
+        groupBy: groupField,
+        expandedByDefault: true
+      };
+    }
     case 'timeline-view': {
       const workflows = collectWorkflows(app);
       if (workflows.length) {
@@ -446,6 +491,13 @@ function createBlockForType(type, app, activePage) {
         groupByDate: true
       };
     }
+    case 'command-palette':
+      return {
+        type: 'command-palette',
+        heading: 'Quick navigation',
+        triggerLabel: 'Quick jump (Cmd+K)',
+        includePages: true
+      };
     case 'chart-panel': {
       const workflows = collectWorkflows(app);
       if (workflows.length) {
@@ -1248,6 +1300,56 @@ function renderBlockPreview(block) {
       return wrap;
     }
 
+    case 'tabs-panel': {
+      const bar = document.createElement('div');
+      bar.className = 'preview-toolbar';
+      for (const item of (block.items ?? []).slice(0, 4)) {
+        const pill = document.createElement('span');
+        pill.className = 'preview-pill';
+        pill.textContent = item.label;
+        bar.appendChild(pill);
+      }
+      wrap.appendChild(bar);
+      if (block.items?.[0]?.content) {
+        const p = document.createElement('p');
+        p.className = 'preview-copy';
+        p.textContent = block.items[0].content;
+        wrap.appendChild(p);
+      }
+      return wrap;
+    }
+
+    case 'accordion-panel': {
+      const list = document.createElement('div');
+      list.className = 'preview-queue';
+      for (const item of (block.items ?? []).slice(0, 3)) {
+        const row = document.createElement('div');
+        row.className = 'preview-queue-row';
+        const left = document.createElement('strong');
+        left.textContent = item.summary;
+        const pill = document.createElement('span');
+        pill.className = 'preview-pill';
+        pill.textContent = item.open ? 'Open' : 'Collapsed';
+        row.append(left, pill);
+        list.appendChild(row);
+      }
+      wrap.appendChild(list);
+      return wrap;
+    }
+
+    case 'stepper-panel': {
+      const list = document.createElement('div');
+      list.className = 'preview-toolbar';
+      for (const step of (block.steps ?? []).slice(0, 4)) {
+        const pill = document.createElement('span');
+        pill.className = 'preview-pill';
+        pill.textContent = step.label;
+        list.appendChild(pill);
+      }
+      wrap.appendChild(list);
+      return wrap;
+    }
+
     case 'entity-form': case 'form': case 'pallattu-form': {
       const ent = entities.find(e => e.id === block.entity);
       if (block.intro) {
@@ -1505,6 +1607,35 @@ function renderBlockPreview(block) {
 
     case 'calendar-view': {
       wrap.appendChild(makeSampleTable([block.titleField, block.dateField, ...(block.startField ? [block.startField] : []), ...(block.locationField ? [block.locationField] : [])]));
+      return wrap;
+    }
+
+    case 'tree-view': {
+      const tree = document.createElement('div');
+      tree.className = 'preview-queue';
+      for (const lbl of ['Group A', 'Group B']) {
+        const row = document.createElement('div');
+        row.className = 'preview-queue-row';
+        const left = document.createElement('strong');
+        left.textContent = lbl + ' (' + block.groupBy + ')';
+        const pill = document.createElement('span');
+        pill.className = 'preview-pill';
+        pill.textContent = block.labelField;
+        row.append(left, pill);
+        tree.appendChild(row);
+      }
+      wrap.appendChild(tree);
+      return wrap;
+    }
+
+    case 'command-palette': {
+      const bar = document.createElement('div');
+      bar.className = 'preview-toolbar';
+      const search = document.createElement('div');
+      search.className = 'preview-search';
+      search.textContent = block.triggerLabel || 'Quick jump (Cmd+K)';
+      bar.appendChild(search);
+      wrap.appendChild(bar);
       return wrap;
     }
 

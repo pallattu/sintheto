@@ -404,6 +404,37 @@ export const appCss = `
 .ingest-sample pre{margin:.5rem 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.75rem;white-space:pre}
 .pallattu-ingest-mount:not([hidden]){display:grid;gap:.75rem}
 .ingest-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+
+.tabs-fallback[hidden],.accordion-fallback[hidden],.stepper-fallback[hidden],.tree-fallback[hidden],.command-fallback[hidden]{display:none}
+.tabs-panel,.accordion-panel,.stepper-panel,.tree-view,.command-palette-panel{display:grid;gap:.85rem}
+.tabs-panel h2,.accordion-panel h2,.stepper-panel h2,.tree-view h2,.command-palette-panel h2{margin:0}
+.tabs-fallback{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
+.tabs-fallback-item{padding:.78rem .9rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-canvas)}
+.tabs-fallback-item h3{margin:0 0 .35rem;font-size:.92rem;font-weight:700;display:flex;align-items:center;gap:.45rem}
+.tabs-fallback-badge,.tree-badge{display:inline-flex;align-items:center;padding:.08rem .42rem;border-radius:999px;border:1px solid var(--sin-border);background:var(--sin-surface);font-size:.72rem;font-weight:660;color:var(--sin-muted)}
+.tabs-fallback-item p,.accordion-fallback-item p,.stepper-fallback-desc{margin:0;font-size:.84rem;color:var(--sin-muted);line-height:1.45}
+.accordion-fallback{display:grid;gap:.5rem}
+.accordion-fallback-item{padding:.72rem .9rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-canvas)}
+.accordion-fallback-item summary{cursor:pointer;font-weight:680;font-size:.9rem;color:var(--sin-text)}
+.accordion-fallback-item p{margin-top:.45rem}
+.stepper-fallback{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;margin:0;padding:0;list-style:none}
+.stepper-fallback-step{display:grid;gap:.25rem;padding:.72rem .85rem;border:1px solid var(--sin-border);border-top:3px solid var(--sin-border);border-radius:.65rem;background:var(--sin-canvas)}
+.stepper-fallback-step[data-status="completed"]{border-top-color:var(--sin-success-text)}
+.stepper-fallback-step[data-status="current"]{border-top-color:var(--sin-accent)}
+.stepper-fallback-step[data-status="error"]{border-top-color:var(--sin-danger-text)}
+.stepper-fallback-title{font-weight:680;font-size:.88rem;color:var(--sin-text);text-decoration:none}
+.app-body a.stepper-fallback-title:hover{color:var(--sin-accent-text);text-decoration:underline}
+.tree-head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.tree-meta{font-size:.8rem;font-weight:600;color:var(--sin-muted);font-variant-numeric:tabular-nums}
+.tree-fallback{display:grid;gap:.6rem;margin:0;padding:0;list-style:none}
+.tree-group{display:grid;gap:.4rem;padding:.72rem .85rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-canvas)}
+.tree-group-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-weight:700;font-size:.88rem}
+.tree-group ul{display:grid;gap:.3rem;margin:0;padding-left:.85rem;list-style:none;border-inline-start:1px solid var(--sin-border)}
+.tree-leaf{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.84rem;color:var(--sin-text)}
+.command-fallback{display:flex;flex-wrap:wrap;gap:.45rem}
+.command-fallback-link{display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .72rem;border:1px solid var(--sin-border);border-radius:.55rem;background:var(--sin-canvas);color:var(--sin-text);text-decoration:none;font-size:.83rem;font-weight:620}
+.command-fallback-link:hover{border-color:var(--sin-accent);color:var(--sin-accent-text)}
+.command-fallback-link kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;padding:.05rem .35rem;border:1px solid var(--sin-border);border-radius:.3rem;color:var(--sin-muted)}
 `;
 
 export const workspaceCss = `
@@ -534,7 +565,7 @@ export const commandCss = `
 .command-app .ops-hero h2{font-size:clamp(1.18rem,1.8vw,1.5rem)}
 @container command-main (inline-size > 58rem){
  .command-app .app-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
- .command-app .app-panels>:is(.deck-panel,.schedule-view,.calendar-view,.timeline-view,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
- .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-calendar-mount,.pallattu-timeline-mount,.pallattu-kanban-mount,.pallattu-deck-mount){grid-column:1 / -1}
+ .command-app .app-panels>:is(.deck-panel,.schedule-view,.calendar-view,.timeline-view,.tabs-panel,.accordion-panel,.stepper-panel,.tree-view,.command-palette-panel,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
+ .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-calendar-mount,.pallattu-timeline-mount,.pallattu-kanban-mount,.pallattu-deck-mount,.pallattu-tabs-mount,.pallattu-accordion-mount,.pallattu-stepper-mount,.pallattu-tree-mount){grid-column:1 / -1}
 }
 `;

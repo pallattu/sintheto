@@ -13,6 +13,11 @@ import { kanbanBoardCapability } from './kanban-board.mjs';
 import { scheduleViewCapability } from './schedule-view.mjs';
 import { calendarViewCapability } from './calendar-view.mjs';
 import { timelineViewCapability } from './timeline-view.mjs';
+import { tabsPanelCapability } from './tabs-panel.mjs';
+import { accordionPanelCapability } from './accordion-panel.mjs';
+import { stepperPanelCapability } from './stepper-panel.mjs';
+import { treeViewCapability } from './tree-view.mjs';
+import { commandPaletteCapability } from './command-palette.mjs';
 import { chartPanelCapability } from './chart-panel.mjs';
 import { deckPanelCapability } from './deck-panel.mjs';
 import { queryBuilderCapability } from './query-builder.mjs';
@@ -38,6 +43,11 @@ export function createBuiltinRegistry() {
     .register('schedule-view', builtin(scheduleViewCapability))
     .register('calendar-view', builtin(calendarViewCapability))
     .register('timeline-view', builtin(timelineViewCapability))
+    .register('tabs-panel', builtin(tabsPanelCapability))
+    .register('accordion-panel', builtin(accordionPanelCapability))
+    .register('stepper-panel', builtin(stepperPanelCapability))
+    .register('tree-view', builtin(treeViewCapability))
+    .register('command-palette', builtin(commandPaletteCapability))
     .register('chart-panel', builtin(chartPanelCapability))
     .register('deck-panel', builtin(deckPanelCapability))
     .register('query-builder', builtin(queryBuilderCapability))

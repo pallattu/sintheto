@@ -27,7 +27,10 @@ export const paletteGroups = [
     items: [
       { type: 'text', label: 'Text section', detail: 'Heading and body copy' },
       { type: 'content-page', label: 'Article page', detail: 'Intro and structured sections' },
-      { type: 'layout', label: 'Columns / Layout', detail: 'Responsive multi-block container' }
+      { type: 'layout', label: 'Columns / Layout', detail: 'Responsive multi-block container' },
+      { type: 'tabs-panel', label: 'Tabs panel', detail: 'Accessible tabbed content sections' },
+      { type: 'accordion-panel', label: 'Accordion panel', detail: 'Collapsible FAQ or policy disclosures' },
+      { type: 'stepper-panel', label: 'Stepper panel', detail: 'Sequential milestone steps' }
     ]
   },
   {
@@ -49,6 +52,7 @@ export const paletteGroups = [
       { type: 'records', label: 'Workflow register', detail: 'Read-only list linking to details' },
       { type: 'schedule-view', label: 'Schedule timeline', detail: 'Resource timeline and Gantt bars' },
       { type: 'calendar-view', label: 'Calendar view', detail: 'Month, week, day, and agenda calendar' },
+      { type: 'tree-view', label: 'Tree view', detail: 'Expandable hierarchy grouped by field' },
       { type: 'query-builder', label: 'Query builder', detail: 'Interactive multi-rule filter workbench' },
       { type: 'data-ingest', label: 'CSV / XLSX import', detail: 'Schema-mapped bulk data importer' }
     ]
@@ -59,7 +63,8 @@ export const paletteGroups = [
     items: [
       { type: 'workflow', label: 'Workflow queue', detail: 'States, approvals, and request intake' },
       { type: 'kanban-board', label: 'Kanban board', detail: 'Workflow items grouped into status lanes' },
-      { type: 'timeline-view', label: 'Activity timeline', detail: 'Chronological record and status history' }
+      { type: 'timeline-view', label: 'Activity timeline', detail: 'Chronological record and status history' },
+      { type: 'command-palette', label: 'Command palette', detail: 'Keyboard Cmd/Ctrl+K quick navigation' }
     ]
   },
   {

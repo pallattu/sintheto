@@ -11,7 +11,7 @@ function cardMarkup(row, workflow, fields, stateId, context) {
     ? pagePath(appId, workflow.detailPage, row.id, appPrefix)
     : context.queueHref ? context.queueHref + '#workflow-' + encodeURIComponent(workflow.id + '.' + row.id) : null;
   const titleNode = href
-    ? '<a class="kanban-card-title" href="' + esc(href) + '">' + esc(row.text) + '</a>'
+    ? '<a class="kanban-card-title" data-ui-href-id="' + esc(row.id) + '" href="' + esc(href) + '">' + esc(row.text) + '</a>'
     : '<span class="kanban-card-title">' + esc(row.text) + '</span>';
   const dlStatus = deadlineStatus(workflow, row, renderedAt);
   const badgeText = dlStatus === 'escalation' || dlStatus === 'overdue'

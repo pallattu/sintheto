@@ -26,6 +26,31 @@
       "body": "SEV-1 and SEV-2 incidents assign an incident commander before mitigation starts, enforce a 4-hour SLA with 2-hour escalation alerts, and require explicit monitoring confirmation before closing. High-risk releases (score 7 or higher) automatically route to CAB review."
     },
     {
+      "type": "tabs-panel",
+      "heading": "Incident bridge & change freeze playbooks",
+      "activeId": "triage",
+      "items": [
+        {
+          "id": "triage",
+          "label": "Bridge triage",
+          "badge": "SLA 4h",
+          "content": "Assign an incident commander before mitigation begins and record initial blast radius on the bridge ticket."
+        },
+        {
+          "id": "freeze",
+          "label": "Change freeze",
+          "badge": "Risk >= 7",
+          "content": "Releases scoring 7 or higher route automatically into CAB review while an active SEV-1 or SEV-2 incident holds production services."
+        },
+        {
+          "id": "closeout",
+          "label": "Monitoring closeout",
+          "badge": "Required",
+          "content": "Verify error budget recovery and service telemetry before resolving the bridge and lifting active service holds."
+        }
+      ]
+    },
+    {
       "type": "form",
       "id": "register-service",
       "heading": "Register monitored service",

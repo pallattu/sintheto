@@ -490,6 +490,21 @@
           "$ref": "#/$defs/timelineViewBlock"
         },
         {
+          "$ref": "#/$defs/tabsPanelBlock"
+        },
+        {
+          "$ref": "#/$defs/accordionPanelBlock"
+        },
+        {
+          "$ref": "#/$defs/stepperPanelBlock"
+        },
+        {
+          "$ref": "#/$defs/treeViewBlock"
+        },
+        {
+          "$ref": "#/$defs/commandPaletteBlock"
+        },
+        {
           "$ref": "#/$defs/chartPanelBlock"
         },
         {
@@ -1888,6 +1903,132 @@
       "required": ["type", "heading"],
       "oneOf": [{ "required": ["source"] }, { "required": ["entitySource"] }]
     },
+    "tabsPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "tabs-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "activeId": { "$ref": "#/$defs/id" },
+        "activation": { "enum": ["automatic", "manual"] },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "content": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+              "badge": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "\\S" }
+            },
+            "required": ["id", "label", "content"]
+          }
+        }
+      },
+      "required": ["type", "items"]
+    },
+    "accordionPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "accordion-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "exclusive": { "type": "boolean" },
+        "showToggleAll": { "type": "boolean" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "summary": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "content": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+              "open": { "type": "boolean" }
+            },
+            "required": ["id", "summary", "content"]
+          }
+        }
+      },
+      "required": ["type", "heading", "items"]
+    },
+    "stepperPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "stepper-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "activeId": { "$ref": "#/$defs/id" },
+        "orientation": { "enum": ["horizontal", "vertical"] },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "description": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "\\S" },
+              "status": { "enum": ["completed", "current", "upcoming", "error"] },
+              "page": { "$ref": "#/$defs/id" }
+            },
+            "required": ["id", "label"]
+          }
+        }
+      },
+      "required": ["type", "steps"]
+    },
+    "treeViewBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "tree-view" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "entity": { "$ref": "#/$defs/id" },
+        "labelField": { "$ref": "#/$defs/id" },
+        "groupBy": { "$ref": "#/$defs/id" },
+        "badgeField": { "$ref": "#/$defs/id" },
+        "expandedByDefault": { "type": "boolean" }
+      },
+      "required": ["type", "heading", "entity", "labelField", "groupBy"]
+    },
+    "commandPaletteBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "command-palette" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "triggerLabel": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+        "placeholder": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+        "includePages": { "type": "boolean" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "subtitle": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "group": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+              "page": { "$ref": "#/$defs/id" },
+              "shortcut": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "\\S" }
+            },
+            "required": ["id", "label", "page"]
+          }
+        }
+      },
+      "required": ["type"]
+    },
     "deckPanelBlock": {
       "type": "object",
       "additionalProperties": false,
@@ -1982,6 +2123,132 @@
       },
       "required": ["type", "heading"],
       "oneOf": [{ "required": ["source"] }, { "required": ["entitySource"] }]
+    },
+    "tabsPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "tabs-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "activeId": { "$ref": "#/$defs/id" },
+        "activation": { "enum": ["automatic", "manual"] },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "content": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+              "badge": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "\\S" }
+            },
+            "required": ["id", "label", "content"]
+          }
+        }
+      },
+      "required": ["type", "items"]
+    },
+    "accordionPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "accordion-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "exclusive": { "type": "boolean" },
+        "showToggleAll": { "type": "boolean" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "summary": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "content": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+              "open": { "type": "boolean" }
+            },
+            "required": ["id", "summary", "content"]
+          }
+        }
+      },
+      "required": ["type", "heading", "items"]
+    },
+    "stepperPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "stepper-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "activeId": { "$ref": "#/$defs/id" },
+        "orientation": { "enum": ["horizontal", "vertical"] },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "description": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "\\S" },
+              "status": { "enum": ["completed", "current", "upcoming", "error"] },
+              "page": { "$ref": "#/$defs/id" }
+            },
+            "required": ["id", "label"]
+          }
+        }
+      },
+      "required": ["type", "steps"]
+    },
+    "treeViewBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "tree-view" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "entity": { "$ref": "#/$defs/id" },
+        "labelField": { "$ref": "#/$defs/id" },
+        "groupBy": { "$ref": "#/$defs/id" },
+        "badgeField": { "$ref": "#/$defs/id" },
+        "expandedByDefault": { "type": "boolean" }
+      },
+      "required": ["type", "heading", "entity", "labelField", "groupBy"]
+    },
+    "commandPaletteBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "command-palette" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "triggerLabel": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+        "placeholder": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" },
+        "includePages": { "type": "boolean" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "subtitle": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "group": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+              "page": { "$ref": "#/$defs/id" },
+              "shortcut": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "\\S" }
+            },
+            "required": ["id", "label", "page"]
+          }
+        }
+      },
+      "required": ["type"]
     }
   },
   "oneOf": [

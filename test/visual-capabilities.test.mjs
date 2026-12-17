@@ -158,6 +158,50 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
             heading: 'Import jobs',
             entity: 'jobs',
             sampleCsv: 'name,depot,date,start,hours\nValve check,North Depot,2026-12-20,09:00,3'
+          },
+          {
+            type: 'tabs-panel',
+            heading: 'Guidance tabs',
+            activeId: 'ops',
+            items: [
+              { id: 'ops', label: 'Operations', badge: 'Live', content: 'Standard dispatch procedures.' },
+              { id: 'safety', label: 'Safety', content: 'Verify lockout tags before servicing.' }
+            ]
+          },
+          {
+            type: 'accordion-panel',
+            heading: 'Operator FAQs',
+            showToggleAll: true,
+            items: [
+              { id: 'faq-one', summary: 'When do jobs escalate?', content: 'Unassigned jobs escalate four hours before start.', open: true }
+            ]
+          },
+          {
+            type: 'stepper-panel',
+            heading: 'Shift readiness',
+            activeId: 'assign',
+            steps: [
+              { id: 'log', label: 'Log job', status: 'completed', page: 'home' },
+              { id: 'assign', label: 'Assign depot', status: 'current', page: 'queue' }
+            ]
+          },
+          {
+            type: 'tree-view',
+            heading: 'Jobs by depot',
+            entity: 'jobs',
+            labelField: 'name',
+            groupBy: 'depot',
+            badgeField: 'date',
+            expandedByDefault: true
+          },
+          {
+            type: 'command-palette',
+            heading: 'Quick jump',
+            triggerLabel: 'Jump (Cmd+K)',
+            includePages: true,
+            items: [
+              { id: 'open-queue', label: 'Open task queue', page: 'queue', shortcut: 'G Q' }
+            ]
           }
         ]
       },
@@ -233,6 +277,21 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
   assert.match(html, /class="query-builder-panel"/);
   assert.match(html, /class="data-ingest-panel"/);
   assert.match(html, /Valve check,North Depot/);
+  assert.match(html, /class="tabs-panel"/);
+  assert.match(html, /data-sintheto-tabs="/);
+  assert.match(html, /data-tabs-fallback/);
+  assert.match(html, /class="accordion-panel"/);
+  assert.match(html, /data-sintheto-accordion="/);
+  assert.match(html, /data-accordion-fallback/);
+  assert.match(html, /class="stepper-panel"/);
+  assert.match(html, /data-sintheto-stepper="/);
+  assert.match(html, /data-stepper-fallback/);
+  assert.match(html, /class="tree-view"/);
+  assert.match(html, /data-sintheto-tree="/);
+  assert.match(html, /data-tree-fallback/);
+  assert.match(html, /class="command-palette-panel"/);
+  assert.match(html, /data-sintheto-command="/);
+  assert.match(html, /data-command-fallback/);
 
   const queueHtml = await (await fetch(origin + '/visual-lab/queue')).text();
   assert.match(queueHtml, /data-sintheto-register-table="/);
@@ -267,23 +326,61 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
     entities: [{ id: 'items', label: 'Items', fields: [{ id: 'name', label: 'Name', type: 'text' }] }],
     blocks: [{ type: 'timeline-view', heading: 'Bad', entitySource: 'items', dateField: 'name' }]
   }, registry), /dateField must refer to a date field/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-tabs-dup',
+    title: 'Bad tabs',
+    blocks: [{ type: 'tabs-panel', items: [{ id: 'one', label: 'One', content: 'A' }, { id: 'one', label: 'Two', content: 'B' }] }]
+  }, registry), /duplicate tab id/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-tabs-active',
+    title: 'Bad tabs active',
+    blocks: [{ type: 'tabs-panel', activeId: 'missing', items: [{ id: 'one', label: 'One', content: 'A' }] }]
+  }, registry), /activeId: must match a declared tab id/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-stepper-page',
+    title: 'Bad stepper',
+    blocks: [{ type: 'stepper-panel', steps: [{ id: 'one', label: 'Step', page: 'missing' }] }]
+  }, registry), /must point to a regular app page/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-command-page',
+    title: 'Bad command',
+    blocks: [{ type: 'command-palette', items: [{ id: 'go', label: 'Go', page: 'missing' }] }]
+  }, registry), /must point to a regular app page/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-tree-groupby',
+    title: 'Bad tree',
+    entities: [{ id: 'items', label: 'Items', fields: [{ id: 'name', label: 'Name', type: 'text' }] }],
+    blocks: [{ type: 'tree-view', heading: 'Tree', entity: 'items', labelField: 'name', groupBy: 'missing' }]
+  }, registry), /groupBy must refer to a declared field/);
 });
 
 test('Pallattu 1.5.0 and 1.6.0 enhancement modules register local scripts and pass module syntax checks', async t => {
   const registry = createBuiltinRegistry();
+  const uiStub = 'globalThis.PallattuUi={PallattuKanban:class{},PallattuCalendar:class{},PallattuTimeline:class{},PallattuTabs:class{},PallattuAccordion:class{},PallattuStepper:class{},PallattuTree:class{},PallattuCommand:class{}};';
   const assets = new Map([
     ...registerChartWithModule(registry, 'globalThis.PallattuCharts={PallattuChart:class{}};', { version: '1.6.0' }),
     ...registerScheduleWithModule(registry, 'export class PallattuSchedule {}', { version: '1.6.0' }),
     ...registerQueryWithModule(registry, 'export class PallattuQuery {}', { version: '1.6.0' }),
     ...registerIngestWithModule(registry, 'export class PallattuIngest {}', { version: '1.6.0' }),
-    ...registerUiWithModule(registry, 'globalThis.PallattuUi={PallattuKanban:class{},PallattuCalendar:class{},PallattuTimeline:class{}};', { version: '1.6.0' })
+    ...registerUiWithModule(registry, uiStub, { version: '1.6.0' })
   ]);
 
   assert.match(assets.get('/__sintheto/pallattu-chart-client.mjs'), /globalThis\.PallattuCharts/);
   assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /globalThis\.PallattuUi/);
-  assert.ok(registry.get('kanban-board').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
-  assert.ok(registry.get('calendar-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
-  assert.ok(registry.get('timeline-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
+  const uiCapabilities = ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette'];
+  for (const capability of uiCapabilities) {
+    assert.ok(registry.get(capability).scripts.includes('/__sintheto/pallattu-ui-client.mjs'), 'Missing UI script on ' + capability);
+  }
   for (const [path, body] of assets) {
     if (path.endsWith('-client.mjs')) {
       execFileSync(process.execPath, ['--check', '--input-type=module'], { input: body });
@@ -303,9 +400,9 @@ test('Pallattu 1.5.0 and 1.6.0 enhancement modules register local scripts and pa
     assert.ok(autoRegistry.get('schedule-view').scripts.includes('/__sintheto/pallattu-schedule-client.mjs'));
     assert.ok(autoRegistry.get('query-builder').scripts.includes('/__sintheto/pallattu-query-client.mjs'));
     assert.ok(autoRegistry.get('data-ingest').scripts.includes('/__sintheto/pallattu-ingest-client.mjs'));
-    assert.ok(autoRegistry.get('kanban-board').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
-    assert.ok(autoRegistry.get('calendar-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
-    assert.ok(autoRegistry.get('timeline-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
+    for (const capability of uiCapabilities) {
+      assert.ok(autoRegistry.get(capability).scripts.includes('/__sintheto/pallattu-ui-client.mjs'), 'Missing auto UI script on ' + capability);
+    }
   }
 
   const noneRegistry = createBuiltinRegistry();
@@ -356,7 +453,12 @@ test('all 8 showcase apps expose distinct layout shells and visual capabilities'
   assert.match(await (await fetch(origin + '/service-desk/register')).text(), /class="query-builder-panel"/);
   assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="schedule-view"/);
   assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="data-ingest-panel"/);
+  assert.match(await (await fetch(origin + '/pulse-portal')).text(), /class="tabs-panel"/);
   assert.match(await (await fetch(origin + '/pulse-portal/services')).text(), /class="query-builder-panel"/);
+  assert.match(await (await fetch(origin + '/pulse-portal/services')).text(), /class="tree-view"/);
+  assert.match(await (await fetch(origin + '/meridian-ops')).text(), /class="command-palette-panel"/);
+  assert.match(await (await fetch(origin + '/resource-hub/first-week')).text(), /class="stepper-panel"/);
+  assert.match(await (await fetch(origin + '/resource-hub/agreements')).text(), /class="accordion-panel"/);
   assert.match(await (await fetch(origin + '/resource-hub/search')).text(), /class="query-builder-panel"/);
 });
 

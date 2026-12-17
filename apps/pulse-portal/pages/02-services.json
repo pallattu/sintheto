@@ -37,6 +37,15 @@
       "heading": "Query service catalog",
       "entitySource": "services",
       "columns": ["name", "slug", "tier", "owner", "region"]
+    },
+    {
+      "type": "tree-view",
+      "heading": "Services by reliability tier",
+      "entity": "services",
+      "labelField": "name",
+      "groupBy": "tier",
+      "badgeField": "region",
+      "expandedByDefault": true
     }
   ]
 }
