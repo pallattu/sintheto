@@ -11,6 +11,8 @@ import { layoutCapability } from './layout.mjs';
 import { recordCapability, recordsCapability } from './records.mjs';
 import { kanbanBoardCapability } from './kanban-board.mjs';
 import { scheduleViewCapability } from './schedule-view.mjs';
+import { calendarViewCapability } from './calendar-view.mjs';
+import { timelineViewCapability } from './timeline-view.mjs';
 import { chartPanelCapability } from './chart-panel.mjs';
 import { deckPanelCapability } from './deck-panel.mjs';
 import { queryBuilderCapability } from './query-builder.mjs';
@@ -34,6 +36,8 @@ export function createBuiltinRegistry() {
     .register('record', builtin(recordCapability))
     .register('kanban-board', builtin(kanbanBoardCapability))
     .register('schedule-view', builtin(scheduleViewCapability))
+    .register('calendar-view', builtin(calendarViewCapability))
+    .register('timeline-view', builtin(timelineViewCapability))
     .register('chart-panel', builtin(chartPanelCapability))
     .register('deck-panel', builtin(deckPanelCapability))
     .register('query-builder', builtin(queryBuilderCapability))

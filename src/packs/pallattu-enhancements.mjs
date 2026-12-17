@@ -1,6 +1,6 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pallattuVersion, readPallattuPackage, supportedPallattuVersions } from './pallattu-assets.mjs';
+import { pallattuVersion, readPallattuPackage, supportedPallattuVersions, usesUmdCharts } from './pallattu-assets.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const defaultSearchDirs = () => [
@@ -15,6 +15,7 @@ const registerTableMountPath = '/__sintheto/pallattu-register-table-client.mjs';
 const scheduleMountPath = '/__sintheto/pallattu-schedule-client.mjs';
 const queryMountPath = '/__sintheto/pallattu-query-client.mjs';
 const ingestMountPath = '/__sintheto/pallattu-ingest-client.mjs';
+const uiMountPath = '/__sintheto/pallattu-ui-client.mjs';
 
 const deckSiblings = ['data', 'layout', 'charts', 'table'];
 const deckStylePath = version => '/__sintheto/pallattu-deck-' + version + '.css';
@@ -27,7 +28,7 @@ function assertVersion(name, version) {
 }
 
 function buildChartPanelScript(vendorPath, version) {
-  const importLine = version === '1.5.0'
+  const importLine = usesUmdCharts(version)
     ? `import "${vendorPath}";\nconst { PallattuChart } = globalThis.PallattuCharts;`
     : `import { PallattuChart } from "${vendorPath}";`;
   return `${importLine}
@@ -293,6 +294,49 @@ export function registerPallattuIngest(registry, options = {}) {
   return registerIngestWithModule(registry, pkg.esm(), { version: pkg.version });
 }
 
+function buildUiScript(vendorPath) {
+  return `import "${vendorPath}";
+const { PallattuKanban, PallattuCalendar, PallattuTimeline } = globalThis.PallattuUi;
+const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
+for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label] of [
+  ["[data-sintheto-kanban]", "sinthetoKanban", "[data-kanban-mount]", "[data-kanban-fallback]", PallattuKanban, "kanban"],
+  ["[data-sintheto-calendar]", "sinthetoCalendar", "[data-calendar-mount]", "[data-calendar-fallback]", PallattuCalendar, "calendar"],
+  ["[data-sintheto-timeline]", "sinthetoTimeline", "[data-timeline-mount]", "[data-timeline-fallback]", PallattuTimeline, "timeline"]
+]) {
+  for (const panel of document.querySelectorAll(selector)) {
+    const mount = panel.querySelector(mountSel);
+    const fallback = panel.querySelector(fallbackSel);
+    if (!mount) continue;
+    try {
+      const spec = JSON.parse(panel.dataset[dataKey]);
+      mount.hidden = false;
+      new Ctor(mount, { ...spec, theme });
+      if (fallback) fallback.hidden = true;
+    } catch (error) {
+      mount.replaceChildren();
+      mount.hidden = true;
+      if (fallback) fallback.hidden = false;
+      console.error("Sintheto could not enhance " + label + ":", error);
+    }
+  }
+}
+`;
+}
+
+export function registerUiWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {
+  assertVersion('ui', version);
+  const vendorPath = '/__sintheto/pallattu-ui-' + version + '.mjs';
+  for (const capability of ['kanban-board', 'calendar-view', 'timeline-view']) {
+    registry.addScript(capability, uiMountPath);
+  }
+  return new Map([[vendorPath, moduleSource], [uiMountPath, buildUiScript(vendorPath)]]);
+}
+
+export function registerPallattuUi(registry, options = {}) {
+  const pkg = readPallattuPackage('ui', options);
+  return registerUiWithModule(registry, pkg.umd(), { version: pkg.version });
+}
+
 export function enablePallattuShowcasePacks(registry, options = {}) {
   const searchDirs = options.searchDirs ?? defaultSearchDirs();
   const opts = { ...options, searchDirs };
@@ -301,7 +345,7 @@ export function enablePallattuShowcasePacks(registry, options = {}) {
   try {
     const pkg = readPallattuPackage('charts', opts);
     const vendorPath = '/__sintheto/pallattu-charts-' + pkg.version + '.mjs';
-    assets.set(vendorPath, pkg.version === '1.5.0' ? pkg.umd() : pkg.esm());
+    assets.set(vendorPath, usesUmdCharts(pkg.version) ? pkg.umd() : pkg.esm());
     assets.set(chartPanelMountPath, buildChartPanelScript(vendorPath, pkg.version));
     registry.addScript('chart-panel', chartPanelMountPath);
   } catch { /* Built-in SVG fallback stays active when @pallattu/charts is absent. */ }
@@ -327,7 +371,7 @@ export function enablePallattuShowcasePacks(registry, options = {}) {
     registry.addScript('records', registerTableMountPath);
   } catch { /* Built-in table fallback stays active when @pallattu/table is absent. */ }
 
-  for (const register of [registerPallattuSchedule, registerPallattuQuery, registerPallattuIngest]) {
+  for (const register of [registerPallattuSchedule, registerPallattuQuery, registerPallattuIngest, registerPallattuUi]) {
     try {
       for (const [key, value] of register(registry, opts)) assets.set(key, value);
     } catch { /* Built-in SSR fallbacks stay active when an optional package is absent. */ }

@@ -3,9 +3,10 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 
 export const pallattuVersion = '0.4.0';
-export const supportedPallattuVersions = Object.freeze(['0.4.0', '0.5.0', '1.4.0', '1.5.0']);
+export const supportedPallattuVersions = Object.freeze(['0.4.0', '0.5.0', '1.4.0', '1.5.0', '1.6.0']);
 export const pallattuFormsVersion = '1.4.0';
-export const supportedPallattuFormsVersions = Object.freeze(['1.4.0', '1.5.0']);
+export const supportedPallattuFormsVersions = Object.freeze(['1.4.0', '1.5.0', '1.6.0']);
+export const usesUmdCharts = version => version === '1.5.0' || version === '1.6.0';
 
 function resolvePackageRoot(name, fromDirectory, searchDirs = []) {
   const require = createRequire(join(fromDirectory, 'package.json'));

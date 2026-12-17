@@ -48,6 +48,7 @@ export const paletteGroups = [
       { type: 'browse-detail', label: 'Master-detail', detail: 'Synchronized table and side detail' },
       { type: 'records', label: 'Workflow register', detail: 'Read-only list linking to details' },
       { type: 'schedule-view', label: 'Schedule timeline', detail: 'Resource timeline and Gantt bars' },
+      { type: 'calendar-view', label: 'Calendar view', detail: 'Month, week, day, and agenda calendar' },
       { type: 'query-builder', label: 'Query builder', detail: 'Interactive multi-rule filter workbench' },
       { type: 'data-ingest', label: 'CSV / XLSX import', detail: 'Schema-mapped bulk data importer' }
     ]
@@ -57,7 +58,8 @@ export const paletteGroups = [
     title: 'Workflows',
     items: [
       { type: 'workflow', label: 'Workflow queue', detail: 'States, approvals, and request intake' },
-      { type: 'kanban-board', label: 'Kanban board', detail: 'Workflow items grouped into status lanes' }
+      { type: 'kanban-board', label: 'Kanban board', detail: 'Workflow items grouped into status lanes' },
+      { type: 'timeline-view', label: 'Activity timeline', detail: 'Chronological record and status history' }
     ]
   },
   {

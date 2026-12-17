@@ -1,10 +1,10 @@
 import { esc } from '../render.mjs';
 import { fail, id, shape, text } from '../validation.mjs';
-import { pallattuVersion, readPallattuPackage, supportedPallattuVersions } from '../packs/pallattu-assets.mjs';
+import { pallattuVersion, readPallattuPackage, supportedPallattuVersions, usesUmdCharts } from '../packs/pallattu-assets.mjs';
 import { chartKinds, countsTable, workflowCounts } from '../packs/workflow-metrics.mjs';
 
 const mountPath = '/__sintheto/pallattu-chart-client.mjs';
-const buildMountScript = (vendorPath, version) => `${version === '1.5.0'
+const buildMountScript = (vendorPath, version) => `${usesUmdCharts(version)
   ? `import "${vendorPath}";\nconst { PallattuChart } = globalThis.PallattuCharts;`
   : `import { PallattuChart } from "${vendorPath}";`}
 for (const panel of document.querySelectorAll("[data-sintheto-chart]")) {
@@ -22,7 +22,7 @@ for (const panel of document.querySelectorAll("[data-sintheto-chart]")) {
 
 export function registerPallattuChart(registry, options = {}) {
   const pkg = readPallattuPackage('charts', options);
-  const source = pkg.version === '1.5.0' ? pkg.umd() : pkg.esm();
+  const source = usesUmdCharts(pkg.version) ? pkg.umd() : pkg.esm();
   return registerChartWithModule(registry, source, { version: pkg.version });
 }
 export function registerChartWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {

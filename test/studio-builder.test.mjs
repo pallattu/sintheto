@@ -53,9 +53,9 @@ test('Visual Studio Builder serves three-pane workspace, starter payloads, and d
   assert.equal(bootstrap.starters.length, 10);
   assert.ok(bootstrap.starters.every(s => s.definition?.version === 1 && s.definition?.id));
 
-  // All 22 palette component types are rendered in the palette.
+  // All 24 palette component types are rendered in the palette.
   const declaredTypes = paletteGroups.flatMap(g => g.items.map(i => i.type));
-  assert.equal(declaredTypes.length, 22);
+  assert.equal(declaredTypes.length, 24);
   for (const type of declaredTypes) {
     assert.ok(html.includes('data-palette-type="' + type + '"'), 'Missing palette item: ' + type);
   }

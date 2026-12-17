@@ -484,6 +484,12 @@
           "$ref": "#/$defs/scheduleViewBlock"
         },
         {
+          "$ref": "#/$defs/calendarViewBlock"
+        },
+        {
+          "$ref": "#/$defs/timelineViewBlock"
+        },
+        {
           "$ref": "#/$defs/chartPanelBlock"
         },
         {
@@ -1942,6 +1948,40 @@
         "sampleCsv": { "type": "string", "minLength": 1, "maxLength": 4000, "pattern": "\\S" }
       },
       "required": ["type", "id", "heading", "entity"]
+    },
+    "calendarViewBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "calendar-view" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "entity": { "$ref": "#/$defs/id" },
+        "titleField": { "$ref": "#/$defs/id" },
+        "dateField": { "$ref": "#/$defs/id" },
+        "startField": { "$ref": "#/$defs/id" },
+        "durationField": { "$ref": "#/$defs/id" },
+        "locationField": { "$ref": "#/$defs/id" },
+        "view": { "enum": ["month", "week", "day", "agenda"] }
+      },
+      "required": ["type", "heading", "entity", "titleField", "dateField"]
+    },
+    "timelineViewBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "timeline-view" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "source": { "$ref": "#/$defs/id" },
+        "entitySource": { "$ref": "#/$defs/id" },
+        "dateField": { "$ref": "#/$defs/id" },
+        "titleField": { "$ref": "#/$defs/id" },
+        "actorField": { "$ref": "#/$defs/id" },
+        "fields": { "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "detailPage": { "$ref": "#/$defs/id" },
+        "groupByDate": { "type": "boolean" }
+      },
+      "required": ["type", "heading"],
+      "oneOf": [{ "required": ["source"] }, { "required": ["entitySource"] }]
     }
   },
   "oneOf": [

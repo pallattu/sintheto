@@ -65,6 +65,16 @@
           "zoom": "day"
         },
         {
+          "type": "calendar-view",
+          "heading": "Service calendar",
+          "entity": "services",
+          "titleField": "name",
+          "dateField": "date",
+          "startField": "start",
+          "locationField": "location",
+          "view": "month"
+        },
+        {
           "type": "content-page", "heading": "One roster, two views.",
           "body": "Coordinators work from the roster. Volunteers can filter the assignment view by their display name and service.",
           "sections": [

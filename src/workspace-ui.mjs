@@ -318,7 +318,40 @@ export const appCss = `
 .kanban-card-chips{display:flex;flex-wrap:wrap;gap:.3rem}
 .kanban-chip{display:inline-flex;align-items:center;padding:.12rem .45rem;border-radius:.38rem;background:var(--sin-canvas);border:1px solid var(--sin-border);color:var(--sin-muted);font-size:.73rem;font-weight:600;max-width:100%;overflow-wrap:anywhere}
 .kanban-empty{margin:0;padding:.65rem;border:1px dashed var(--sin-border);border-radius:.55rem;color:var(--sin-muted);font-size:.79rem;text-align:center}
+.kanban-lanes[hidden],.calendar-fallback[hidden],.timeline-list[hidden]{display:none}
+.pallattu-kanban-mount:not([hidden]){min-height:220px}
 @media(max-width:650px){.kanban-lanes{grid-auto-flow:row;grid-auto-columns:unset;grid-template-columns:minmax(0,1fr);overflow-x:visible}}
+
+.calendar-view{display:grid;gap:.85rem}
+.calendar-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.calendar-head h2{margin:0}
+.calendar-meta{color:var(--sin-muted);font-size:.8rem;font-weight:600;text-transform:capitalize}
+.calendar-fallback{display:grid;gap:.75rem}
+.calendar-day-group{display:grid;gap:.38rem;padding:.72rem .85rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-canvas)}
+.calendar-day-group h3{margin:0;font-size:.84rem;font-weight:710;color:var(--sin-text);font-variant-numeric:tabular-nums}
+.calendar-day-group ul{display:grid;gap:.32rem;margin:0;padding:0;list-style:none}
+.calendar-event-row{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem;flex-wrap:wrap;font-size:.84rem}
+.calendar-event-title{font-weight:650;color:var(--sin-text)}
+.calendar-event-meta{font-size:.77rem;color:var(--sin-muted);font-variant-numeric:tabular-nums}
+.pallattu-calendar-mount:not([hidden]){min-height:300px}
+
+.timeline-view{display:grid;gap:.85rem}
+.timeline-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.timeline-head h2{margin:0}
+.timeline-meta{color:var(--sin-muted);font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums}
+.timeline-list{display:grid;gap:.55rem;margin:0;padding:0;list-style:none}
+.timeline-item{display:grid;gap:.32rem;padding:.72rem .85rem;border:1px solid var(--sin-border);border-inline-start:3px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-canvas)}
+.timeline-item-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.45rem}
+.timeline-item-title{font-size:.88rem;font-weight:680;color:var(--sin-text);text-decoration:none}
+.app-body a.timeline-item-title:hover{color:var(--sin-accent-text);text-decoration:underline}
+.timeline-item-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.38rem;font-size:.75rem;color:var(--sin-muted)}
+.timeline-badge{display:inline-flex;align-items:center;padding:.1rem .44rem;border-radius:999px;background:var(--sin-surface);border:1px solid var(--sin-border);font-weight:680;color:var(--sin-text)}
+.timeline-badge[data-tone="warning"]{border-color:var(--sin-warning-text);color:var(--sin-warning-text)}
+.timeline-badge[data-tone="danger"]{border-color:var(--sin-danger-text);color:var(--sin-danger-text)}
+.timeline-badge[data-tone="success"]{border-color:var(--sin-success-text);color:var(--sin-success-text)}
+.timeline-stamp{font-variant-numeric:tabular-nums}
+.timeline-item-desc{margin:0;font-size:.81rem;color:var(--sin-muted)}
+.pallattu-timeline-mount:not([hidden]){min-height:220px}
 
 .schedule-view{display:grid;gap:.85rem}
 .schedule-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
@@ -501,7 +534,7 @@ export const commandCss = `
 .command-app .ops-hero h2{font-size:clamp(1.18rem,1.8vw,1.5rem)}
 @container command-main (inline-size > 58rem){
  .command-app .app-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
- .command-app .app-panels>:is(.deck-panel,.schedule-view,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
- .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-deck-mount){grid-column:1 / -1}
+ .command-app .app-panels>:is(.deck-panel,.schedule-view,.calendar-view,.timeline-view,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
+ .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-calendar-mount,.pallattu-timeline-mount,.pallattu-kanban-mount,.pallattu-deck-mount){grid-column:1 / -1}
 }
 `;

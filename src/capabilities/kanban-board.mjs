@@ -5,7 +5,7 @@ import { fail, id, list, shape, text } from '../validation.mjs';
 import { deadlineStatus } from '../workflow-deadline.mjs';
 import { workflowFields, workflowValue } from '../workflow-fields.mjs';
 
-function cardMarkup(row, workflow, fields, context) {
+function cardMarkup(row, workflow, fields, stateId, context) {
   const { appId, appPrefix, renderedAt = Date.now(), locale: { t, msg } } = context;
   const href = workflow.detailPage
     ? pagePath(appId, workflow.detailPage, row.id, appPrefix)
@@ -14,16 +14,32 @@ function cardMarkup(row, workflow, fields, context) {
     ? '<a class="kanban-card-title" href="' + esc(href) + '">' + esc(row.text) + '</a>'
     : '<span class="kanban-card-title">' + esc(row.text) + '</span>';
   const dlStatus = deadlineStatus(workflow, row, renderedAt);
-  const badge = dlStatus === 'escalation' || dlStatus === 'overdue'
-    ? '<span class="workflow-deadline-tag" data-tone="' + (dlStatus === 'escalation' ? 'danger' : 'warning') + '">' +
-      esc(msg(dlStatus === 'escalation' ? 'workflow.needsEscalation' : 'workflow.overdue')) + '</span>'
+  const badgeText = dlStatus === 'escalation' || dlStatus === 'overdue'
+    ? msg(dlStatus === 'escalation' ? 'workflow.needsEscalation' : 'workflow.overdue')
     : '';
+  const badge = badgeText
+    ? '<span class="workflow-deadline-tag" data-tone="' + (dlStatus === 'escalation' ? 'danger' : 'warning') + '">' +
+      esc(badgeText) + '</span>'
+    : '';
+  const tagValues = [];
   const chips = fields.map(field => {
     const val = workflowValue(field, row.values?.[field.id], context);
-    return val ? '<span class="kanban-chip">' + esc(val) + '</span>' : '';
+    if (!val) return '';
+    tagValues.push(String(val));
+    return '<span class="kanban-chip">' + esc(val) + '</span>';
   }).filter(Boolean).join('');
-  return '<li class="kanban-card">' + titleNode +
-    (badge || chips ? '<div class="kanban-card-chips">' + badge + chips + '</div>' : '') + '</li>';
+  return {
+    html: '<li class="kanban-card">' + titleNode +
+      (badge || chips ? '<div class="kanban-card-chips">' + badge + chips + '</div>' : '') + '</li>',
+    card: {
+      id: row.id,
+      columnId: stateId,
+      title: row.text,
+      ...(badgeText ? { badge: badgeText, tone: dlStatus === 'escalation' ? 'danger' : 'warning' } : {}),
+      ...(tagValues.length ? { tags: tagValues } : {}),
+      ...(href ? { href } : {})
+    }
+  };
 }
 
 export const kanbanBoardCapability = {
@@ -72,20 +88,37 @@ export const kanbanBoardCapability = {
     const queueHref = block.queuePage ? pagePath(appId, block.queuePage, undefined, appPrefix) : null;
     const cardContext = { ...context, queueHref };
 
+    const columns = [];
+    const cardsList = [];
     const lanes = columnIds.map(stateId => {
       const state = statesById.get(stateId);
       const tone = semanticTone(stateId);
+      columns.push({
+        id: stateId,
+        title: t(state?.label ?? stateId),
+        ...(tone ? { tone } : {}),
+        ...(Array.isArray(state?.next) && state.next.length ? { allowedTransitions: state.next } : {})
+      });
       const laneRows = rows.filter(row => row.state === stateId).slice().reverse();
-      const cards = laneRows.length
-        ? '<ul class="kanban-cards">' + laneRows.map(row => cardMarkup(row, workflow, selectedFields, cardContext)).join('') + '</ul>'
+      const builtCards = laneRows.map(row => cardMarkup(row, workflow, selectedFields, stateId, cardContext));
+      for (const entry of builtCards) cardsList.push(entry.card);
+      const cards = builtCards.length
+        ? '<ul class="kanban-cards">' + builtCards.map(entry => entry.html).join('') + '</ul>'
         : '<p class="kanban-empty">' + esc(msg('workflow.noRecords')) + '</p>';
       return '<div class="kanban-lane"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' +
         '<div class="kanban-lane-head"><h3>' + esc(t(state?.label ?? stateId)) + '</h3>' +
         '<span class="kanban-lane-count">' + esc(number(laneRows.length)) + '</span></div>' + cards + '</div>';
     }).join('');
 
-    return '<section class="kanban-board"><div class="kanban-head"><h2>' + esc(t(block.heading)) + '</h2>' +
+    const payload = {
+      ariaLabel: t(block.heading),
+      columns,
+      cards: cardsList,
+      allowDrag: false,
+      allowColumnCollapse: true
+    };
+    return '<section class="kanban-board" data-sintheto-kanban="' + esc(JSON.stringify(payload)) + '"><div class="kanban-head"><h2>' + esc(t(block.heading)) + '</h2>' +
       (queueHref ? '<a class="kanban-queue-link" href="' + esc(queueHref) + '">' + esc(msg('overview.viewAll')) + '<span aria-hidden="true">&nbsp;→</span></a>' : '') +
-      '</div><div class="kanban-lanes">' + lanes + '</div></section>';
+      '</div><div class="pallattu-kanban-mount" data-kanban-mount hidden></div><div class="kanban-lanes" data-kanban-fallback>' + lanes + '</div></section>';
   }
 };

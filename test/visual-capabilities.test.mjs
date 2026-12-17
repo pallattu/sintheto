@@ -14,7 +14,8 @@ import {
   enablePallattuShowcasePacks,
   registerIngestWithModule,
   registerQueryWithModule,
-  registerScheduleWithModule
+  registerScheduleWithModule,
+  registerUiWithModule
 } from '../src/packs/pallattu-enhancements.mjs';
 import { createMemoryStorage } from '../src/preview.mjs';
 import { createAppServer } from '../src/server.mjs';
@@ -106,6 +107,25 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
             showCriticalPath: true
           },
           {
+            type: 'calendar-view',
+            heading: 'Job calendar',
+            entity: 'jobs',
+            titleField: 'name',
+            dateField: 'date',
+            startField: 'start',
+            durationField: 'hours',
+            locationField: 'depot',
+            view: 'month'
+          },
+          {
+            type: 'timeline-view',
+            heading: 'Task activity',
+            source: 'tasks',
+            fields: ['team', 'cost'],
+            detailPage: 'task-detail',
+            groupByDate: true
+          },
+          {
             type: 'chart-panel',
             heading: 'Cost by team',
             source: 'tasks',
@@ -194,8 +214,16 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
 
   const html = await (await fetch(origin + '/visual-lab')).text();
   assert.match(html, /class="kanban-board"/);
+  assert.match(html, /data-sintheto-kanban="/);
+  assert.match(html, /data-kanban-fallback/);
   assert.match(html, /Replace seal/);
   assert.match(html, /class="schedule-view"/);
+  assert.match(html, /class="calendar-view"/);
+  assert.match(html, /data-sintheto-calendar="/);
+  assert.match(html, /data-calendar-fallback/);
+  assert.match(html, /class="timeline-view"/);
+  assert.match(html, /data-sintheto-timeline="/);
+  assert.match(html, /data-timeline-fallback/);
   assert.match(html, /Inspect pump/);
   assert.match(html, /North Depot/);
   assert.match(html, /class="chart-panel"/);
@@ -223,18 +251,39 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
     title: 'Bad kanban',
     blocks: [{ type: 'kanban-board', heading: 'Board', source: 'missing' }]
   }, registry), /source must refer to a workflow/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-calendar',
+    title: 'Bad calendar',
+    entities: [{ id: 'items', label: 'Items', fields: [{ id: 'name', label: 'Name', type: 'text' }] }],
+    blocks: [{ type: 'calendar-view', heading: 'Bad', entity: 'items', titleField: 'name', dateField: 'name' }]
+  }, registry), /dateField must refer to a date field/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-timeline',
+    title: 'Bad timeline',
+    entities: [{ id: 'items', label: 'Items', fields: [{ id: 'name', label: 'Name', type: 'text' }] }],
+    blocks: [{ type: 'timeline-view', heading: 'Bad', entitySource: 'items', dateField: 'name' }]
+  }, registry), /dateField must refer to a date field/);
 });
 
-test('Pallattu 1.5.0 enhancement modules register local scripts and pass module syntax checks', async t => {
+test('Pallattu 1.5.0 and 1.6.0 enhancement modules register local scripts and pass module syntax checks', async t => {
   const registry = createBuiltinRegistry();
   const assets = new Map([
-    ...registerChartWithModule(registry, 'globalThis.PallattuCharts={PallattuChart:class{}};', { version: '1.5.0' }),
-    ...registerScheduleWithModule(registry, 'export class PallattuSchedule {}', { version: '1.5.0' }),
-    ...registerQueryWithModule(registry, 'export class PallattuQuery {}', { version: '1.5.0' }),
-    ...registerIngestWithModule(registry, 'export class PallattuIngest {}', { version: '1.5.0' })
+    ...registerChartWithModule(registry, 'globalThis.PallattuCharts={PallattuChart:class{}};', { version: '1.6.0' }),
+    ...registerScheduleWithModule(registry, 'export class PallattuSchedule {}', { version: '1.6.0' }),
+    ...registerQueryWithModule(registry, 'export class PallattuQuery {}', { version: '1.6.0' }),
+    ...registerIngestWithModule(registry, 'export class PallattuIngest {}', { version: '1.6.0' }),
+    ...registerUiWithModule(registry, 'globalThis.PallattuUi={PallattuKanban:class{},PallattuCalendar:class{},PallattuTimeline:class{}};', { version: '1.6.0' })
   ]);
 
   assert.match(assets.get('/__sintheto/pallattu-chart-client.mjs'), /globalThis\.PallattuCharts/);
+  assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /globalThis\.PallattuUi/);
+  assert.ok(registry.get('kanban-board').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
+  assert.ok(registry.get('calendar-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
+  assert.ok(registry.get('timeline-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
   for (const [path, body] of assets) {
     if (path.endsWith('-client.mjs')) {
       execFileSync(process.execPath, ['--check', '--input-type=module'], { input: body });
@@ -254,6 +303,9 @@ test('Pallattu 1.5.0 enhancement modules register local scripts and pass module 
     assert.ok(autoRegistry.get('schedule-view').scripts.includes('/__sintheto/pallattu-schedule-client.mjs'));
     assert.ok(autoRegistry.get('query-builder').scripts.includes('/__sintheto/pallattu-query-client.mjs'));
     assert.ok(autoRegistry.get('data-ingest').scripts.includes('/__sintheto/pallattu-ingest-client.mjs'));
+    assert.ok(autoRegistry.get('kanban-board').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
+    assert.ok(autoRegistry.get('calendar-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
+    assert.ok(autoRegistry.get('timeline-view').scripts.includes('/__sintheto/pallattu-ui-client.mjs'));
   }
 
   const noneRegistry = createBuiltinRegistry();
@@ -298,6 +350,8 @@ test('all 8 showcase apps expose distinct layout shells and visual capabilities'
     assert.match(html, pattern, route + ' capability');
   }
 
+  assert.match(await (await fetch(origin + '/customer-onboarding')).text(), /class="timeline-view"/);
+  assert.match(await (await fetch(origin + '/ministry-hub')).text(), /class="calendar-view"/);
   assert.match(await (await fetch(origin + '/hospital-facilities/inventory')).text(), /class="data-ingest-panel"/);
   assert.match(await (await fetch(origin + '/service-desk/register')).text(), /class="query-builder-panel"/);
   assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="schedule-view"/);

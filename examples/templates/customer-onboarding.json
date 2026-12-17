@@ -41,6 +41,13 @@
         "detailPage": "rollout",
         "queuePage": "queue"
       }, {
+        "type": "timeline-view",
+        "heading": "Rollout activity timeline",
+        "source": "rollouts",
+        "fields": ["account", "lead", "track"],
+        "detailPage": "rollout",
+        "groupByDate": true
+      }, {
         "type": "deck-panel",
         "id": "onboarding-deck",
         "heading": "Rollout progress deck",

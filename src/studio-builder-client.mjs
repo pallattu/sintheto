@@ -410,6 +410,42 @@ function createBlockForType(type, app, activePage) {
         zoom: 'day'
       };
     }
+    case 'calendar-view': {
+      const entity = ensureEntity(app);
+      const dateField = (entity.fields ?? []).find(f => f.type === 'date')?.id;
+      if (!dateField) entity.fields.push({ id: 'date', label: 'Event date', type: 'date', required: true });
+      return {
+        type: 'calendar-view',
+        heading: entity.label + ' calendar',
+        entity: entity.id,
+        titleField: entity.fields[0].id,
+        dateField: dateField || 'date',
+        view: 'month'
+      };
+    }
+    case 'timeline-view': {
+      const workflows = collectWorkflows(app);
+      if (workflows.length) {
+        const wf = workflows[0].block;
+        return {
+          type: 'timeline-view',
+          heading: wf.heading + ' timeline',
+          source: wf.id,
+          groupByDate: true
+        };
+      }
+      const entity = ensureEntity(app);
+      const dateField = (entity.fields ?? []).find(f => f.type === 'date')?.id;
+      if (!dateField) entity.fields.push({ id: 'date', label: 'Activity date', type: 'date', required: true });
+      return {
+        type: 'timeline-view',
+        heading: entity.label + ' timeline',
+        entitySource: entity.id,
+        titleField: entity.fields[0].id,
+        dateField: dateField || 'date',
+        groupByDate: true
+      };
+    }
     case 'chart-panel': {
       const workflows = collectWorkflows(app);
       if (workflows.length) {
@@ -1464,6 +1500,29 @@ function renderBlockPreview(block) {
 
     case 'schedule-view': {
       wrap.appendChild(makeSampleTable([block.titleField, block.dateField, ...(block.resourceField ? [block.resourceField] : [])]));
+      return wrap;
+    }
+
+    case 'calendar-view': {
+      wrap.appendChild(makeSampleTable([block.titleField, block.dateField, ...(block.startField ? [block.startField] : []), ...(block.locationField ? [block.locationField] : [])]));
+      return wrap;
+    }
+
+    case 'timeline-view': {
+      const t = document.createElement('div');
+      t.className = 'preview-queue';
+      for (const label of ['Latest update', 'Prior milestone']) {
+        const row = document.createElement('div');
+        row.className = 'preview-queue-row';
+        const left = document.createElement('strong');
+        left.textContent = label;
+        const pill = document.createElement('span');
+        pill.className = 'preview-pill';
+        pill.textContent = block.source ? 'Workflow' : 'Entity';
+        row.append(left, pill);
+        t.appendChild(row);
+      }
+      wrap.appendChild(t);
       return wrap;
     }
 
