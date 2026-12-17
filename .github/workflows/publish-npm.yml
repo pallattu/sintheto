@@ -10,7 +10,7 @@ on:
       channel:
         description: npm dist-tag to publish
         required: true
-        default: canary
+        default: latest
         type: choice
         options:
           - canary
@@ -67,19 +67,14 @@ jobs:
             exit 0
           fi
 
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "${INPUT_CHANNEL:-canary}" = "latest" ]; then
-            PLAN_JSON=$(node scripts/next-npm-version.mjs --apply --channel latest --json)
-            NEXT_VERSION=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.version);" "$PLAN_JSON")
-            DIST_TAG=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.distTag);" "$PLAN_JSON")
-            echo "Publishing @pallattu/sintheto@${NEXT_VERSION} (tag: ${DIST_TAG})"
-            publish_once "${DIST_TAG}"
-            exit 0
-          fi
-
           BASE_VERSION=$(node -e "const fs=require('node:fs'); console.log(JSON.parse(fs.readFileSync('package.json','utf8')).version);")
+          CHANNEL="latest"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "${INPUT_CHANNEL:-latest}" = "canary" ]; then
+            CHANNEL="canary"
+          fi
           EXCLUDES=()
           for ATTEMPT in 1 2 3 4 5; do
-            PLAN_JSON=$(node scripts/next-npm-version.mjs --apply --channel canary --base-version "$BASE_VERSION" "${EXCLUDES[@]}" --json)
+            PLAN_JSON=$(node scripts/next-npm-version.mjs --apply --channel "$CHANNEL" --base-version "$BASE_VERSION" "${EXCLUDES[@]}" --json)
             NEXT_VERSION=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.version);" "$PLAN_JSON")
             DIST_TAG=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.distTag);" "$PLAN_JSON")
             echo "Publishing @pallattu/sintheto@${NEXT_VERSION} (tag: ${DIST_TAG}, attempt ${ATTEMPT}/5)"
@@ -92,7 +87,7 @@ jobs:
             fi
             IS_CONFLICT=$(node --input-type=module -e "import { isPublishVersionConflict } from './scripts/next-npm-version.mjs'; process.stdout.write(isPublishVersionConflict(process.argv[1]) ? '1' : '0');" "$PUBLISH_OUTPUT")
             if [ "$ATTEMPT" -lt 5 ] && [ "$IS_CONFLICT" = "1" ]; then
-              echo "Version ${NEXT_VERSION} collided on npm registry; advancing canary counter and retrying..."
+              echo "Version ${NEXT_VERSION} collided on npm registry; advancing ${CHANNEL} version and retrying..."
               EXCLUDES+=("--exclude" "${NEXT_VERSION}")
               sleep 3
               continue

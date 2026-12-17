@@ -105,6 +105,16 @@ test('split npm channel planner separates @canary main builds from tagged @lates
     }),
     { version: '0.1.1-canary.10', distTag: 'canary' }
   );
+  assert.deepEqual(
+    resolvePublishPlan({
+      channel: 'latest',
+      localVersion: '0.2.0',
+      publishedLatest: '0.2.0',
+      publishedVersions: ['0.2.0', '0.2.1'],
+      excludeVersions: ['0.2.2']
+    }),
+    { version: '0.2.3', distTag: 'latest' }
+  );
 });
 
 test('publish conflict detector identifies npm E409 version collisions without masking other errors', () => {

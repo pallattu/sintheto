@@ -8,7 +8,7 @@ Sintheto separates three independent versions:
 
 1. **Blueprint schema version (`app.version`)**: currently `1`. New optional properties remain backwards compatible within v1.
 2. **Capability contract version**: each built-in and optional block declares a semantic version (recorded in `sintheto catalog` and each release's `pin`).
-3. **Runtime engine version (`@pallattu/sintheto`)**: packaged separately on npm with split release channels (`canary` for commits on `main`, and `latest` for versioned tags such as `v1.0.0`).
+3. **Runtime engine version (`@pallattu/sintheto`)**: packaged separately on npm (`latest` for commits on `main` and versioned tags such as `v1.0.0`, with optional manual `canary` dispatch).
 
 ## Compatibility checking for managed releases
 
@@ -48,11 +48,11 @@ const { url, runtimeVersion, runtimeChannel } = await tenant.ready;
 
 This lets hosts upgrade staging or opt-in tenants first, monitor diagnostics, and switch back immediately without disturbing other tenants.
 
-## Split npm release channels (`@canary` vs `@latest`)
+## npm release channels (`@latest` vs `@canary`)
 
-[Publish to npm](../.github/workflows/publish-npm.yml) separates continuous `main` builds from stable host releases:
+[Publish to npm](../.github/workflows/publish-npm.yml) publishes verified builds from `main` directly to `@latest` and supports explicit tags and optional pre-release testing:
 
-- Pushes to `main` verify the release candidate and publish `X.Y.Z-canary.N` to the `@canary` npm dist-tag.
-- Pushing a `vX.Y.Z` Git tag (or dispatching the workflow manually with `channel: latest`) publishes `X.Y.Z` to the `@latest` dist-tag.
+- Pushes to `main` verify the release candidate and publish the next semantic patch version to the `@latest` npm dist-tag.
+- Pushing a `vX.Y.Z` Git tag publishes `X.Y.Z` to the `@latest` dist-tag; dispatching the workflow manually with `channel: canary` publishes to `@canary` for pre-release testing.
 
-Production hosts should install pinned versions or track `@latest`, reserving `@canary` for pre-release testing.
+Production hosts should install pinned versions or track `@latest`.

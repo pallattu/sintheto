@@ -55,12 +55,12 @@ does not install the browser tools.
 
 ## Automated npm publishing on main and release tags
 
-[Publish to npm](../.github/workflows/publish-npm.yml) separates canary builds on `main` from stable tagged releases:
+[Publish to npm](../.github/workflows/publish-npm.yml) publishes verified builds on `main` directly to `@latest`, while supporting tagged releases and optional manual `canary` dispatches:
 
 1. Runs `node scripts/verify-release.mjs --output release-evidence.json` before publishing so broken commits never reach npm.
 2. Runs [next-npm-version.mjs](../scripts/next-npm-version.mjs) (`--apply --json`):
-   - Pushes to `main` publish to the `@canary` dist-tag (`X.Y.Z-canary.N`).
-   - Pushing a `vX.Y.Z` Git tag (or dispatching manually with `channel: latest`) publishes `X.Y.Z` to the `@latest` dist-tag.
+   - Pushes to `main` publish auto-incremented patch versions to the `@latest` dist-tag.
+   - Pushing a `vX.Y.Z` Git tag publishes `X.Y.Z` to `@latest`; dispatching manually with `channel: canary` publishes `X.Y.Z-canary.N` to `@canary`.
 3. Publishes with `--tag <dist-tag> --access public --provenance` using either the `NPM_TOKEN` GitHub Actions secret or npm OIDC Trusted Publishing (`id-token: write`). See [hosted runtime versioning](runtime-versioning.md).
 
 One-time setup required on npm / GitHub before the first workflow run can publish:

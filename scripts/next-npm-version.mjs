@@ -82,7 +82,15 @@ export function resolvePublishPlan({
       distTag: 'canary'
     };
   }
-  return { version: computeNextVersion(localVersion, publishedLatest), distTag: 'latest' };
+  let version = computeNextVersion(localVersion, publishedLatest);
+  const seen = new Set([
+    ...(Array.isArray(publishedVersions) ? publishedVersions : []),
+    ...(Array.isArray(excludeVersions) ? excludeVersions : [])
+  ]);
+  while (seen.has(version)) {
+    version = computeNextVersion(version, version);
+  }
+  return { version, distTag: 'latest' };
 }
 
 export function fetchPublishedVersions(packageName, registry = 'https://registry.npmjs.org') {
@@ -154,7 +162,7 @@ function runCli(argv = process.argv.slice(2)) {
   const pkgPath = resolve('package.json');
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
   const tags = fetchPublishedDistTags(pkg.name);
-  const versions = channel === 'canary' ? fetchPublishedVersions(pkg.name) : [];
+  const versions = !tagName ? fetchPublishedVersions(pkg.name) : [];
   const plan = resolvePublishPlan({
     channel,
     tagName,
