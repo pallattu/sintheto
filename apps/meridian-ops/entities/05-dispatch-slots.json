@@ -1,0 +1,17 @@
+{
+  "id": "dispatch-slots",
+  "label": "Dispatch assignments",
+  "unique": [
+    ["work-order", "role"],
+    ["work-order", "technician"],
+    ["work-order", "vehicle"]
+  ],
+  "fields": [
+    { "id": "role", "label": "Dispatch role", "type": "text", "required": true },
+    { "id": "work-order", "label": "Job package", "type": "reference", "target": "work-orders", "required": true },
+    { "id": "technician", "label": "Assigned technician", "type": "reference", "target": "technicians" },
+    { "id": "vehicle", "label": "Assigned vehicle", "type": "reference", "target": "vehicles" },
+    { "id": "arrival", "label": "Arrival time", "type": "time", "required": true },
+    { "id": "notes", "label": "Staging notes", "type": "text" }
+  ]
+}

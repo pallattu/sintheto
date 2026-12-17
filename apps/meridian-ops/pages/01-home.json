@@ -1,0 +1,58 @@
+{
+  "id": "home",
+  "title": "Operations overview",
+  "blocks": [
+    {
+      "type": "operations-overview",
+      "eyebrow": "FIELD FLEET & SAFETY OPS",
+      "heading": "Keep field units ready and safety holds tracked.",
+      "body": "Active repair tickets hold vehicles off the dispatch board until a technician completes the safety release check.",
+      "source": "fleet-repairs",
+      "links": [
+        { "page": "fleet", "label": "Open fleet board" },
+        { "page": "repairs", "label": "Manage maintenance queue" },
+        { "page": "schedule", "label": "Open dispatch schedule" }
+      ],
+      "metrics": [
+        { "label": "Vehicles on hold", "states": ["reported", "assigned", "in-repair", "safety-check"], "page": "fleet" },
+        { "label": "Awaiting safety check", "states": ["safety-check"], "page": "repairs" },
+        { "label": "Active repairs", "states": ["assigned", "in-repair"], "page": "repairs" },
+        { "label": "Returned to fleet", "states": ["released"], "page": "repairs" }
+      ]
+    },
+    {
+      "type": "operations-overview",
+      "eyebrow": "PARTS & CONTRACTOR SPEND",
+      "heading": "Route parts orders by cost and SLA.",
+      "body": "Orders of $2,500 or more route automatically to director review. Both queues require confirmation and a written decision reason.",
+      "source": "parts-orders",
+      "links": [
+        { "page": "parts-intake", "label": "Request parts order" },
+        { "page": "parts-queue", "label": "Review parts approvals" },
+        { "page": "parts-register", "label": "Browse parts register" }
+      ],
+      "metrics": [
+        { "label": "Pending approvals", "states": ["standard-review", "director-review"], "page": "parts-queue" },
+        { "label": "Director review", "states": ["director-review"], "page": "parts-queue" },
+        { "label": "Approved spend", "states": ["approved"], "sum": "amount", "currency": "USD", "page": "parts-register" },
+        { "label": "Total orders", "page": "parts-register" }
+      ]
+    },
+    {
+      "type": "operations-overview",
+      "eyebrow": "CREW DISPATCH COVERAGE",
+      "heading": "Fill open crew slots before rollout.",
+      "body": "Clone recurring job packages, prevent double-booking technicians or vehicles on the same job, and drill straight to unassigned slots.",
+      "entitySource": "dispatch-slots",
+      "links": [
+        { "page": "schedule", "label": "Assign dispatch slots" },
+        { "page": "directory", "label": "Manage depots & crew" }
+      ],
+      "metrics": [
+        { "label": "Total dispatch slots", "page": "schedule" },
+        { "label": "Unassigned slots", "where": { "field": "technician", "presence": "missing" }, "page": "schedule" },
+        { "label": "Staffed slots", "where": { "field": "technician", "presence": "present" }, "page": "schedule" }
+      ]
+    }
+  ]
+}

@@ -45,6 +45,7 @@ Open **http://127.0.0.1:3000/**. The workspace homepage explains how Sintheto us
 - **Expense Approval** (`/expenses`): validate an amount and route higher expenses to a separate review state.
 - **Equipment Inventory** (`/inventory`): define typed equipment records and link requests to them.
 - **Volunteer Signups** (`/volunteers`): join the waitlist, confirm a signup, and check the volunteer in.
+- **Meridian Field Operations** (`/meridian-ops`): a modular multi-workflow flagship composed from folder slices and `$ref` fragments (`apps/meridian-ops/`), combining five relational entities, derived fleet holds, job slot cloning, parts spend routing, CSV portability, lifecycle archiving, and Spanish translations.
 
 Workflows keep separate records in `./.sintheto` across restarts.
 

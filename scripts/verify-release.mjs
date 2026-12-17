@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -84,14 +84,23 @@ export function verifyRelease(argv = process.argv.slice(2)) {
 
   checks.push(runCheck('validate-starters', () => {
     const registry = createBuiltinRegistry();
-    const templateFiles = readdirSync('examples/templates')
-      .filter(name => name.endsWith('.json') && !name.endsWith('-fixtures.json'))
-      .sort();
-    for (const file of templateFiles) {
-      const def = JSON.parse(readFileSync(join('examples/templates', file), 'utf8'));
-      validate(def, registry);
+    const entries = readdirSync('examples/templates', { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    let validated = 0;
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name.endsWith('.json') && !entry.name.endsWith('-fixtures.json')) {
+        const def = JSON.parse(readFileSync(join('examples/templates', entry.name), 'utf8'));
+        validate(def, registry);
+        validated++;
+      } else if (entry.isDirectory() && existsSync(join('examples/templates', entry.name, 'app.json'))) {
+        const res = spawnSync(process.execPath, ['src/cli.mjs', 'bundle', join('examples/templates', entry.name)], { encoding: 'utf8' });
+        if (res.status !== 0) {
+          throw new Error((res.stderr || res.stdout || 'Starter bundle failed').trim());
+        }
+        validated++;
+      }
     }
-    return { validated: templateFiles.length };
+    return { validated };
   }));
 
   checks.push(runCheck('validate-packs', () => {

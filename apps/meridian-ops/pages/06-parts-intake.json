@@ -1,0 +1,16 @@
+{
+  "id": "parts-intake",
+  "title": "Request parts",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Submit a parts or contractor order",
+      "body": "Specify the operating depot, optional fleet unit, supplier, urgency, and estimated total. Orders of $2,500 or more enter director review automatically."
+    },
+    {
+      "type": "workflow-intake",
+      "heading": "New parts or contractor order",
+      "source": "parts-orders"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "technicians",
+  "label": "Field technicians",
+  "unique": [["badge"]],
+  "fields": [
+    { "id": "name", "label": "Technician name", "type": "text", "required": true },
+    { "id": "badge", "label": "Badge ID", "type": "text", "required": true },
+    { "id": "specialty", "label": "Specialty", "type": "text", "required": true },
+    { "id": "site", "label": "Home depot", "type": "reference", "target": "sites", "required": true },
+    { "id": "on-call", "label": "On call", "type": "boolean", "default": false }
+  ]
+}

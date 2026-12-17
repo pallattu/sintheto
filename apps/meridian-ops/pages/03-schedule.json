@@ -1,0 +1,66 @@
+{
+  "id": "schedule",
+  "title": "Dispatch schedule",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Coordinate job packages and crew slots",
+      "body": "Each job package calculates estimated labor from planned crew hours and hourly rate. Dispatch slots enforce unique roles, technicians, and vehicles per job package, and support CSV export and validated import."
+    },
+    {
+      "type": "entity-list",
+      "id": "work-order-list",
+      "heading": "Scheduled job packages",
+      "entity": "work-orders",
+      "editable": true,
+      "portability": true,
+      "columns": ["name", "site", "date", "start", "crew-hours", "hourly-rate", "estimated-labor"],
+      "search": ["name"],
+      "filters": ["site"],
+      "sort": ["date", "start", "name"],
+      "pageSize": 10
+    },
+    {
+      "type": "entity-list",
+      "id": "dispatch-roster",
+      "heading": "Crew & vehicle dispatch slots",
+      "entity": "dispatch-slots",
+      "editable": true,
+      "portability": true,
+      "compactFilters": true,
+      "columns": ["role", "work-order", "technician", "vehicle", "arrival", "notes"],
+      "search": ["role", "notes"],
+      "filters": ["work-order", "technician", "vehicle"],
+      "sort": ["arrival", "role"],
+      "pageSize": 12
+    },
+    {
+      "type": "layout",
+      "mode": "regions",
+      "heading": "Plan & assign",
+      "blocks": [
+        {
+          "type": "form",
+          "id": "create-work-order",
+          "heading": "Schedule a job package",
+          "entity": "work-orders",
+          "intro": "Optionally copy dispatch slots from an earlier job package to pre-populate roles without duplicating technicians or vehicles.",
+          "copyChildren": {
+            "label": "Copy dispatch slots from",
+            "entity": "dispatch-slots",
+            "referenceField": "work-order",
+            "omitFields": ["technician", "vehicle"],
+            "optionalKeepLabel": "Keep assigned technicians and vehicles"
+          }
+        },
+        {
+          "type": "form",
+          "id": "add-dispatch-slot",
+          "heading": "Add a dispatch slot",
+          "entity": "dispatch-slots",
+          "intro": "Assign a role and arrival time. Leave technician or vehicle blank when staffing is still open."
+        }
+      ]
+    }
+  ]
+}

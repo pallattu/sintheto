@@ -1,0 +1,42 @@
+{
+  "id": "fleet",
+  "title": "Fleet board",
+  "selections": [
+    { "id": "selected-vehicle", "entity": "vehicles" }
+  ],
+  "blocks": [
+    {
+      "type": "browse-detail",
+      "id": "fleet-board",
+      "entity": "vehicles",
+      "selection": "selected-vehicle",
+      "list": {
+        "heading": "Fleet readiness board",
+        "description": "Derived automatically from open maintenance tickets. Units with an active repair stay on hold until released.",
+        "columns": ["name", "unit-code", "category", "site", "lead", "daily-rate"],
+        "search": ["name", "unit-code", "category"],
+        "filters": ["site", "category", "lead"],
+        "sort": ["unit-code", "name", "daily-rate"],
+        "pageSize": 10,
+        "compactFilters": true,
+        "availability": {
+          "source": "fleet-repairs",
+          "label": "Readiness",
+          "ready": "Ready",
+          "held": "On hold"
+        }
+      },
+      "detail": {
+        "heading": "Vehicle profile",
+        "fields": ["name", "unit-code", "category", "site", "lead", "daily-rate"]
+      }
+    },
+    {
+      "type": "form",
+      "id": "register-vehicle",
+      "heading": "Register fleet unit",
+      "entity": "vehicles",
+      "intro": "Assign a unique unit code and home depot. Availability starts Ready until a maintenance ticket is opened."
+    }
+  ]
+}

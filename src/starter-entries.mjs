@@ -157,6 +157,25 @@ export const entries = [
       { version: '1.1.0', summary: 'Added searchable policies/guides index, editable onboarding checklist, and Edit & organize guidance.', migration: 'No record migration required; 1.0.0 sites only had static narrative pages.' },
       { version: '1.0.0', summary: 'Initial three-page editorial handbook.', migration: 'Baseline starter schema.' }
     ]
+  },
+  {
+    id: 'meridian-ops',
+    name: 'Meridian Field Operations',
+    kind: 'workflow',
+    version: '1.0.0',
+    showcase: true,
+    audience: 'Field operations managers, fleet leads, and dispatch coordinators',
+    job: 'Coordinate fleet readiness, exclusive repair holds, crew dispatch slots, and parts spend approvals in one modular app.',
+    detail: 'Track fleet holds, schedule dispatch slots with duplicate checks, and route parts spend approvals.',
+    file: '../apps/meridian-ops',
+    fixtures: '../examples/templates/meridian-ops-fixtures.json',
+    connectors: [],
+    setupFields: ['Operating depots and crew roster', 'Fleet units and daily rates', 'Maintenance holds and 24h SLA', 'Parts spend threshold ($2,500)'],
+    fixturePresets: ['sample', 'blank'],
+    resetBehavior,
+    upgradeNotes: [
+      { version: '1.0.0', summary: 'Modular multi-workflow flagship combining five relational entities, derived fleet readiness, job slot cloning, and parts spend routing.', migration: 'Baseline starter schema.' }
+    ]
   }
 ];
 
@@ -164,7 +183,8 @@ export const showcaseStarters = new Map([
   ['northline', 'purchase-approvals'],
   ['hospital-facilities', 'hospital-facilities'],
   ['service-desk', 'service-desk'],
-  ['customer-onboarding', 'customer-onboarding']
+  ['customer-onboarding', 'customer-onboarding'],
+  ['meridian-ops', 'meridian-ops']
 ]);
 
 export const sampleRemixStarter = id => showcaseStarters.get(id);

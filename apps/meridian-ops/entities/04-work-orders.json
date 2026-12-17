@@ -1,0 +1,22 @@
+{
+  "id": "work-orders",
+  "label": "Field job packages",
+  "unique": [["site", "date", "start"]],
+  "fields": [
+    { "id": "name", "label": "Job package", "type": "text", "required": true },
+    { "id": "site", "label": "Operating depot", "type": "reference", "target": "sites", "required": true },
+    { "id": "date", "label": "Dispatch date", "type": "date", "required": true },
+    { "id": "start", "label": "Start time", "type": "time", "required": true },
+    { "id": "crew-hours", "label": "Planned crew hours", "type": "number", "required": true, "default": 4 },
+    { "id": "hourly-rate", "label": "Hourly crew rate", "type": "number", "currency": "USD", "required": true, "default": 135 }
+  ],
+  "computed": [
+    {
+      "id": "estimated-labor",
+      "label": "Estimated labor",
+      "op": "multiply",
+      "fields": ["crew-hours", "hourly-rate"],
+      "currency": "USD"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ Sintheto validates and runs every application as a deterministic version 1 bluep
 
 ## Folder-per-app layout
 
-Inside an apps directory, Sintheto loads both single-file `*.json` apps and subdirectories that contain `app.json`:
+Inside an apps directory, Sintheto loads both single-file `*.json` apps and subdirectories that contain `app.json` (see [Meridian Field Operations](../apps/meridian-ops/app.json) for a full shipped multi-workflow example):
 
 ```text
 apps/

@@ -1,0 +1,100 @@
+{
+  "id": "parts-queue",
+  "title": "Parts approvals",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Prioritize director-level and overdue orders",
+      "body": "Director review orders appear ahead of standard review by default. Use the Deadline filter to isolate orders past the 48-hour SLA."
+    },
+    {
+      "type": "workflow",
+      "id": "parts-orders",
+      "heading": "Parts & contractor orders",
+      "fieldLabel": "Order summary",
+      "initial": "intake",
+      "pageSize": 12,
+      "queueFilters": true,
+      "compactDecisions": true,
+      "queuePriority": ["director-review", "standard-review"],
+      "deadline": {
+        "hours": 48,
+        "activeStates": ["standard-review", "director-review"],
+        "escalationHours": 12
+      },
+      "intakePage": "parts-intake",
+      "detailPage": "order-detail",
+      "referenceFields": [
+        { "$ref": "../_shared/site-reference-field.json" },
+        { "id": "vehicle", "label": "Fleet unit", "target": "vehicles" }
+      ],
+      "textFields": [
+        { "$ref": "../_shared/urgency-field.json" },
+        { "id": "vendor", "label": "Supplier or contractor", "required": true }
+      ],
+      "numberFields": [
+        { "id": "amount", "label": "Estimated total (USD)", "required": true }
+      ],
+      "states": [
+        { "id": "intake", "label": "New order" },
+        { "id": "standard-review", "label": "Standard review", "next": ["approved", "declined"] },
+        { "id": "director-review", "label": "Director review", "next": ["approved", "declined"] },
+        { "id": "approved", "label": "Approved" },
+        { "id": "declined", "label": "Declined" }
+      ],
+      "decisionActions": [
+        {
+          "id": "approve-standard",
+          "label": "Approve order",
+          "from": "standard-review",
+          "to": "approved",
+          "reasonLabel": "Approval notes"
+        },
+        {
+          "id": "decline-standard",
+          "label": "Decline order",
+          "from": "standard-review",
+          "to": "declined",
+          "reasonLabel": "Reason for declining"
+        },
+        {
+          "id": "approve-director",
+          "label": "Approve director order",
+          "from": "director-review",
+          "to": "approved",
+          "reasonLabel": "Director approval notes"
+        },
+        {
+          "id": "decline-director",
+          "label": "Decline director order",
+          "from": "director-review",
+          "to": "declined",
+          "reasonLabel": "Reason for declining"
+        }
+      ],
+      "events": {
+        "created": [
+          {
+            "type": "require",
+            "when": { "op": "gt", "field": "amount", "value": 0 },
+            "message": "Estimated total must be greater than $0."
+          },
+          {
+            "type": "require",
+            "when": { "op": "lte", "field": "amount", "value": 250000 },
+            "message": "Use an estimated total of at most $250,000 in this demo."
+          },
+          {
+            "type": "if",
+            "when": { "op": "gte", "field": "amount", "value": 2500 },
+            "then": [{ "type": "set-state", "state": "director-review" }],
+            "else": [{ "type": "set-state", "state": "standard-review" }]
+          }
+        ]
+      },
+      "durable": {
+        "approvalStates": ["standard-review", "director-review"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "order-detail",
+  "title": "Order details",
+  "recordSource": "parts-orders",
+  "blocks": [
+    {
+      "type": "record",
+      "heading": "Parts order summary",
+      "columns": ["site", "vehicle", "vendor", "urgency", "amount"]
+    }
+  ]
+}

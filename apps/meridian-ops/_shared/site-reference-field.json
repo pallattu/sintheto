@@ -1,0 +1,6 @@
+{
+  "id": "site",
+  "label": "Operating depot",
+  "target": "sites",
+  "required": true
+}

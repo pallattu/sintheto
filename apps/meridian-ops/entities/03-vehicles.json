@@ -1,0 +1,13 @@
+{
+  "id": "vehicles",
+  "label": "Fleet units",
+  "unique": [["unit-code"]],
+  "fields": [
+    { "id": "name", "label": "Unit description", "type": "text", "required": true },
+    { "id": "unit-code", "label": "Unit code", "type": "text", "required": true },
+    { "id": "category", "label": "Equipment class", "type": "text", "required": true },
+    { "id": "site", "label": "Assigned depot", "type": "reference", "target": "sites", "required": true },
+    { "id": "lead", "label": "Primary operator", "type": "reference", "target": "technicians" },
+    { "id": "daily-rate", "label": "Daily allocation rate", "type": "number", "currency": "USD", "default": 240 }
+  ]
+}

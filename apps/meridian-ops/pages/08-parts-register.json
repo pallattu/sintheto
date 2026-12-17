@@ -1,0 +1,18 @@
+{
+  "id": "parts-register",
+  "title": "Parts register",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "All parts & contractor orders",
+      "body": "Open any order to inspect its status, supplier, depot, linked vehicle, and decision history."
+    },
+    {
+      "type": "records",
+      "heading": "Order ledger",
+      "source": "parts-orders",
+      "detailPage": "order-detail",
+      "columns": ["site", "vehicle", "vendor", "urgency", "amount"]
+    }
+  ]
+}

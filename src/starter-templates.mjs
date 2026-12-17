@@ -1,7 +1,8 @@
 import { readFile, realpath } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { appPages, walkBlocks } from './application.mjs';
+import { loadBlueprintSource } from './blueprint-files.mjs';
 import { createBuiltinRegistry } from './capabilities/builtins.mjs';
 import { formatCurrency, sumCurrency } from './data-semantics.mjs';
 import { entries, sampleRemixStarter, showcaseStarters, starterInfo } from './starter-entries.mjs';
@@ -9,6 +10,11 @@ import { entries, sampleRemixStarter, showcaseStarters, starterInfo } from './st
 export { sampleRemixStarter, showcaseStarters, starterInfo };
 
 const readJson = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+async function readBlueprint(relativePath) {
+  const sourcePath = fileURLToPath(new URL(relativePath, import.meta.url));
+  const { definition } = await loadBlueprintSource(sourcePath, { rootDir: dirname(sourcePath) });
+  return definition;
+}
 const starterFiles = entries.map(entry => fileURLToPath(new URL(entry.file, import.meta.url)));
 let defaultRegistry;
 const getRegistry = () => (defaultRegistry ??= createBuiltinRegistry());
@@ -42,13 +48,13 @@ export async function isShippedStarterFile(filePath) {
 }
 
 export async function starterAppIds() {
-  const definitions = await Promise.all(entries.map(entry => readJson(entry.file)));
+  const definitions = await Promise.all(entries.map(entry => readBlueprint(entry.file)));
   return definitions.map(definition => definition.id);
 }
 
 export async function loadStarterBlueprint(id) {
   const entry = entries.find(template => template.id === id);
-  return entry ? readJson(entry.file) : null;
+  return entry ? readBlueprint(entry.file) : null;
 }
 
 function formatManifest(entry, definition, registry) {
@@ -77,17 +83,17 @@ function formatManifest(entry, definition, registry) {
 export async function loadStarterManifest(id, registry = getRegistry()) {
   const entry = entries.find(template => template.id === id);
   if (!entry) return null;
-  const definition = await readJson(entry.file);
+  const definition = await readBlueprint(entry.file);
   return formatManifest(entry, definition, registry);
 }
 
 export function loadStarterCatalog(registry = getRegistry()) {
-  return Promise.all(entries.map(async entry => formatManifest(entry, await readJson(entry.file), registry)));
+  return Promise.all(entries.map(async entry => formatManifest(entry, await readBlueprint(entry.file), registry)));
 }
 
 export function loadStarterCards() {
   return Promise.all(entries.map(async entry => {
-    const definition = await readJson(entry.file);
+    const definition = await readBlueprint(entry.file);
     const pages = appPages(definition).filter(page => !page.recordSource);
     const home = pages.find(page => page.id === 'home');
     const lead = home?.blocks.find(block => ['operations-overview', 'content-page', 'workflow'].includes(block.type));
@@ -142,7 +148,7 @@ export async function loadStarter(id, now = Date.now(), { preset = 'sample' } = 
   if (!['sample', 'blank'].includes(preset)) throw new Error('Starter preset must be sample or blank.');
   const match = entries.find(entry => entry.id === id);
   if (!match) return null;
-  const definition = await readJson(match.file);
+  const definition = await readBlueprint(match.file);
   if (preset === 'blank') return { definition, fixtures: blankStarterFixtures(definition) };
   const sample = match.fixtures ? await readJson(match.fixtures) : [];
   const fixtures = id === 'purchase-approvals' ? [{ scope: 'workflow', collection: 'spend', rows: sample }] : sample;

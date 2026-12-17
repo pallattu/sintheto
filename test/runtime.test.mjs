@@ -63,6 +63,7 @@ test('one live CLI hosts two samples, then loads a third with no restart or code
   await rm(join(apps, 'onboarding.json'));
   await rm(join(apps, 'northline.json'));
   await rm(join(apps, 'hospital-facilities.json'));
+  await rm(join(apps, 'meridian-ops'), { recursive: true });
   running = await start(apps, data);
 
   let approvedPath;

@@ -1,0 +1,6 @@
+{
+  "id": "urgency",
+  "label": "Operational urgency",
+  "required": true,
+  "choices": ["Standard", "Priority", "Emergency"]
+}

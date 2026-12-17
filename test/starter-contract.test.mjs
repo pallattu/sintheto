@@ -11,7 +11,7 @@ const studio = '/__sintheto/studio';
 
 test('starter catalog exposes consistent versions, capabilities, presets, reset behavior, and upgrade notes', async () => {
   const catalog = await loadStarterCatalog();
-  assert.equal(catalog.length, 8);
+  assert.equal(catalog.length, 9);
   for (const manifest of catalog) {
     assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
     assert.ok(manifest.audience.length > 0);

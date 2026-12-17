@@ -111,6 +111,22 @@
       "radius": 8
     }
   },
+  "meridian-ops": {
+    "density": "compact",
+    "tokens": {
+      "canvas": "#f1f6f9",
+      "navigationSurface": "#e3edf3",
+      "text": "#112432",
+      "muted": "#3d5566",
+      "border": "#c9dae4",
+      "inputBorder": "#546e80",
+      "accent": "#0b5c7a",
+      "accentSurface": "#dfeff6",
+      "accentText": "#07455c",
+      "focus": "#0b5c7a",
+      "radius": 10
+    }
+  },
   "resource-hub": {
     "typography": "editorial",
     "tokens": {

@@ -50,7 +50,7 @@ test('Visual Studio Builder serves three-pane workspace, starter payloads, and d
   const dataMatch = /<script type="application\/json" id="sintheto-builder-data">([\s\S]*?)<\/script>/.exec(html);
   assert.ok(dataMatch, 'Expected embedded builder bootstrap JSON');
   const bootstrap = JSON.parse(dataMatch[1].replace(/\\u003c/g, '<'));
-  assert.equal(bootstrap.starters.length, 8);
+  assert.equal(bootstrap.starters.length, 9);
   assert.ok(bootstrap.starters.every(s => s.definition?.version === 1 && s.definition?.id));
 
   // All 16 palette component types are rendered in the palette.

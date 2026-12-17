@@ -1,0 +1,177 @@
+[
+  {
+    "scope": "entity",
+    "collection": "sites",
+    "rows": [
+      { "id": "80000000-0000-4000-8000-000000000001", "values": { "name": "Northgate Yard", "code": "NG-01", "region": "North", "active": true } },
+      { "id": "80000000-0000-4000-8000-000000000002", "values": { "name": "Harbor Depot", "code": "HB-02", "region": "Coast", "active": true } },
+      { "id": "80000000-0000-4000-8000-000000000003", "values": { "name": "Valley Station", "code": "VS-03", "region": "Valley", "active": true } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "technicians",
+    "rows": [
+      { "id": "81000000-0000-4000-8000-000000000001", "values": { "name": "Elena Navarro", "badge": "T-104", "specialty": "Hydraulics", "site": "80000000-0000-4000-8000-000000000001", "on-call": true } },
+      { "id": "81000000-0000-4000-8000-000000000002", "values": { "name": "Marcus Bell", "badge": "T-112", "specialty": "Powertrain", "site": "80000000-0000-4000-8000-000000000002", "on-call": false } },
+      { "id": "81000000-0000-4000-8000-000000000003", "values": { "name": "Priya Shah", "badge": "T-119", "specialty": "Electrical", "site": "80000000-0000-4000-8000-000000000001", "on-call": true } },
+      { "id": "81000000-0000-4000-8000-000000000004", "values": { "name": "Owen Sato", "badge": "T-127", "specialty": "Safety & Restraints", "site": "80000000-0000-4000-8000-000000000003", "on-call": false } },
+      { "id": "81000000-0000-4000-8000-000000000005", "values": { "name": "Hannah Brooks", "badge": "T-135", "specialty": "Heavy Rigging", "site": "80000000-0000-4000-8000-000000000002", "on-call": true } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "vehicles",
+    "rows": [
+      { "id": "82000000-0000-4000-8000-000000000001", "values": { "name": "Bucket Truck BT-14", "unit-code": "BT-14", "category": "Aerial Lift", "site": "80000000-0000-4000-8000-000000000001", "lead": "81000000-0000-4000-8000-000000000001", "daily-rate": 320 } },
+      { "id": "82000000-0000-4000-8000-000000000002", "values": { "name": "Utility Van UV-22", "unit-code": "UV-22", "category": "Service Van", "site": "80000000-0000-4000-8000-000000000001", "lead": "81000000-0000-4000-8000-000000000003", "daily-rate": 180 } },
+      { "id": "82000000-0000-4000-8000-000000000003", "values": { "name": "Crane Rig CR-08", "unit-code": "CR-08", "category": "Heavy Crane", "site": "80000000-0000-4000-8000-000000000002", "lead": "81000000-0000-4000-8000-000000000005", "daily-rate": 540 } },
+      { "id": "82000000-0000-4000-8000-000000000004", "values": { "name": "Service Truck ST-31", "unit-code": "ST-31", "category": "Field Service", "site": "80000000-0000-4000-8000-000000000002", "lead": "81000000-0000-4000-8000-000000000002", "daily-rate": 260 } },
+      { "id": "82000000-0000-4000-8000-000000000005", "values": { "name": "Generator Trailer GT-05", "unit-code": "GT-05", "category": "Mobile Power", "site": "80000000-0000-4000-8000-000000000003", "lead": "81000000-0000-4000-8000-000000000004", "daily-rate": 210 } },
+      { "id": "82000000-0000-4000-8000-000000000006", "values": { "name": "Inspection Van IV-19", "unit-code": "IV-19", "category": "Diagnostics", "site": "80000000-0000-4000-8000-000000000003", "lead": "81000000-0000-4000-8000-000000000004", "daily-rate": 195 } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "work-orders",
+    "rows": [
+      { "id": "83000000-0000-4000-8000-000000000001", "values": { "name": "Substation feeder upgrade", "site": "80000000-0000-4000-8000-000000000001", "date": "2026-12-18", "start": "07:30", "crew-hours": 8, "hourly-rate": 145 } },
+      { "id": "83000000-0000-4000-8000-000000000002", "values": { "name": "Harbor transformer inspection", "site": "80000000-0000-4000-8000-000000000002", "date": "2026-12-19", "start": "08:00", "crew-hours": 6, "hourly-rate": 150 } },
+      { "id": "83000000-0000-4000-8000-000000000003", "values": { "name": "Valley line pole replacement", "site": "80000000-0000-4000-8000-000000000003", "date": "2026-12-20", "start": "06:45", "crew-hours": 10, "hourly-rate": 140 } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "dispatch-slots",
+    "rows": [
+      { "id": "84000000-0000-4000-8000-000000000001", "values": { "role": "Aerial lift lead", "work-order": "83000000-0000-4000-8000-000000000001", "technician": "81000000-0000-4000-8000-000000000001", "vehicle": "82000000-0000-4000-8000-000000000001", "arrival": "07:00", "notes": "Stage outrigger pads at Gate B." } },
+      { "id": "84000000-0000-4000-8000-000000000002", "values": { "role": "Diagnostics support", "work-order": "83000000-0000-4000-8000-000000000001", "technician": "81000000-0000-4000-8000-000000000003", "vehicle": "82000000-0000-4000-8000-000000000002", "arrival": "07:15", "notes": "Bring thermal camera kit." } },
+      { "id": "84000000-0000-4000-8000-000000000003", "values": { "role": "Crane operator", "work-order": "83000000-0000-4000-8000-000000000002", "technician": "81000000-0000-4000-8000-000000000005", "vehicle": "82000000-0000-4000-8000-000000000004", "arrival": "07:30", "notes": "Check pier access clearance." } },
+      { "id": "84000000-0000-4000-8000-000000000004", "values": { "role": "Powertrain escort", "work-order": "83000000-0000-4000-8000-000000000002", "technician": "81000000-0000-4000-8000-000000000002", "arrival": "07:45", "notes": "Vehicle pending fleet assignment." } },
+      { "id": "84000000-0000-4000-8000-000000000005", "values": { "role": "Safety spotter", "work-order": "83000000-0000-4000-8000-000000000003", "vehicle": "82000000-0000-4000-8000-000000000006", "arrival": "06:15", "notes": "Open crew slot awaiting technician." } },
+      { "id": "84000000-0000-4000-8000-000000000006", "values": { "role": "Standby power tech", "work-order": "83000000-0000-4000-8000-000000000003", "arrival": "06:30", "notes": "Open crew and generator slot." } }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "fleet-repairs",
+    "rows": [
+      {
+        "id": "85000000-0000-4000-8000-000000000001",
+        "text": "CR-08: Boom load-cell calibration drift",
+        "state": "safety-check",
+        "dueInHours": -10,
+        "values": {
+          "vehicle": "82000000-0000-4000-8000-000000000003",
+          "site": "80000000-0000-4000-8000-000000000002",
+          "assignee": "81000000-0000-4000-8000-000000000005",
+          "urgency": "Emergency",
+          "system": "Safety & Restraints"
+        }
+      },
+      {
+        "id": "85000000-0000-4000-8000-000000000002",
+        "text": "BT-14: Hydraulic stabilizer seal leak",
+        "state": "in-repair",
+        "dueInHours": 14,
+        "values": {
+          "vehicle": "82000000-0000-4000-8000-000000000001",
+          "site": "80000000-0000-4000-8000-000000000001",
+          "assignee": "81000000-0000-4000-8000-000000000001",
+          "urgency": "Priority",
+          "system": "Hydraulics"
+        }
+      },
+      {
+        "id": "85000000-0000-4000-8000-000000000003",
+        "text": "GT-05: Alternator voltage regulator fault",
+        "state": "reported",
+        "dueInHours": 20,
+        "values": {
+          "vehicle": "82000000-0000-4000-8000-000000000005",
+          "site": "80000000-0000-4000-8000-000000000003",
+          "urgency": "Standard",
+          "system": "Electrical"
+        }
+      },
+      {
+        "id": "85000000-0000-4000-8000-000000000004",
+        "text": "ST-31: Rear brake caliper replacement",
+        "state": "released",
+        "values": {
+          "vehicle": "82000000-0000-4000-8000-000000000004",
+          "site": "80000000-0000-4000-8000-000000000002",
+          "assignee": "81000000-0000-4000-8000-000000000002",
+          "urgency": "Priority",
+          "system": "Powertrain"
+        }
+      }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "parts-orders",
+    "rows": [
+      {
+        "id": "86000000-0000-4000-8000-000000000001",
+        "text": "Crane boom load-cell assembly",
+        "state": "director-review",
+        "dueInHours": -14,
+        "values": {
+          "site": "80000000-0000-4000-8000-000000000002",
+          "vehicle": "82000000-0000-4000-8000-000000000003",
+          "urgency": "Emergency",
+          "vendor": "Northstar Heavy Hydraulics",
+          "amount": 4850
+        }
+      },
+      {
+        "id": "86000000-0000-4000-8000-000000000002",
+        "text": "Hydraulic stabilizer seal kit",
+        "state": "standard-review",
+        "dueInHours": 18,
+        "values": {
+          "site": "80000000-0000-4000-8000-000000000001",
+          "vehicle": "82000000-0000-4000-8000-000000000001",
+          "urgency": "Priority",
+          "vendor": "Midwest Hose & Fittings",
+          "amount": 1120
+        }
+      },
+      {
+        "id": "86000000-0000-4000-8000-000000000003",
+        "text": "Substation 15kV insulator crate",
+        "state": "approved",
+        "values": {
+          "site": "80000000-0000-4000-8000-000000000001",
+          "urgency": "Standard",
+          "vendor": "Gridline Supply Co.",
+          "amount": 3400
+        }
+      },
+      {
+        "id": "86000000-0000-4000-8000-000000000004",
+        "text": "Brake caliper and rotor pair",
+        "state": "approved",
+        "values": {
+          "site": "80000000-0000-4000-8000-000000000002",
+          "vehicle": "82000000-0000-4000-8000-000000000004",
+          "urgency": "Priority",
+          "vendor": "FleetPro Brakes",
+          "amount": 890
+        }
+      },
+      {
+        "id": "86000000-0000-4000-8000-000000000005",
+        "text": "Duplicate telemetry console bundle",
+        "state": "declined",
+        "values": {
+          "site": "80000000-0000-4000-8000-000000000003",
+          "urgency": "Standard",
+          "vendor": "Apex Field Gear",
+          "amount": 6200
+        }
+      }
+    ]
+  }
+]

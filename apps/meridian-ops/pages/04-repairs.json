@@ -1,0 +1,116 @@
+{
+  "id": "repairs",
+  "title": "Maintenance queue",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Exclusive vehicle holds and safety release",
+      "body": "Only one active maintenance ticket may run per fleet unit at a time. Assign a technician before moving a ticket to Assigned, and confirm the safety check before releasing the unit back to Ready."
+    },
+    {
+      "type": "workflow",
+      "id": "fleet-repairs",
+      "heading": "Fleet maintenance & safety holds",
+      "fieldLabel": "Fault summary",
+      "initial": "reported",
+      "pageSize": 12,
+      "queueFilters": true,
+      "compactDecisions": true,
+      "queuePriority": ["safety-check", "in-repair", "assigned", "reported"],
+      "detailPage": "repair-detail",
+      "referenceFields": [
+        { "id": "vehicle", "label": "Fleet unit", "target": "vehicles", "required": true },
+        { "$ref": "../_shared/site-reference-field.json" },
+        { "id": "assignee", "label": "Assigned technician", "target": "technicians" }
+      ],
+      "textFields": [
+        { "$ref": "../_shared/urgency-field.json" },
+        {
+          "id": "system",
+          "label": "Affected system",
+          "required": true,
+          "choices": ["Hydraulics", "Powertrain", "Electrical", "Safety & Restraints"]
+        }
+      ],
+      "assignment": {
+        "field": "assignee",
+        "states": ["reported", "assigned", "in-repair"]
+      },
+      "deadline": {
+        "hours": 24,
+        "activeStates": ["reported", "assigned", "in-repair", "safety-check"],
+        "escalationHours": 8
+      },
+      "exclusiveActive": {
+        "field": "vehicle",
+        "states": ["reported", "assigned", "in-repair", "safety-check"]
+      },
+      "states": [
+        { "id": "reported", "label": "Reported", "next": ["assigned"] },
+        { "id": "assigned", "label": "Assigned", "next": ["in-repair", "reported"] },
+        { "id": "in-repair", "label": "In repair", "next": ["safety-check", "assigned"] },
+        { "id": "safety-check", "label": "Safety check", "next": ["released", "in-repair"] },
+        { "id": "released", "label": "Released to fleet" }
+      ],
+      "decisionActions": [
+        {
+          "id": "start-repair",
+          "label": "Start repair work",
+          "from": "assigned",
+          "to": "in-repair",
+          "reasonLabel": "Diagnostic findings"
+        },
+        {
+          "id": "submit-safety",
+          "label": "Send to safety check",
+          "from": "in-repair",
+          "to": "safety-check",
+          "reasonLabel": "Completed repair summary"
+        },
+        {
+          "id": "release-unit",
+          "label": "Release to fleet",
+          "from": "safety-check",
+          "to": "released",
+          "reasonLabel": "Safety inspection notes"
+        },
+        {
+          "id": "rework-unit",
+          "label": "Return for rework",
+          "from": "safety-check",
+          "to": "in-repair",
+          "reasonLabel": "Failed check details"
+        }
+      ],
+      "events": {
+        "transitioned": [
+          {
+            "type": "if",
+            "when": { "op": "state-is", "state": "assigned" },
+            "then": [
+              {
+                "type": "require",
+                "when": { "op": "reference-present", "field": "assignee" },
+                "message": "Assign a registered technician before moving this ticket to Assigned."
+              }
+            ]
+          },
+          {
+            "type": "if",
+            "when": { "op": "state-is", "state": "released" },
+            "then": [
+              {
+                "type": "require",
+                "when": { "op": "reference-present", "field": "vehicle" },
+                "message": "The linked fleet unit is missing. Restore its record before releasing this ticket."
+              }
+            ]
+          }
+        ]
+      },
+      "durable": {
+        "approvalStates": ["safety-check"]
+      }
+    }
+  ]
+}

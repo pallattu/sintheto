@@ -1,0 +1,12 @@
+{
+  "id": "repair-detail",
+  "title": "Repair details",
+  "recordSource": "fleet-repairs",
+  "blocks": [
+    {
+      "type": "record",
+      "heading": "Maintenance ticket",
+      "columns": ["vehicle", "site", "assignee", "urgency", "system"]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "sites",
+  "label": "Operating depots",
+  "unique": [["code"]],
+  "fields": [
+    { "id": "name", "label": "Depot name", "type": "text", "required": true },
+    { "id": "code", "label": "Depot code", "type": "text", "required": true },
+    { "id": "region", "label": "Region", "type": "text", "required": true },
+    { "id": "active", "label": "Active", "type": "boolean", "default": true }
+  ]
+}

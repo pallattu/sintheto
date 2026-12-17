@@ -1,0 +1,57 @@
+{
+  "id": "directory",
+  "title": "Depots & crew",
+  "blocks": [
+    {
+      "type": "entity-list",
+      "id": "site-directory",
+      "heading": "Operating depots",
+      "description": "Editable depot directory with archive/restore lifecycle and CSV export/import.",
+      "entity": "sites",
+      "editable": true,
+      "lifecycle": true,
+      "portability": true,
+      "columns": ["name", "code", "region", "active"],
+      "search": ["name", "code", "region"],
+      "filters": ["region", "active"],
+      "sort": ["code", "name"],
+      "pageSize": 10
+    },
+    {
+      "type": "entity-list",
+      "id": "crew-directory",
+      "heading": "Field technicians",
+      "description": "Editable technician roster linked to depots, with archive/restore lifecycle and CSV portability.",
+      "entity": "technicians",
+      "editable": true,
+      "lifecycle": true,
+      "portability": true,
+      "columns": ["name", "badge", "specialty", "site", "on-call"],
+      "search": ["name", "badge", "specialty"],
+      "filters": ["site", "specialty", "on-call"],
+      "sort": ["name", "badge"],
+      "pageSize": 10
+    },
+    {
+      "type": "layout",
+      "mode": "regions",
+      "heading": "Add depot or technician",
+      "blocks": [
+        {
+          "type": "form",
+          "id": "add-site",
+          "heading": "Register operating depot",
+          "entity": "sites",
+          "intro": "Each depot requires a unique depot code."
+        },
+        {
+          "type": "form",
+          "id": "add-technician",
+          "heading": "Register field technician",
+          "entity": "technicians",
+          "intro": "Assign a unique badge ID and home operating depot."
+        }
+      ]
+    }
+  ]
+}
