@@ -145,6 +145,19 @@
           "intro": "Record who maintains the policy and when it was last reviewed."
         }
       ]
+    },
+    {
+      "id": "search",
+      "title": "Policy query",
+      "blocks": [
+        {
+          "type": "query-builder",
+          "id": "policy-finder",
+          "heading": "Filter policies by rules",
+          "entitySource": "guides",
+          "columns": ["title", "category", "owner", "updated"]
+        }
+      ]
     }
   ]
 }

@@ -82,6 +82,11 @@ const css = `
   .starter-badge{display:inline-block;padding:.15rem .45rem;border:1px solid var(--sin-border);border-radius:999px;background:#ffffffcc;color:inherit}
   .starter-preview{display:grid;border:1px solid var(--sin-border);border-radius:.65rem;background:rgba(255,255,255,.88);overflow:hidden;box-shadow:0 2px 6px -2px rgba(15,23,42,.08)}
   .starter-preview-workspace{grid-template-columns:3.5rem minmax(0,1fr)}
+  .starter-preview-board .starter-mini-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32rem}
+  .starter-mini-col{padding:.28rem .35rem;border:1px solid var(--sin-border);border-radius:.38rem;display:grid;gap:.2rem}
+  .starter-mini-col span{display:block;height:.28rem;border-radius:999px;opacity:.7}
+  .starter-preview-console .starter-mini-topbar{background:var(--sin-text);color:var(--sin-canvas)}
+  .starter-preview-command .starter-mini-topbar{background:linear-gradient(90deg,var(--sin-text),var(--sin-accent));color:#ffffff}
   .starter-mini-rail{display:flex;flex-direction:column;gap:.35rem;padding:.72rem .5rem;border-inline-end:1px solid var(--sin-border)}
   .starter-mini-rail span{display:block;height:.34rem;border-radius:999px}
   .starter-mini-rail span:first-child{width:100%}
@@ -140,7 +145,15 @@ const css = `
     .starter{box-shadow:0 2px 10px rgba(0,0,0,.35)}
   }
 `;
-const designs = [['', 'Standard'], ['workspace', 'Operations workspace'], ['editorial', 'Editorial site'], ['portal', 'Command portal']];
+const designs = [
+  ['', 'Standard'],
+  ['workspace', 'Operations workspace'],
+  ['editorial', 'Editorial site'],
+  ['portal', 'Command portal'],
+  ['board', 'Kanban board'],
+  ['console', 'Triage console'],
+  ['command', 'Command center']
+];
 function editableBlocks(app) {
   const pages = app ? appPages(app) : [];
   const home = pages.find(page => page.id === 'home');
@@ -187,14 +200,23 @@ function studioPage(starterCards, draft, revision, error, goal = '', actor = nul
       '<span style="background:' + theme.canvas + '"></span>' +
       '<span style="background:' + theme.navigationSurface + '"></span>' +
       '<span style="background:' + theme.accent + '"></span></span>' : '';
-    const miniFrame = card.kind === 'content' || card.presentation === 'editorial' || card.presentation === 'portal'
-      ? '<div class="starter-preview starter-preview-editorial"' + previewStyle + '>' +
-          '<div class="starter-mini-topbar" aria-hidden="true"' + railStyle + '>' +
+    const topBarPreviews = new Set(['editorial', 'portal', 'board', 'console', 'command']);
+    const miniFrame = card.kind === 'content' || topBarPreviews.has(card.presentation)
+      ? '<div class="starter-preview starter-preview-' + (card.presentation || 'editorial') + '"' + previewStyle + '>' +
+          '<div class="starter-mini-topbar" aria-hidden="true"' + (['console', 'command'].includes(card.presentation) ? '' : railStyle) + '>' +
             (theme ? '<span style="background:' + theme.accent + '"></span><span style="background:' + theme.border + '"></span><span style="background:' + theme.border + '"></span>' : '') +
           '</div>' +
           '<div class="starter-mini-main"><strong' + titleStyle + '>' + esc(card.title) + '</strong><ul>' +
             card.pages.map(title => '<li' + chipStyle + '>' + esc(title) + '</li>').join('') +
-          '</ul><div class="starter-mini-metrics">' + metricTiles + '</div></div></div>'
+          '</ul>' +
+          (card.presentation === 'board' && theme
+            ? '<div class="starter-mini-board" aria-hidden="true">' +
+                '<div class="starter-mini-col" style="background:' + theme.surface + ';border-color:' + theme.border + '"><span style="background:' + theme.accent + '"></span><span style="background:' + theme.border + '"></span></div>' +
+                '<div class="starter-mini-col" style="background:' + theme.surface + ';border-color:' + theme.border + '"><span style="background:' + theme.accent + '"></span><span style="background:' + theme.border + '"></span></div>' +
+                '<div class="starter-mini-col" style="background:' + theme.surface + ';border-color:' + theme.border + '"><span style="background:' + theme.accent + '"></span></div>' +
+              '</div>'
+            : '<div class="starter-mini-metrics">' + metricTiles + '</div>') +
+          '</div></div>'
       : '<div class="starter-preview starter-preview-workspace"' + previewStyle + '>' +
           '<div class="starter-mini-rail" aria-hidden="true"' + railStyle + '>' +
             (theme ? '<span style="background:' + theme.accent + '"></span><span style="background:' + theme.border + '"></span><span style="background:' + theme.border + '"></span>' : '') +

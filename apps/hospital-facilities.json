@@ -44,6 +44,12 @@
             { "heading": "02 / Track the repair", "body": "Facilities can move a reported fault through triage, repair, and release review. Duplicate open work orders for the same asset are rejected." },
             { "heading": "03 / Record the return", "body": "Confirm that the release review was recorded and close the work order. This demo does not inspect, certify, or control physical equipment." }
           ]
+        },
+        {
+          "type": "chart-panel",
+          "heading": "Repairs by status",
+          "source": "repairs",
+          "kind": "bar"
         }
       ]
     },
@@ -106,7 +112,15 @@
       "id": "inventory", "title": "Add equipment",
       "blocks": [
         { "type": "form", "id": "add-equipment", "heading": "Register a new piece of equipment", "entity": "equipment",
-          "intro": "Use a unique asset tag. This records inventory details only; it does not verify that the equipment is safe to use." }
+          "intro": "Use a unique asset tag. This records inventory details only; it does not verify that the equipment is safe to use." },
+        {
+          "type": "data-ingest",
+          "id": "bulk-import-equipment",
+          "heading": "Bulk import equipment CSV",
+          "entity": "equipment",
+          "intro": "Map CSV or spreadsheet columns to the equipment register schema and preview validation before importing.",
+          "sampleCsv": "name,tag,unit,location\nTelemetry Cart,TC-208,North Wing,Bay 4\nInfusion Pump Stand,IP-114,ICU West,Closet B"
+        }
       ]
     }
   ]

@@ -22,7 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install first-party Pallattu UI packs for static demo
+        run: npm install --prefix /tmp/pallattu-packs --no-audit --no-fund @pallattu/deck@1.5.0 @pallattu/charts@1.5.0 @pallattu/table@1.5.0 @pallattu/forms@1.5.0 @pallattu/schedule@1.5.0 @pallattu/query@1.5.0 @pallattu/ingest@1.5.0
       - run: npm run build:demo
+        env:
+          SINTHETO_PALLATTU_DIR: /tmp/pallattu-packs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

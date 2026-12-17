@@ -2,7 +2,7 @@
   "version": 1,
   "id": "customer-onboarding",
   "title": "Customer Onboarding",
-  "presentation": "workspace",
+  "presentation": "board",
   "entities": [
     {
       "id": "accounts", "label": "Customer accounts",
@@ -33,12 +33,20 @@
           { "label": "Handed off", "states": ["handed-off"] }
         ]
       }, {
-        "type": "content-page", "heading": "From kickoff to handoff",
-        "body": "Use the launch queue to find the next action and the register to review completed handoffs.",
-        "sections": [
-          { "heading": "Agree on the first outcome", "body": "Link an account, capture the first milestone, and name the implementation lead." },
-          { "heading": "Record what is blocking launch", "body": "If setup stalls, record the dependency. When work resumes, document how the blocker was cleared." },
-          { "heading": "Sign off on the handoff", "body": "Check that the milestone has been met, then record what Customer Success needs for the first follow-up." }
+        "type": "kanban-board",
+        "heading": "Rollout pipeline board",
+        "source": "rollouts",
+        "columns": ["kickoff", "implementing", "blocked", "launch-review", "handed-off"],
+        "fields": ["account", "lead", "track"],
+        "detailPage": "rollout",
+        "queuePage": "queue"
+      }, {
+        "type": "deck-panel",
+        "id": "onboarding-deck",
+        "heading": "Rollout progress deck",
+        "widgets": [
+          { "id": "by-stage", "type": "chart", "title": "Rollouts by stage", "source": "rollouts", "kind": "donut" },
+          { "id": "by-track", "type": "chart", "title": "Rollouts by track", "source": "rollouts", "groupBy": "track", "kind": "horizontalBar" }
         ]
       }]
     },

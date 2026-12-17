@@ -49,6 +49,29 @@
         { "label": "Deployed", "states": ["deployed"], "page": "releases" },
         { "label": "Rolled back", "states": ["rolled-back"], "page": "releases" }
       ]
+    },
+    {
+      "type": "deck-panel",
+      "id": "pulse-telemetry",
+      "heading": "Reliability & release telemetry",
+      "widgets": [
+        {
+          "id": "incident-severity",
+          "type": "chart",
+          "title": "Incidents by severity",
+          "source": "incidents",
+          "groupBy": "severity",
+          "kind": "donut"
+        },
+        {
+          "id": "releases-by-channel",
+          "type": "chart",
+          "title": "Releases by rollout channel",
+          "source": "releases",
+          "groupBy": "channel",
+          "kind": "bar"
+        }
+      ]
     }
   ]
 }

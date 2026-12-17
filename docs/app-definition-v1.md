@@ -12,7 +12,7 @@ Sintheto reads UTF-8 JSON files (and optional modular app folders) from the apps
 | `blocks` | For a single-page app, an ordered list of 1–100 blocks. |
 | `entities` | Optional list of typed data models and references in the same app. |
 | `pages` | For a multi-page app, an ordered list of 1–100 pages. Use exactly one of `blocks` and `pages`. |
-| `presentation` | Optional shell layout: `workspace` (sticky left rail), `editorial` (wide masthead with serif editorial framing), or `portal` (sticky top command bar, split hero/KPI header, and 2-column Bento grid). |
+| `presentation` | Optional shell layout: `workspace` (sticky left rail), `editorial` (wide masthead with serif editorial framing), `portal` (sticky top command bar, split hero/KPI header, and 2-column Bento grid), `board` (full-bleed dot-grid Kanban surface), `console` (high-contrast triage bar and bordered queue panes), or `command` (panoramic two-column operations header). |
 
 The app is available at `/<app-id>`. Unknown fields and unregistered block types are rejected, and if multiple files claim the same ID, none of those files is loaded. Other valid apps keep working and the local index gives an error for each skipped definition.
 

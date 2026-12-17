@@ -30,7 +30,19 @@ const stock = {
     { mode: 'stack', blocks: [{ type: 'text', heading: 'About', body: 'Welcome.' }] }],
   records: ['Link workflow records to a declared detail route.',
     { heading: 'Requests', source: 'requests', detailPage: 'request' }],
-  record: ['Show the record on a route that declares a workflow source.', { heading: 'Request details' }]
+  record: ['Show the record on a route that declares a workflow source.', { heading: 'Request details' }],
+  'kanban-board': ['Group workflow records into status columns with field chips and deadline badges.',
+    { heading: 'Workflow board', source: 'requests' }],
+  'schedule-view': ['Render dated entity rows on a resource timeline schedule.',
+    { heading: 'Schedule', entity: 'jobs', titleField: 'name', dateField: 'date', zoom: 'day' }],
+  'chart-panel': ['Chart workflow or entity counts and totals as bar, horizontal bar, donut, or pie.',
+    { heading: 'Status chart', source: 'requests', kind: 'bar' }],
+  'deck-panel': ['Combine multiple chart, KPI, and table widgets in one Bento dashboard grid.',
+    { id: 'ops-deck', heading: 'Operations deck', widgets: [{ id: 'by-status', type: 'chart', title: 'By status', source: 'requests', kind: 'donut' }] }],
+  'query-builder': ['Filter workflow or entity rows interactively with structured rules.',
+    { id: 'request-query', heading: 'Filter requests', source: 'requests' }],
+  'data-ingest': ['Import CSV or spreadsheet rows mapped to a declared entity schema.',
+    { id: 'import-items', heading: 'Bulk import', entity: 'items' }]
 };
 const optional = {
   'connector-table': [

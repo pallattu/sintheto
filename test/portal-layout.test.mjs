@@ -26,7 +26,7 @@ test('portal presentation validates cleanly and rejects unknown presentation val
     title: 'Bad Presentation',
     presentation: 'sidebar-magic',
     blocks: [{ type: 'text', heading: 'Status', body: 'Operational.' }]
-  }, registry), /workspace, editorial or portal/);
+  }, registry), /workspace, editorial, portal, board, console or command/);
 });
 
 test('Pulse Command Portal renders top-bar Bento layout, dark scheme, and live incident/release flows', async t => {

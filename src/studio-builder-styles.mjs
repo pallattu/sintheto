@@ -142,6 +142,14 @@ a{color:var(--sin-accent-text);text-underline-offset:.2em}
 .canvas-content[data-presentation="portal"] .canvas-app-nav{border-top:3px solid var(--sin-accent);border-radius:999px;padding:.38rem .55rem}
 .canvas-content[data-presentation="portal"] .canvas-nav-tab{border-radius:999px}
 .canvas-content[data-presentation="portal"] .canvas-block{border-top:2px solid var(--sin-accent)}
+.canvas-content[data-presentation="board"] .canvas-frame,.canvas-content[data-presentation="board"] .canvas-stack{gap:.5rem}
+.canvas-content[data-presentation="board"] .canvas-app-nav{border-style:dashed;background:transparent}
+.canvas-content[data-presentation="console"] .canvas-app-nav{background:var(--sin-text);color:var(--sin-canvas);border-bottom:2px solid var(--sin-accent)}
+.canvas-content[data-presentation="console"] .canvas-app-nav-brand,.canvas-content[data-presentation="console"] .canvas-nav-tab{color:var(--sin-canvas)}
+.canvas-content[data-presentation="console"] .canvas-nav-tab[aria-current="page"]{background:var(--sin-accent);color:#ffffff;border-color:transparent}
+.canvas-content[data-presentation="command"] .canvas-app-nav{background:linear-gradient(90deg,var(--sin-text),var(--sin-accent));color:#ffffff;border-color:transparent}
+.canvas-content[data-presentation="command"] .canvas-app-nav-brand,.canvas-content[data-presentation="command"] .canvas-nav-tab{color:#ffffff}
+.canvas-content[data-presentation="command"] .canvas-nav-tab[aria-current="page"]{background:var(--sin-surface);color:var(--sin-text);border-color:transparent}
 .canvas-content[data-presentation="editorial"] .canvas-app-header h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:-.02em}
 .canvas-app-nav{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;padding:.45rem .6rem;margin-bottom:.8rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-surface)}
 .canvas-app-nav-brand{font-size:.8rem;font-weight:750;margin-inline-end:.35rem;color:var(--sin-text)}

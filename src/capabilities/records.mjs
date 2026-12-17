@@ -77,7 +77,20 @@ export const recordsCapability = {
           extras(record).map(([label, html]) => '<div><dt>' + esc(label) + '</dt><dd>' + html + '</dd></div>').join('') +
           '</dl></li>';
       }).join('');
-      return '<section><h2>' + esc(heading) + '</h2><div class="entity-table workflow-register-table"><table><caption>' +
+      const tableColumns = [
+        { key: 'text', label: msg('workflow.register.request') },
+        { key: 'state', label: msg('workflow.register.status') },
+        ...fields.map(field => ({ key: field.id, label: t(field.label) }))
+      ];
+      const tableRows = sorted.map(record => ({
+        text: record.text,
+        state: stateLabel(record),
+        ...Object.fromEntries(fields.map(field => [field.id, workflowValue(field, record.values?.[field.id], context)]))
+      }));
+      const tablePayload = { rows: tableRows, columns: tableColumns, searchable: true, columnFilters: true };
+      return '<section data-sintheto-register-table="' + esc(JSON.stringify(tablePayload)) + '"><h2>' + esc(heading) + '</h2>' +
+        '<div class="pallattu-table-mount" data-table-mount hidden></div>' +
+        '<div class="entity-table workflow-register-table" data-table-fallback><table><caption>' +
         esc(msg('workflow.register.newestFirst', { heading })) + '</caption><thead><tr><th scope="col">' +
         esc(msg('workflow.register.request')) + '</th><th scope="col">' + esc(msg('workflow.register.status')) + '</th>' +
         fields.map(field => '<th scope="col">' + esc(t(field.label)) + '</th>').join('') +

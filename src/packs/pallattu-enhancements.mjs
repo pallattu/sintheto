@@ -1,0 +1,337 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { pallattuVersion, readPallattuPackage, supportedPallattuVersions } from './pallattu-assets.mjs';
+
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const defaultSearchDirs = () => [
+  process.env.SINTHETO_PALLATTU_DIR,
+  process.cwd(),
+  resolve(repoRoot, '../pallattu-deck/packages')
+].filter(Boolean);
+
+const chartPanelMountPath = '/__sintheto/pallattu-chart-panel-client.mjs';
+const deckPanelMountPath = '/__sintheto/pallattu-deck-panel-client.mjs';
+const registerTableMountPath = '/__sintheto/pallattu-register-table-client.mjs';
+const scheduleMountPath = '/__sintheto/pallattu-schedule-client.mjs';
+const queryMountPath = '/__sintheto/pallattu-query-client.mjs';
+const ingestMountPath = '/__sintheto/pallattu-ingest-client.mjs';
+
+const deckSiblings = ['data', 'layout', 'charts', 'table'];
+const deckStylePath = version => '/__sintheto/pallattu-deck-' + version + '.css';
+const deckSourcePath = (name, version) => '/__sintheto/pallattu-deck-' + name + '-' + version + '.mjs';
+
+function assertVersion(name, version) {
+  if (!supportedPallattuVersions.includes(version)) {
+    throw new Error('Unsupported @pallattu/' + name + ' version: ' + version + '.');
+  }
+}
+
+function buildChartPanelScript(vendorPath, version) {
+  const importLine = version === '1.5.0'
+    ? `import "${vendorPath}";\nconst { PallattuChart } = globalThis.PallattuCharts;`
+    : `import { PallattuChart } from "${vendorPath}";`;
+  return `${importLine}
+for (const panel of document.querySelectorAll("[data-sintheto-chart-panel]")) {
+  const mount = panel.querySelector("[data-chart-mount]");
+  const fallback = panel.querySelector("[data-chart-fallback]");
+  if (!mount) continue;
+  try {
+    const cfg = JSON.parse(panel.dataset.sinthetoChartPanel);
+    if (!Array.isArray(cfg.data) || !cfg.data.length) continue;
+    mount.hidden = false;
+    new PallattuChart(mount, { type: cfg.type, xField: cfg.xField, yField: cfg.yField, data: cfg.data });
+    if (fallback) fallback.hidden = true;
+  } catch (error) {
+    mount.replaceChildren();
+    mount.hidden = true;
+    if (fallback) fallback.hidden = false;
+    console.error("Sintheto could not enhance chart panel:", error);
+  }
+}
+`;
+}
+
+function buildDeckPanelScript(version) {
+  const imports = [...deckSiblings, 'deck'].map(name => 'import "' + deckSourcePath(name, version) + '";').join('\n');
+  return `${imports}
+const link = document.createElement("link");
+link.rel = "stylesheet";
+link.href = new URL("${deckStylePath(version)}", import.meta.url).href;
+document.head.append(link);
+const { PallattuDeck, createDefaultConfig } = globalThis.PallattuDeck;
+const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
+for (const panel of document.querySelectorAll("[data-sintheto-deck-panel]")) {
+  const mount = panel.querySelector("[data-deck-mount]");
+  const fallback = panel.querySelector("[data-deck-fallback]");
+  if (!mount) continue;
+  try {
+    const { config, datasets } = JSON.parse(panel.dataset.sinthetoDeckPanel);
+    mount.hidden = false;
+    new PallattuDeck({
+      config: createDefaultConfig({ ...config, theme }),
+      datasets,
+      mode: "view",
+      showToolbar: false,
+      capabilities: { allowEdit: false, allowExport: false, allowShare: false }
+    }).mount(mount);
+    if (fallback) fallback.hidden = true;
+  } catch (error) {
+    mount.replaceChildren();
+    mount.hidden = true;
+    if (fallback) fallback.hidden = false;
+    console.error("Sintheto could not enhance deck panel:", error);
+  }
+}
+`;
+}
+
+function buildRegisterTableScript(vendorPath) {
+  return `import { PallattuTable } from "${vendorPath}";
+for (const panel of document.querySelectorAll("[data-sintheto-register-table]")) {
+  const mount = panel.querySelector("[data-table-mount]");
+  const fallback = panel.querySelector("[data-table-fallback]");
+  if (!mount) continue;
+  try {
+    const cfg = JSON.parse(panel.dataset.sinthetoRegisterTable);
+    if (!Array.isArray(cfg.rows) || !cfg.rows.length) continue;
+    mount.hidden = false;
+    new PallattuTable(mount, cfg);
+    if (fallback) fallback.hidden = true;
+  } catch (error) {
+    mount.replaceChildren();
+    mount.hidden = true;
+    if (fallback) fallback.hidden = false;
+    console.error("Sintheto could not enhance register table:", error);
+  }
+}
+`;
+}
+
+function buildScheduleScript(vendorPath) {
+  return `import { PallattuSchedule } from "${vendorPath}";
+const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
+for (const panel of document.querySelectorAll("[data-sintheto-schedule]")) {
+  const mount = panel.querySelector("[data-schedule-mount]");
+  const fallback = panel.querySelector("[data-schedule-fallback]");
+  if (!mount) continue;
+  try {
+    const cfg = JSON.parse(panel.dataset.sinthetoSchedule);
+    if (!Array.isArray(cfg.tasks) || !cfg.tasks.length) continue;
+    mount.hidden = false;
+    new PallattuSchedule(mount, {
+      resources: cfg.resources,
+      tasks: cfg.tasks,
+      zoom: cfg.zoom || "day",
+      theme,
+      editable: false,
+      showToolbar: true,
+      showConflicts: true,
+      showCriticalPath: Boolean(cfg.showCriticalPath)
+    });
+    if (fallback) fallback.hidden = true;
+  } catch (error) {
+    mount.replaceChildren();
+    mount.hidden = true;
+    if (fallback) fallback.hidden = false;
+    console.error("Sintheto could not enhance schedule:", error);
+  }
+}
+`;
+}
+
+function buildQueryScript(vendorPath) {
+  return `import { PallattuQuery } from "${vendorPath}";
+const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
+function renderResults(container, columns, rows) {
+  const countEl = container.querySelector("[data-query-count]");
+  if (countEl) countEl.textContent = String(rows.length) + (rows.length === 1 ? " record" : " records");
+  const oldTable = container.querySelector(".entity-table");
+  const oldEmpty = container.querySelector(".empty-state");
+  if (oldTable) oldTable.remove();
+  if (oldEmpty) oldEmpty.remove();
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "No matching records.";
+    container.appendChild(empty);
+    return;
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "entity-table";
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  for (const col of columns) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = col.label;
+    headRow.appendChild(th);
+  }
+  thead.appendChild(headRow);
+  const tbody = document.createElement("tbody");
+  for (const row of rows.slice(0, 50)) {
+    const tr = document.createElement("tr");
+    columns.forEach((col, idx) => {
+      const td = document.createElement("td");
+      const val = row[col.key] == null ? "" : String(row[col.key]);
+      if (idx === 0 && row._href) {
+        const link = document.createElement("a");
+        link.href = row._href;
+        link.textContent = val;
+        td.appendChild(link);
+      } else {
+        td.textContent = val;
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  }
+  table.append(thead, tbody);
+  wrap.appendChild(table);
+  container.appendChild(wrap);
+}
+for (const panel of document.querySelectorAll("[data-sintheto-query]")) {
+  const mount = panel.querySelector("[data-query-mount]");
+  const results = panel.querySelector("[data-query-results]");
+  if (!mount || !results) continue;
+  try {
+    const model = JSON.parse(panel.dataset.sinthetoQuery);
+    mount.hidden = false;
+    const query = new PallattuQuery(mount, {
+      schema: model.schema,
+      theme,
+      viewMode: "builder",
+      showSummary: true,
+      onChange: () => {
+        const matched = query.evaluate(model.rows);
+        renderResults(results, model.columns, matched);
+      }
+    });
+  } catch (error) {
+    mount.replaceChildren();
+    mount.hidden = true;
+    console.error("Sintheto could not enhance query builder:", error);
+  }
+}
+`;
+}
+
+function buildIngestScript(vendorPath) {
+  return `import { PallattuIngest } from "${vendorPath}";
+const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
+for (const panel of document.querySelectorAll("[data-sintheto-ingest]")) {
+  const mount = panel.querySelector("[data-ingest-mount]");
+  const fallback = panel.querySelector("[data-ingest-fallback]");
+  if (!mount) continue;
+  try {
+    const cfg = JSON.parse(panel.dataset.sinthetoIngest);
+    mount.hidden = false;
+    const toolbar = document.createElement("div");
+    toolbar.className = "ingest-toolbar";
+    const wizardHost = document.createElement("div");
+    mount.append(toolbar, wizardHost);
+    const wizard = new PallattuIngest(wizardHost, {
+      schema: cfg.schema,
+      theme,
+      allowPaste: true,
+      allowPresetExport: true,
+      onCommit: async payload => ({ accepted: payload.rows.length, rejected: [] })
+    });
+    if (cfg.sampleCsv) {
+      const sampleBtn = document.createElement("button");
+      sampleBtn.type = "button";
+      sampleBtn.textContent = "Load sample CSV";
+      sampleBtn.addEventListener("click", () => {
+        wizard.loadText(cfg.sampleCsv, { fileName: "sample.csv" });
+      });
+      toolbar.appendChild(sampleBtn);
+    }
+    if (fallback) fallback.hidden = true;
+  } catch (error) {
+    mount.replaceChildren();
+    mount.hidden = true;
+    if (fallback) fallback.hidden = false;
+    console.error("Sintheto could not enhance data ingest:", error);
+  }
+}
+`;
+}
+
+export function registerScheduleWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {
+  assertVersion('schedule', version);
+  const vendorPath = '/__sintheto/pallattu-schedule-' + version + '.mjs';
+  registry.addScript('schedule-view', scheduleMountPath);
+  return new Map([[vendorPath, moduleSource], [scheduleMountPath, buildScheduleScript(vendorPath)]]);
+}
+
+export function registerPallattuSchedule(registry, options = {}) {
+  const pkg = readPallattuPackage('schedule', options);
+  return registerScheduleWithModule(registry, pkg.esm(), { version: pkg.version });
+}
+
+export function registerQueryWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {
+  assertVersion('query', version);
+  const vendorPath = '/__sintheto/pallattu-query-' + version + '.mjs';
+  registry.addScript('query-builder', queryMountPath);
+  return new Map([[vendorPath, moduleSource], [queryMountPath, buildQueryScript(vendorPath)]]);
+}
+
+export function registerPallattuQuery(registry, options = {}) {
+  const pkg = readPallattuPackage('query', options);
+  return registerQueryWithModule(registry, pkg.esm(), { version: pkg.version });
+}
+
+export function registerIngestWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {
+  assertVersion('ingest', version);
+  const vendorPath = '/__sintheto/pallattu-ingest-' + version + '.mjs';
+  registry.addScript('data-ingest', ingestMountPath);
+  return new Map([[vendorPath, moduleSource], [ingestMountPath, buildIngestScript(vendorPath)]]);
+}
+
+export function registerPallattuIngest(registry, options = {}) {
+  const pkg = readPallattuPackage('ingest', options);
+  return registerIngestWithModule(registry, pkg.esm(), { version: pkg.version });
+}
+
+export function enablePallattuShowcasePacks(registry, options = {}) {
+  const searchDirs = options.searchDirs ?? defaultSearchDirs();
+  const opts = { ...options, searchDirs };
+  const assets = new Map();
+
+  try {
+    const pkg = readPallattuPackage('charts', opts);
+    const vendorPath = '/__sintheto/pallattu-charts-' + pkg.version + '.mjs';
+    assets.set(vendorPath, pkg.version === '1.5.0' ? pkg.umd() : pkg.esm());
+    assets.set(chartPanelMountPath, buildChartPanelScript(vendorPath, pkg.version));
+    registry.addScript('chart-panel', chartPanelMountPath);
+  } catch { /* Built-in SVG fallback stays active when @pallattu/charts is absent. */ }
+
+  try {
+    const deck = readPallattuPackage('deck', { ...opts, dependencies: deckSiblings });
+    const siblingDirs = [dirname(deck.root), ...searchDirs];
+    for (const name of deckSiblings) {
+      const dep = readPallattuPackage(name, { fromDirectory: deck.root, version: deck.version, searchDirs: siblingDirs });
+      assets.set(deckSourcePath(name, deck.version), dep.umd());
+    }
+    assets.set(deckSourcePath('deck', deck.version), deck.umd());
+    assets.set(deckStylePath(deck.version), deck.deckCss());
+    assets.set(deckPanelMountPath, buildDeckPanelScript(deck.version));
+    registry.addScript('deck-panel', deckPanelMountPath);
+  } catch { /* Built-in Bento deck fallback stays active when @pallattu/deck is absent. */ }
+
+  try {
+    const tbl = readPallattuPackage('table', opts);
+    const vendorPath = '/__sintheto/pallattu-table-' + tbl.version + '.mjs';
+    assets.set(vendorPath, tbl.esm());
+    assets.set(registerTableMountPath, buildRegisterTableScript(vendorPath));
+    registry.addScript('records', registerTableMountPath);
+  } catch { /* Built-in table fallback stays active when @pallattu/table is absent. */ }
+
+  for (const register of [registerPallattuSchedule, registerPallattuQuery, registerPallattuIngest]) {
+    try {
+      for (const [key, value] of register(registry, opts)) assets.set(key, value);
+    } catch { /* Built-in SSR fallbacks stay active when an optional package is absent. */ }
+  }
+
+  return assets;
+}

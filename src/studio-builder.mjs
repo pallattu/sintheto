@@ -46,14 +46,18 @@ export const paletteGroups = [
     items: [
       { type: 'entity-list', label: 'Entity table', detail: 'Searchable, filterable, editable list' },
       { type: 'browse-detail', label: 'Master-detail', detail: 'Synchronized table and side detail' },
-      { type: 'records', label: 'Workflow register', detail: 'Read-only list linking to details' }
+      { type: 'records', label: 'Workflow register', detail: 'Read-only list linking to details' },
+      { type: 'schedule-view', label: 'Schedule timeline', detail: 'Resource timeline and Gantt bars' },
+      { type: 'query-builder', label: 'Query builder', detail: 'Interactive multi-rule filter workbench' },
+      { type: 'data-ingest', label: 'CSV / XLSX import', detail: 'Schema-mapped bulk data importer' }
     ]
   },
   {
     id: 'workflows',
     title: 'Workflows',
     items: [
-      { type: 'workflow', label: 'Workflow queue', detail: 'States, approvals, and request intake' }
+      { type: 'workflow', label: 'Workflow queue', detail: 'States, approvals, and request intake' },
+      { type: 'kanban-board', label: 'Kanban board', detail: 'Workflow items grouped into status lanes' }
     ]
   },
   {
@@ -61,6 +65,8 @@ export const paletteGroups = [
     title: 'Analytics & Integrations',
     items: [
       { type: 'operations-overview', label: 'KPI overview', detail: 'Summary counts, totals, and drill-downs' },
+      { type: 'chart-panel', label: 'Chart panel', detail: 'Built-in bar, horizontal bar, donut, or pie' },
+      { type: 'deck-panel', label: 'Bento deck', detail: 'Multi-widget KPI, chart, and table grid' },
       { type: 'chart', label: 'Chart', detail: 'Bar, horizontal bar, or donut chart' },
       { type: 'dashboard', label: 'Dashboard', detail: 'Multi-widget chart and table board' },
       { type: 'table', label: 'Pallattu table', detail: 'Sortable workflow table widget' },

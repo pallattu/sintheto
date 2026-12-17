@@ -11,7 +11,7 @@ import { appPages, walkBlocks } from './application.mjs';
 
 export function validate(app, registry) {
   shape(app, ['version', 'id', 'title', 'blocks', 'pages', 'entities', 'translations', 'presentation', 'access', 'timeZone'], 'app');
-  if (Object.hasOwn(app, 'presentation') && !['workspace', 'editorial', 'portal'].includes(app.presentation)) fail('app.presentation must be workspace, editorial or portal');
+  if (Object.hasOwn(app, 'presentation') && !['workspace', 'editorial', 'portal', 'board', 'console', 'command'].includes(app.presentation)) fail('app.presentation must be workspace, editorial, portal, board, console or command');
   if (Object.hasOwn(app, 'timeZone') && !validTimeZone(app.timeZone)) fail('app.timeZone must be a valid IANA time zone name');
   if (app.version !== 1) fail('version must be 1', { path: 'app.version', code: 'unsupported-version' });
   id(app.id, 'app.id'); text(app.title, 'app.title');

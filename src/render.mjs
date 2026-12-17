@@ -1,4 +1,4 @@
-import { appCss, editorialCss, portalCss, workspaceCss } from './workspace-ui.mjs';
+import { appCss, boardCss, commandCss, consoleCss, editorialCss, portalCss, workspaceCss } from './workspace-ui.mjs';
 import { appMonogram, navIcon } from './ui-design.mjs';
 import { appPages, pagePath, walkBlocks } from './application.mjs';
 import { deadlineStatus } from './workflow-deadline.mjs';
@@ -15,10 +15,26 @@ const confirmationId = 'workflow-action-confirmation'; // One confirmation per n
 export const confirmationDescription = ' aria-describedby="' + confirmationId + '"';
 export const confirmationMarkup = message => '<p class="workflow-confirmation" id="' + confirmationId +
   '" role="status">' + esc(message) + '</p>';
+const shellClasses = {
+  workspace: ' workspace-app',
+  editorial: ' editorial-app',
+  portal: ' portal-app',
+  board: ' board-app',
+  console: ' console-app',
+  command: ' command-app'
+};
+const shellStyles = {
+  workspace: workspaceCss,
+  editorial: editorialCss,
+  portal: portalCss,
+  board: boardCss,
+  console: consoleCss,
+  command: commandCss
+};
 export function page(title, content, scripts = [], theme = defaultTheme, locale = localize({}), shell, navigation = '') {
   const { msg } = locale;
-  const layout = shell === 'workspace' ? ' workspace-app' : shell === 'editorial' ? ' editorial-app' : shell === 'portal' ? ' portal-app' : '';
-  const stylesheet = appCss + (shell === 'workspace' ? workspaceCss : shell === 'editorial' ? editorialCss : shell === 'portal' ? portalCss : '');
+  const layout = shellClasses[shell] ?? '';
+  const stylesheet = appCss + (shellStyles[shell] ?? '');
   const fallbackTarget = navigation ? '' : ' id="main-content" tabindex="-1"';
   return '<!doctype html><html lang="' + esc(locale.lang) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) +
     '</title><style>' + stylesheet + '</style></head><body class="app-body' + layout + '" data-typography="' + theme.typography +
@@ -72,7 +88,7 @@ export function render(app, current, registry, readRecords, record, entityAccess
     }).join('')
   };
   function pageBadge(appPage) {
-    if (!['workspace', 'portal'].includes(app.presentation) || typeof readRecords !== 'function') return '';
+    if (!['workspace', 'portal', 'board', 'console', 'command'].includes(app.presentation) || typeof readRecords !== 'function') return '';
     const blocks = [...walkBlocks(appPage.blocks, registry)].map(({ block }) => block);
     const workflow = blocks.find(b => b.type === 'workflow');
     if (workflow) {
@@ -114,8 +130,8 @@ export function render(app, current, registry, readRecords, record, entityAccess
   const nav = appLinks ? '<nav class="app-nav" aria-label="' + esc(msg('chrome.applicationNav')) + '">' + appLinks + '</nav>' : '';
   const navigation = app.presentation === 'workspace'
     ? '<aside class="workspace-rail">' + identity + nav + '</aside>'
-    : app.presentation === 'portal'
-      ? '<header class="portal-bar"><div class="portal-bar-inner">' + identity + nav + '</div></header>'
+    : ['portal', 'board', 'console', 'command'].includes(app.presentation)
+      ? '<header class="' + app.presentation + '-bar"><div class="' + app.presentation + '-bar-inner">' + identity + nav + '</div></header>'
       : '<header class="app-masthead"><div class="app-masthead-inner">' + identity + nav + '</div></header>';
   const scripts = new Set();
   for (const { capability } of walkBlocks(current.blocks, registry)) {

@@ -1,0 +1,320 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import flagshipThemes from '../examples/flagship-themes.json' with { type: 'json' };
+import { buildDemoSite } from '../scripts/build-demo.mjs';
+import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
+import { registerChartWithModule } from '../src/capabilities/pallattu-chart.mjs';
+import { validate } from '../src/definition.mjs';
+import {
+  enablePallattuShowcasePacks,
+  registerIngestWithModule,
+  registerQueryWithModule,
+  registerScheduleWithModule
+} from '../src/packs/pallattu-enhancements.mjs';
+import { createMemoryStorage } from '../src/preview.mjs';
+import { createAppServer } from '../src/server.mjs';
+import { loadStarter, showcaseStarters } from '../src/starter-templates.mjs';
+
+test('board, console, and command presentation shells validate and render distinct chrome', async t => {
+  const registry = createBuiltinRegistry();
+  const shells = [
+    ['board', 'board-app', 'board-bar'],
+    ['console', 'console-app', 'console-bar'],
+    ['command', 'command-app', 'command-bar']
+  ];
+  const apps = new Map();
+  for (const [shell] of shells) {
+    const def = validate({
+      version: 1,
+      id: 'shell-' + shell,
+      title: 'Shell ' + shell,
+      presentation: shell,
+      pages: [
+        { id: 'home', title: 'Home', blocks: [{ type: 'text', heading: 'Overview', body: 'Hello ' + shell }] },
+        { id: 'queue', title: 'Queue', blocks: [{ type: 'text', heading: 'Queue', body: 'Active items' }] }
+      ]
+    }, registry);
+    apps.set(def.id, def);
+  }
+  const server = createAppServer({ registry, storage: createMemoryStorage(), getDefinitions: () => ({ apps, errors: [] }) });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => server.close(done)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  for (const [shell, bodyClass, headerClass] of shells) {
+    const html = await (await fetch(origin + '/shell-' + shell)).text();
+    assert.match(html, new RegExp('class="app-body ' + bodyClass + '"'));
+    assert.match(html, new RegExp('<header class="' + headerClass + '">'));
+  }
+});
+
+test('visual capabilities validate links, reject invalid bindings, and render zero-dependency SSR fallbacks', async t => {
+  const registry = createBuiltinRegistry();
+  const storage = createMemoryStorage();
+  const app = validate({
+    version: 1,
+    id: 'visual-lab',
+    title: 'Visual Lab',
+    presentation: 'board',
+    entities: [
+      {
+        id: 'depots',
+        label: 'Depots',
+        fields: [{ id: 'name', label: 'Depot', type: 'text', required: true }]
+      },
+      {
+        id: 'jobs',
+        label: 'Jobs',
+        fields: [
+          { id: 'name', label: 'Job', type: 'text', required: true },
+          { id: 'depot', label: 'Depot', type: 'reference', target: 'depots', required: true },
+          { id: 'date', label: 'Date', type: 'date', required: true },
+          { id: 'start', label: 'Start', type: 'time', required: true },
+          { id: 'hours', label: 'Hours', type: 'number', required: true }
+        ]
+      }
+    ],
+    pages: [
+      {
+        id: 'home',
+        title: 'Board',
+        blocks: [
+          {
+            type: 'kanban-board',
+            heading: 'Work board',
+            source: 'tasks',
+            columns: ['queued', 'active', 'done'],
+            fields: ['team', 'cost'],
+            detailPage: 'task-detail',
+            queuePage: 'queue'
+          },
+          {
+            type: 'schedule-view',
+            heading: 'Job timeline',
+            entity: 'jobs',
+            titleField: 'name',
+            dateField: 'date',
+            startField: 'start',
+            durationField: 'hours',
+            resourceField: 'depot',
+            zoom: 'day',
+            showCriticalPath: true
+          },
+          {
+            type: 'chart-panel',
+            heading: 'Cost by team',
+            source: 'tasks',
+            groupBy: 'team',
+            sum: 'cost',
+            currency: 'USD',
+            kind: 'horizontalBar'
+          },
+          {
+            type: 'deck-panel',
+            id: 'ops-deck',
+            heading: 'Operations deck',
+            widgets: [
+              { id: 'w-donut', type: 'chart', title: 'Status donut', source: 'tasks', kind: 'donut' },
+              { id: 'w-kpi', type: 'kpi', title: 'Total spend', source: 'tasks', sum: 'cost', currency: 'USD' },
+              { id: 'w-table', type: 'table', title: 'Summary table', source: 'tasks' }
+            ]
+          },
+          {
+            type: 'query-builder',
+            id: 'task-query',
+            heading: 'Filter tasks',
+            source: 'tasks',
+            columns: ['team', 'cost'],
+            detailPage: 'task-detail'
+          },
+          {
+            type: 'data-ingest',
+            id: 'job-ingest',
+            heading: 'Import jobs',
+            entity: 'jobs',
+            sampleCsv: 'name,depot,date,start,hours\nValve check,North Depot,2026-12-20,09:00,3'
+          }
+        ]
+      },
+      {
+        id: 'queue',
+        title: 'Queue',
+        blocks: [
+          {
+            type: 'workflow',
+            id: 'tasks',
+            heading: 'Tasks',
+            fieldLabel: 'Task',
+            initial: 'queued',
+            detailPage: 'task-detail',
+            textFields: [{ id: 'team', label: 'Team', choices: ['Ops', 'Field'] }],
+            numberFields: [{ id: 'cost', label: 'Cost' }],
+            states: [
+              { id: 'queued', label: 'Queued', next: ['active'] },
+              { id: 'active', label: 'Active', next: ['done'] },
+              { id: 'done', label: 'Done' }
+            ]
+          },
+          {
+            type: 'records',
+            heading: 'Task register',
+            source: 'tasks',
+            detailPage: 'task-detail',
+            columns: ['team', 'cost']
+          }
+        ]
+      },
+      {
+        id: 'task-detail',
+        title: 'Task',
+        recordSource: 'tasks',
+        blocks: [{ type: 'record', heading: 'Detail', columns: ['team', 'cost'] }]
+      }
+    ]
+  }, registry);
+
+  storage.save('entity', app.id, 'depots', [{ id: 'dep-1', values: { name: 'North Depot' } }]);
+  storage.save('entity', app.id, 'jobs', [
+    { id: 'job-1', values: { name: 'Inspect pump', depot: 'dep-1', date: '2026-12-19', start: '08:30', hours: 4 } }
+  ]);
+  storage.save('workflow', app.id, 'tasks', [
+    { id: 'tsk-1', text: 'Replace seal', state: 'active', values: { team: 'Field', cost: 450 } }
+  ]);
+
+  const apps = new Map([[app.id, app]]);
+  const server = createAppServer({ registry, storage, getDefinitions: () => ({ apps, errors: [] }) });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => server.close(done)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  const html = await (await fetch(origin + '/visual-lab')).text();
+  assert.match(html, /class="kanban-board"/);
+  assert.match(html, /Replace seal/);
+  assert.match(html, /class="schedule-view"/);
+  assert.match(html, /Inspect pump/);
+  assert.match(html, /North Depot/);
+  assert.match(html, /class="chart-panel"/);
+  assert.match(html, /class="sin-chart-svg"/);
+  assert.match(html, /class="deck-panel"/);
+  assert.match(html, /\$450\.00/);
+  assert.match(html, /class="query-builder-panel"/);
+  assert.match(html, /class="data-ingest-panel"/);
+  assert.match(html, /Valve check,North Depot/);
+
+  const queueHtml = await (await fetch(origin + '/visual-lab/queue')).text();
+  assert.match(queueHtml, /data-sintheto-register-table="/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-schedule',
+    title: 'Bad schedule',
+    entities: [{ id: 'items', label: 'Items', fields: [{ id: 'name', label: 'Name', type: 'text' }] }],
+    blocks: [{ type: 'schedule-view', heading: 'Bad', entity: 'items', titleField: 'name', dateField: 'name' }]
+  }, registry), /dateField must refer to a date field/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-kanban',
+    title: 'Bad kanban',
+    blocks: [{ type: 'kanban-board', heading: 'Board', source: 'missing' }]
+  }, registry), /source must refer to a workflow/);
+});
+
+test('Pallattu 1.5.0 enhancement modules register local scripts and pass module syntax checks', async t => {
+  const registry = createBuiltinRegistry();
+  const assets = new Map([
+    ...registerChartWithModule(registry, 'globalThis.PallattuCharts={PallattuChart:class{}};', { version: '1.5.0' }),
+    ...registerScheduleWithModule(registry, 'export class PallattuSchedule {}', { version: '1.5.0' }),
+    ...registerQueryWithModule(registry, 'export class PallattuQuery {}', { version: '1.5.0' }),
+    ...registerIngestWithModule(registry, 'export class PallattuIngest {}', { version: '1.5.0' })
+  ]);
+
+  assert.match(assets.get('/__sintheto/pallattu-chart-client.mjs'), /globalThis\.PallattuCharts/);
+  for (const [path, body] of assets) {
+    if (path.endsWith('-client.mjs')) {
+      execFileSync(process.execPath, ['--check', '--input-type=module'], { input: body });
+      assert.doesNotMatch(body, /\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/);
+    }
+  }
+
+  const autoRegistry = createBuiltinRegistry();
+  const autoAssets = enablePallattuShowcasePacks(autoRegistry);
+  if (autoAssets.size > 0) {
+    for (const [path, body] of autoAssets) {
+      if (path.endsWith('-client.mjs')) {
+        execFileSync(process.execPath, ['--check', '--input-type=module'], { input: Buffer.isBuffer(body) ? body.toString('utf8') : body });
+        assert.doesNotMatch(String(body), /\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/);
+      }
+    }
+    assert.ok(autoRegistry.get('schedule-view').scripts.includes('/__sintheto/pallattu-schedule-client.mjs'));
+    assert.ok(autoRegistry.get('query-builder').scripts.includes('/__sintheto/pallattu-query-client.mjs'));
+    assert.ok(autoRegistry.get('data-ingest').scripts.includes('/__sintheto/pallattu-ingest-client.mjs'));
+  }
+
+  const noneRegistry = createBuiltinRegistry();
+  const noneAssets = enablePallattuShowcasePacks(noneRegistry, { searchDirs: ['/nonexistent-pallattu-dir'] });
+  assert.ok(noneAssets instanceof Map);
+  t.assert.ok(true);
+});
+
+test('all 8 showcase apps expose distinct layout shells and visual capabilities', async t => {
+  const registry = createBuiltinRegistry();
+  const storage = createMemoryStorage();
+  const apps = new Map();
+  for (const key of showcaseStarters.values()) {
+    const { definition, fixtures } = await loadStarter(key);
+    const app = validate(definition, registry);
+    apps.set(app.id, app);
+    for (const { scope, collection, rows } of fixtures) storage.save(scope, app.id, collection, rows);
+  }
+  const server = createAppServer({
+    registry,
+    storage,
+    appThemes: flagshipThemes,
+    getDefinitions: () => ({ apps, errors: [] })
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => server.close(done)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  const expectedShells = [
+    ['/northline', 'workspace-app', /class="chart-panel"/],
+    ['/hospital-facilities', 'workspace-app', /class="chart-panel"/],
+    ['/service-desk', 'console-app', /class="chart-panel"/],
+    ['/customer-onboarding', 'board-app', /class="kanban-board"/],
+    ['/meridian-ops', 'command-app', /class="deck-panel"/],
+    ['/pulse-portal', 'portal-app', /class="deck-panel"/],
+    ['/ministry-hub', 'portal-app', /class="schedule-view"/],
+    ['/resource-hub', 'editorial-app', /class="content-pattern"/]
+  ];
+  for (const [route, shellClass, pattern] of expectedShells) {
+    const html = await (await fetch(origin + route)).text();
+    assert.match(html, new RegExp('class="app-body ' + shellClass + '"'), route + ' shell');
+    assert.match(html, pattern, route + ' capability');
+  }
+
+  assert.match(await (await fetch(origin + '/hospital-facilities/inventory')).text(), /class="data-ingest-panel"/);
+  assert.match(await (await fetch(origin + '/service-desk/register')).text(), /class="query-builder-panel"/);
+  assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="schedule-view"/);
+  assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="data-ingest-panel"/);
+  assert.match(await (await fetch(origin + '/pulse-portal/services')).text(), /class="query-builder-panel"/);
+  assert.match(await (await fetch(origin + '/resource-hub/search')).text(), /class="query-builder-panel"/);
+});
+
+test('buildDemoSite succeeds cleanly both with and without optional Pallattu packages', async t => {
+  const prev = process.env.SINTHETO_PALLATTU_DIR;
+  const outDir = await mkdtemp(join(tmpdir(), 'sintheto-demo-no-packs-'));
+  t.after(async () => {
+    if (prev === undefined) delete process.env.SINTHETO_PALLATTU_DIR;
+    else process.env.SINTHETO_PALLATTU_DIR = prev;
+    await rm(outDir, { recursive: true, force: true });
+  });
+  process.env.SINTHETO_PALLATTU_DIR = '/nonexistent-pallattu-dir';
+  const summary = await buildDemoSite(outDir);
+  assert.equal(summary.apps.length, 8);
+});

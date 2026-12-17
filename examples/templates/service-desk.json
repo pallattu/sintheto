@@ -2,7 +2,7 @@
   "version": 1,
   "id": "service-desk",
   "title": "Service Desk",
-  "presentation": "workspace",
+  "presentation": "console",
   "entities": [
     {
       "id": "coordinators", "label": "Service coordinators",
@@ -28,11 +28,11 @@
           { "label": "Resolved", "states": ["resolved"] }
         ]
       }, {
-        "type": "content-page", "heading": "How to use the queue",
-        "body": "Record enough context for triage. Assign the request before starting work, then mark it resolved after the requester has a usable answer. Use the Deadline filter to find late work.",
-        "sections": [
-          { "heading": "Give the team a useful title", "body": "Name the system or workspace and the outcome needed. Do not include passwords or sensitive information." },
-          { "heading": "Escalate urgent interruptions separately", "body": "This demo flags tickets that are at least 12 hours overdue, but it does not page or notify anyone. Use your team's escalation channel for active incidents." }
+        "type": "layout",
+        "mode": "regions",
+        "blocks": [
+          { "type": "chart-panel", "heading": "Tickets by category", "source": "tickets", "groupBy": "category", "kind": "bar" },
+          { "type": "chart-panel", "heading": "Queue by status", "source": "tickets", "kind": "donut" }
         ]
       }]
     },
@@ -79,6 +79,13 @@
       "id": "register", "title": "Request register",
       "blocks": [{
         "type": "records", "heading": "Service requests", "source": "tickets", "detailPage": "request", "columns": ["owner", "category", "team", "priority"]
+      }, {
+        "type": "query-builder",
+        "id": "ticket-query",
+        "heading": "Query service tickets",
+        "source": "tickets",
+        "columns": ["owner", "category", "team", "priority"],
+        "detailPage": "request"
       }]
     },
     {

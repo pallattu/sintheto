@@ -54,6 +54,16 @@ export function createCapabilityRegistry() {
       });
     },
     get(type) { return entries.get(type); },
+    addScript(type, scriptPath) {
+      const entry = entries.get(type);
+      if (!entry) throw new Error('Unknown capability type: ' + type);
+      if (typeof scriptPath !== 'string' || !/^\/__sintheto\/[a-z0-9.-]+\.mjs$/.test(scriptPath)) {
+        throw new TypeError('Capability scripts require local module paths: ' + type);
+      }
+      if (entry.scripts.includes(scriptPath)) return registry;
+      entries.set(type, Object.freeze({ ...entry, scripts: Object.freeze([...entry.scripts, scriptPath]) }));
+      return registry;
+    },
     getConnector(name) { return connectors.get(name); },
     installedPacks() { return [...packs.values()]; },
     installPack(pack, allowed = []) {

@@ -389,6 +389,61 @@ function createBlockForType(type, app, activePage) {
         ]
       };
     }
+    case 'kanban-board': {
+      const { block: wf } = ensureWorkflow(app, activePage.id);
+      return {
+        type: 'kanban-board',
+        heading: wf.heading + ' board',
+        source: wf.id
+      };
+    }
+    case 'schedule-view': {
+      const entity = ensureEntity(app);
+      const dateField = (entity.fields ?? []).find(f => f.type === 'date')?.id;
+      if (!dateField) entity.fields.push({ id: 'date', label: 'Scheduled date', type: 'date', required: true });
+      return {
+        type: 'schedule-view',
+        heading: entity.label + ' schedule',
+        entity: entity.id,
+        titleField: entity.fields[0].id,
+        dateField: dateField || 'date',
+        zoom: 'day'
+      };
+    }
+    case 'chart-panel': {
+      const workflows = collectWorkflows(app);
+      if (workflows.length) {
+        const wf = workflows[0].block;
+        return { type: 'chart-panel', heading: wf.heading + ' chart', source: wf.id, kind: 'bar' };
+      }
+      const entity = ensureEntity(app);
+      return { type: 'chart-panel', heading: entity.label + ' chart', entitySource: entity.id, kind: 'bar' };
+    }
+    case 'deck-panel': {
+      const { block: wf } = ensureWorkflow(app, activePage.id);
+      return {
+        type: 'deck-panel',
+        id: toSlug('ops-deck', actionIds, 'ops-deck'),
+        heading: 'Operations deck',
+        widgets: [
+          { id: 'status-mix', type: 'chart', title: 'By status', source: wf.id, kind: 'donut' },
+          { id: 'status-table', type: 'table', title: 'Summary table', source: wf.id }
+        ]
+      };
+    }
+    case 'query-builder': {
+      const workflows = collectWorkflows(app);
+      if (workflows.length) {
+        const wf = workflows[0].block;
+        return { type: 'query-builder', id: toSlug('query-view', actionIds, 'query-view'), heading: 'Filter ' + wf.heading.toLowerCase(), source: wf.id };
+      }
+      const entity = ensureEntity(app);
+      return { type: 'query-builder', id: toSlug('query-view', actionIds, 'query-view'), heading: 'Query ' + entity.label.toLowerCase(), entitySource: entity.id };
+    }
+    case 'data-ingest': {
+      const entity = ensureEntity(app);
+      return { type: 'data-ingest', id: toSlug('bulk-import', actionIds, 'bulk-import'), heading: 'Import ' + entity.label.toLowerCase(), entity: entity.id };
+    }
     case 'chart': {
       const { block: wf } = ensureWorkflow(app, activePage.id);
       return {
@@ -1388,6 +1443,81 @@ function renderBlockPreview(block) {
       return wrap;
     }
 
+    case 'kanban-board': {
+      const wf = workflows.find(w => w.id === block.source);
+      const q = document.createElement('div');
+      q.className = 'preview-queue';
+      for (const st of (wf?.states ?? []).slice(0, 3)) {
+        const row = document.createElement('div');
+        row.className = 'preview-queue-row';
+        const left = document.createElement('strong');
+        left.textContent = st.label;
+        const pill = document.createElement('span');
+        pill.className = 'preview-pill';
+        pill.textContent = 'Lane';
+        row.append(left, pill);
+        q.appendChild(row);
+      }
+      wrap.appendChild(q);
+      return wrap;
+    }
+
+    case 'schedule-view': {
+      wrap.appendChild(makeSampleTable([block.titleField, block.dateField, ...(block.resourceField ? [block.resourceField] : [])]));
+      return wrap;
+    }
+
+    case 'chart-panel': {
+      const wf = block.source ? workflows.find(w => w.id === block.source) : null;
+      const labels = (wf?.states ?? []).map(s => s.label);
+      const safeLabels = labels.length ? labels : ['Group A', 'Group B', 'Group C'];
+      wrap.appendChild(renderSvgChart(block.kind === 'pie' ? 'donut' : (block.kind || 'bar'), safeLabels, safeLabels.map((_, idx) => 8 - (idx % 4) * 2)));
+      return wrap;
+    }
+
+    case 'deck-panel': {
+      const grid = document.createElement('div');
+      grid.className = 'preview-dashboard-grid';
+      for (const w of (block.widgets ?? []).slice(0, 4)) {
+        const card = document.createElement('div');
+        card.className = 'preview-widget';
+        const h4 = document.createElement('h4');
+        h4.textContent = w.title || w.id;
+        card.appendChild(h4);
+        const wf = w.source ? workflows.find(item => item.id === w.source) : null;
+        if (w.type === 'chart') {
+          const labels = (wf?.states ?? []).map(s => s.label);
+          const safeLabels = labels.length ? labels : ['Group A', 'Group B'];
+          card.appendChild(renderSvgChart(w.kind === 'pie' ? 'donut' : (w.kind || 'bar'), safeLabels, safeLabels.map((_, i) => 6 - i)));
+        } else {
+          card.appendChild(makeSampleTable(['label', 'value']));
+        }
+        grid.appendChild(card);
+      }
+      wrap.appendChild(grid);
+      return wrap;
+    }
+
+    case 'query-builder': {
+      const bar = document.createElement('div');
+      bar.className = 'preview-toolbar';
+      const search = document.createElement('div');
+      search.className = 'preview-search';
+      search.textContent = 'Visual query rules...';
+      bar.appendChild(search);
+      wrap.appendChild(bar);
+      wrap.appendChild(makeSampleTable(block.columns?.length ? block.columns : ['text', 'state']));
+      return wrap;
+    }
+
+    case 'data-ingest': {
+      const pill = document.createElement('span');
+      pill.className = 'preview-pill';
+      pill.textContent = 'CSV / XLSX import -> ' + block.entity;
+      wrap.appendChild(pill);
+      return wrap;
+    }
+
     case 'chart': {
       const wf = workflows.find(w => w.id === block.data);
       const labels = (wf?.states ?? []).map(s => s.label);
@@ -1738,7 +1868,15 @@ function renderInspector() {
           else blueprint.title = nextPageTitle;
         });
       }),
-      makeSelectRow('Presentation layout', [['', 'Standard'], ['workspace', 'Operations workspace'], ['editorial', 'Editorial site'], ['portal', 'Command portal']], blueprint.presentation || '', val => {
+      makeSelectRow('Presentation layout', [
+        ['', 'Standard'],
+        ['workspace', 'Operations workspace'],
+        ['editorial', 'Editorial site'],
+        ['portal', 'Command portal'],
+        ['board', 'Kanban board'],
+        ['console', 'Triage console'],
+        ['command', 'Command center']
+      ], blueprint.presentation || '', val => {
         commitMutation(() => {
           if (val) blueprint.presentation = val;
           else delete blueprint.presentation;

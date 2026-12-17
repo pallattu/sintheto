@@ -104,6 +104,17 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
       '<span style="background:var(--card-canvas)"></span>' +
       '<span style="background:var(--card-accent-surface)"></span>' +
       '<span style="background:var(--card-accent)"></span></span>' : '';
+    const shellLabels = {
+      workspace: 'Workspace',
+      editorial: 'Editorial',
+      portal: 'Portal',
+      board: 'Kanban board',
+      console: 'Console',
+      command: 'Command'
+    };
+    const shellChip = studioHref && app.presentation
+      ? `<span class="card-shell">${escape(shellLabels[app.presentation] ?? app.presentation)}</span>`
+      : '';
     const actions = blueprints.has(app.id) || (studioHref && starterId) ? '<div class="card-footer">' +
       (blueprints.has(app.id) ? '<a class="app-blueprint" href="' + escape(blueprints.get(app.id)) + '" aria-label="View blueprint for ' + escape(app.title) + '">View blueprint</a>' : '') +
       (studioHref && starterId ? '<a class="app-customize" href="' + escape(studioHref + '/starter-preview/' + starterId) + '" aria-label="Customize ' + escape(app.title) + ' in Studio">Customize in Studio</a>' : '') +
@@ -112,7 +123,7 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
     <li${actions ? ' class="with-blueprint"' : ''}${isDarkCard ? ' data-scheme="dark"' : ''}${themeVars ? ' style="' + escape(themeVars) + '"' : ''}><a class="app-card" href="/${escape(app.id)}">
       <span class="card-title">${escape(app.title)}</span>
       <span class="card-monogram" aria-hidden="true">${escape(appMonogram(app.title))}</span>
-      <span class="card-type">${escape(type)}</span>
+      <span class="card-type">${escape(type)}${shellChip}</span>
       ${description ? `<span class="card-description">${escape(description)}</span>` : ''}
       ${audience}
       ${swatches}
@@ -309,7 +320,8 @@ export const homeCss = `
   .card-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.25rem .75rem;border-top:1px solid var(--card-border,var(--line));border-radius:0 0 .9rem .9rem;padding:.2rem .7rem;background:#faf9fc}
   .card-audience{grid-column:1/-1;color:var(--muted);font-size:.8rem;font-weight:580}
   .directory-group{margin:1.5rem 0 .75rem;font-size:1.12rem;letter-spacing:-.02em}
-  .card-type{grid-column:2;grid-row:2;color:#605578;font-size:.8rem}
+  .card-type{grid-column:2;grid-row:2;color:#605578;font-size:.8rem;display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .5rem}
+  .card-shell{padding:.1rem .42rem;border:1px solid var(--card-border,var(--line));border-radius:999px;background:var(--card-accent-surface,#f1ebfc);color:var(--card-accent-text,var(--accent-dark));font-size:.66rem;font-weight:720;letter-spacing:.04em;text-transform:uppercase}
   .card-title{grid-column:2;grid-row:1;font-size:1.04rem;font-weight:670;letter-spacing:-.025em;overflow-wrap:anywhere}
   .app-card .arrow{grid-column:3;grid-row:2;align-self:center;justify-self:end;color:var(--card-accent,var(--accent))}
   .demo-intro{max-width:63ch;margin:-.35rem 0 1.3rem;color:var(--muted);text-wrap:pretty}

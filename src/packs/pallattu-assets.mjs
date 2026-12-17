@@ -1,21 +1,39 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 export const pallattuVersion = '0.4.0';
-export const supportedPallattuVersions = Object.freeze(['0.4.0', '0.5.0', '1.4.0']);
+export const supportedPallattuVersions = Object.freeze(['0.4.0', '0.5.0', '1.4.0', '1.5.0']);
 export const pallattuFormsVersion = '1.4.0';
-export const supportedPallattuFormsVersions = Object.freeze(['1.4.0']);
+export const supportedPallattuFormsVersions = Object.freeze(['1.4.0', '1.5.0']);
+
+function resolvePackageRoot(name, fromDirectory, searchDirs = []) {
+  const require = createRequire(join(fromDirectory, 'package.json'));
+  try {
+    return dirname(dirname(require.resolve('@pallattu/' + name)));
+  } catch {
+    for (const dir of searchDirs) {
+      if (typeof dir !== 'string' || !dir.trim()) continue;
+      const base = resolve(dir);
+      for (const candidate of [join(base, 'node_modules', '@pallattu', name), join(base, name)]) {
+        const pkgPath = join(candidate, 'package.json');
+        if (!existsSync(pkgPath)) continue;
+        try {
+          if (JSON.parse(readFileSync(pkgPath, 'utf8')).name === '@pallattu/' + name) return candidate;
+        } catch { /* Continue checking other search directories. */ }
+      }
+    }
+    return null;
+  }
+}
 
 // The host chooses fixed, reviewed packages. An app definition never supplies a package or file name.
-export function readPallattuPackage(name, { fromDirectory = process.cwd(), dependencies = [], version } = {}) {
+export function readPallattuPackage(name, { fromDirectory = process.cwd(), dependencies = [], version, searchDirs = [] } = {}) {
   if (version !== undefined && !supportedPallattuVersions.includes(version)) {
     throw new Error('Unsupported @pallattu/' + name + ' version: ' + version + '. Supported versions: ' + supportedPallattuVersions.join(', ') + '.');
   }
-  const require = createRequire(join(fromDirectory, 'package.json'));
-  let root;
-  try { root = dirname(dirname(require.resolve('@pallattu/' + name))); }
-  catch {
+  const root = resolvePackageRoot(name, fromDirectory, searchDirs);
+  if (!root) {
     const label = version ?? pallattuVersion;
     throw new Error('Install @pallattu/' + name + '@' + label + ' before enabling this pack.');
   }

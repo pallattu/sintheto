@@ -30,6 +30,13 @@
         "heading": "Service telemetry profile",
         "fields": ["name", "slug", "tier", "owner", "region"]
       }
+    },
+    {
+      "type": "query-builder",
+      "id": "service-query",
+      "heading": "Query service catalog",
+      "entitySource": "services",
+      "columns": ["name", "slug", "tier", "owner", "region"]
     }
   ]
 }

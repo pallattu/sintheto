@@ -59,7 +59,7 @@ export interface BlueprintDefinition {
   pages?: BlueprintPage[];
   entities?: EntityDefinition[];
   translations?: Record<string, Record<string, unknown>>;
-  presentation?: 'workspace' | 'editorial' | 'portal';
+  presentation?: 'workspace' | 'editorial' | 'portal' | 'board' | 'console' | 'command';
   access?: BlueprintAccess;
   timeZone?: string;
 }

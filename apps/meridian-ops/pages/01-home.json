@@ -53,6 +53,36 @@
         { "label": "Unassigned slots", "where": { "field": "technician", "presence": "missing" }, "page": "schedule" },
         { "label": "Staffed slots", "where": { "field": "technician", "presence": "present" }, "page": "schedule" }
       ]
+    },
+    {
+      "type": "deck-panel",
+      "id": "meridian-deck",
+      "heading": "Field telemetry deck",
+      "widgets": [
+        {
+          "id": "fleet-repairs-status",
+          "type": "chart",
+          "title": "Fleet repairs by status",
+          "source": "fleet-repairs",
+          "kind": "donut"
+        },
+        {
+          "id": "parts-spend-site",
+          "type": "chart",
+          "title": "Parts spend by depot",
+          "source": "parts-orders",
+          "groupBy": "site",
+          "sum": "amount",
+          "currency": "USD",
+          "kind": "horizontalBar"
+        },
+        {
+          "id": "parts-orders-table",
+          "type": "table",
+          "title": "Parts orders by status",
+          "source": "parts-orders"
+        }
+      ]
     }
   ]
 }

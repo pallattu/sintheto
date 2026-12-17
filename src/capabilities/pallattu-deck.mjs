@@ -1,3 +1,4 @@
+import { dirname } from 'node:path';
 import { esc } from '../render.mjs';
 import { fail, id, list, shape, text } from '../validation.mjs';
 import { pallattuVersion, readPallattuPackage, supportedPallattuVersions } from '../packs/pallattu-assets.mjs';
@@ -32,9 +33,10 @@ for (const panel of document.querySelectorAll("[data-sintheto-deck]")) {
 
 export function registerPallattuDeck(registry, options = {}) {
   const deck = readPallattuPackage('deck', { ...options, dependencies: siblings });
+  const searchDirs = [dirname(deck.root), ...(options.searchDirs ?? [])];
   const modules = new Map(siblings.map(name => [
     name,
-    readPallattuPackage(name, { fromDirectory: deck.root, version: deck.version }).umd()
+    readPallattuPackage(name, { fromDirectory: deck.root, version: deck.version, searchDirs }).umd()
   ]));
   modules.set('deck', deck.umd());
   return registerDeckWithAssets(registry, modules, deck.deckCss(), { version: deck.version });

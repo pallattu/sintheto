@@ -145,6 +145,27 @@
           ]
         },
         {
+          "type": "layout",
+          "mode": "regions",
+          "blocks": [
+            {
+              "type": "chart-panel",
+              "heading": "Spend by department",
+              "source": "spend",
+              "groupBy": "team",
+              "sum": "amount",
+              "currency": "USD",
+              "kind": "horizontalBar"
+            },
+            {
+              "type": "chart-panel",
+              "heading": "Request status mix",
+              "source": "spend",
+              "kind": "donut"
+            }
+          ]
+        },
+        {
           "type": "content-page",
           "heading": "A queue with a clear next action",
           "body": "Submit a purchase to see it on the dashboard. Use the register for a read-only view or open the request queue to record a decision.",

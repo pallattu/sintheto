@@ -35,7 +35,8 @@ export async function buildGuidedMaintenance(role, registry) {
   definition.access = { readRoles: ['fault-reporter', role], writeRoles: ['fault-reporter', role] };
   const home = definition.pages[0];
   home.title = 'Maintenance overview';
-  const [overview, steps] = home.blocks;
+  const overview = home.blocks.find(block => block.type === 'operations-overview');
+  const steps = home.blocks.find(block => block.type === 'content-page');
   overview.eyebrow = 'FACILITIES OPERATIONS · MULTI-BUILDING';
   overview.body = 'Find equipment by building. Report faults and track repairs without using a separate status flag.';
   steps.sections[1].body = 'The selected maintenance role moves faults through triage, repair, and release review.';

@@ -67,7 +67,10 @@
       "enum": [
         "workspace",
         "editorial",
-        "portal"
+        "portal",
+        "board",
+        "console",
+        "command"
       ]
     },
     "timeZone": {
@@ -473,6 +476,24 @@
         },
         {
           "$ref": "#/$defs/operationsOverviewBlock"
+        },
+        {
+          "$ref": "#/$defs/kanbanBoardBlock"
+        },
+        {
+          "$ref": "#/$defs/scheduleViewBlock"
+        },
+        {
+          "$ref": "#/$defs/chartPanelBlock"
+        },
+        {
+          "$ref": "#/$defs/deckPanelBlock"
+        },
+        {
+          "$ref": "#/$defs/queryBuilderBlock"
+        },
+        {
+          "$ref": "#/$defs/dataIngestBlock"
         }
       ]
     },
@@ -1813,6 +1834,114 @@
         "label",
         "target"
       ]
+    },
+    "kanbanBoardBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "kanban-board" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "source": { "$ref": "#/$defs/id" },
+        "columns": { "type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "fields": { "type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "detailPage": { "$ref": "#/$defs/id" },
+        "queuePage": { "$ref": "#/$defs/id" }
+      },
+      "required": ["type", "heading", "source"]
+    },
+    "scheduleViewBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "schedule-view" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "entity": { "$ref": "#/$defs/id" },
+        "titleField": { "$ref": "#/$defs/id" },
+        "dateField": { "$ref": "#/$defs/id" },
+        "startField": { "$ref": "#/$defs/id" },
+        "durationField": { "$ref": "#/$defs/id" },
+        "resourceField": { "$ref": "#/$defs/id" },
+        "zoom": { "enum": ["hour", "day", "week", "month"] },
+        "showCriticalPath": { "type": "boolean" }
+      },
+      "required": ["type", "heading", "entity", "titleField", "dateField"]
+    },
+    "chartPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "chart-panel" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "source": { "$ref": "#/$defs/id" },
+        "entitySource": { "$ref": "#/$defs/id" },
+        "groupBy": { "$ref": "#/$defs/id" },
+        "sum": { "$ref": "#/$defs/id" },
+        "currency": { "enum": ["USD", "EUR", "GBP"] },
+        "kind": { "enum": ["bar", "horizontalBar", "donut", "pie"] }
+      },
+      "required": ["type", "heading"],
+      "oneOf": [{ "required": ["source"] }, { "required": ["entitySource"] }]
+    },
+    "deckPanelBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "deck-panel" },
+        "id": { "$ref": "#/$defs/id" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "widgets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "type": { "enum": ["chart", "table", "kpi"] },
+              "title": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+              "source": { "$ref": "#/$defs/id" },
+              "entitySource": { "$ref": "#/$defs/id" },
+              "groupBy": { "$ref": "#/$defs/id" },
+              "sum": { "$ref": "#/$defs/id" },
+              "currency": { "enum": ["USD", "EUR", "GBP"] },
+              "kind": { "enum": ["bar", "horizontalBar", "donut", "pie"] }
+            },
+            "required": ["id", "type", "title"],
+            "oneOf": [{ "required": ["source"] }, { "required": ["entitySource"] }]
+          }
+        }
+      },
+      "required": ["type", "id", "heading", "widgets"]
+    },
+    "queryBuilderBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "query-builder" },
+        "id": { "$ref": "#/$defs/id" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "source": { "$ref": "#/$defs/id" },
+        "entitySource": { "$ref": "#/$defs/id" },
+        "fields": { "type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "columns": { "type": "array", "minItems": 1, "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+        "detailPage": { "$ref": "#/$defs/id" }
+      },
+      "required": ["type", "id", "heading"],
+      "oneOf": [{ "required": ["source"] }, { "required": ["entitySource"] }]
+    },
+    "dataIngestBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "data-ingest" },
+        "id": { "$ref": "#/$defs/id" },
+        "heading": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S" },
+        "entity": { "$ref": "#/$defs/id" },
+        "intro": { "type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S" },
+        "sampleCsv": { "type": "string", "minLength": 1, "maxLength": 4000, "pattern": "\\S" }
+      },
+      "required": ["type", "id", "heading", "entity"]
     }
   },
   "oneOf": [

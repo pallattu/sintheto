@@ -12,7 +12,8 @@ const disallowedOnPacks = [
   'dry-run', 'target-apps', 'expect-digest', 'base', 'theme', 'theme-file', 'plan',
   'port', 'data-dir', 'draft-dir', 'apps-dir', 'target-catalog', 'target-roles',
   'rehearse-integrations', 'release-dir', 'strict-pin', 'pallattu-table',
-  'pallattu-charts', 'pallattu-deck', 'pallattu-forms', 'mock-catalog', 'pack'
+  'pallattu-charts', 'pallattu-deck', 'pallattu-forms', 'pallattu-schedule',
+  'pallattu-query', 'pallattu-ingest', 'mock-catalog', 'pack'
 ];
 
 export async function installCliPacks(registry, packDirs = [], grants = []) {

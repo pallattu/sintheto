@@ -6,6 +6,7 @@ import flagshipThemes from '../examples/flagship-themes.json' with { type: 'json
 import { appPages, builderPath, builderScriptPath, docsPath, getStartedPath } from '../src/application.mjs';
 import { blueprintScriptPath, blueprintsPath } from '../src/blueprints.mjs';
 import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
+import { enablePallattuShowcasePacks } from '../src/packs/pallattu-enhancements.mjs';
 import { validate } from '../src/definition.mjs';
 import { docsSchemaPath, docsScriptPath, listDocEntries } from '../src/docs-site.mjs';
 import { setupCopyPath, starterDownloadPath } from '../src/get-started.mjs';
@@ -50,6 +51,7 @@ export async function buildDemoSite(outDir = 'dist-demo') {
 
   const storage = createMemoryStorage();
   const registry = createBuiltinRegistry();
+  const assets = enablePallattuShowcasePacks(registry);
   const apps = new Map();
   for (const key of showcaseStarters.values()) {
     const { definition, fixtures } = await loadStarter(key);
@@ -60,6 +62,7 @@ export async function buildDemoSite(outDir = 'dist-demo') {
 
   const server = createAppServer({
     registry,
+    assets,
     storage,
     appThemes: flagshipThemes,
     getDefinitions: () => ({ apps, errors: [] }),
@@ -168,6 +171,15 @@ export async function buildDemoSite(outDir = 'dist-demo') {
       });
     }
 
+    for (const assetReq of assets.keys()) {
+      if (!assetReq.startsWith('/__sintheto/')) continue;
+      entries.push({
+        req: assetReq,
+        out: 'assets/' + assetReq.slice('/__sintheto/'.length),
+        kind: 'asset'
+      });
+    }
+
     const routeMap = new Map(entries.map(entry => [entry.req, entry.out]));
     routeMap.set(builderPath, 'studio/builder/index.html');
     routeMap.set(docsPath + '/', 'docs/index.html');
@@ -191,7 +203,9 @@ export async function buildDemoSite(outDir = 'dist-demo') {
             injectStaticScript: entry.injectStaticScript ?? !entry.iframe,
             fallbackOutPath: entry.fallback ?? 'index.html'
           })
-        : raw;
+        : entry.kind === 'asset' && entry.out.endsWith('.mjs')
+          ? raw.replaceAll('"/__sintheto/', '"./')
+          : raw;
       if (entry.out === 'index.html') {
         body = body.replace(
           '<span class="runtime-label"><span></span>Local workspace</span>',

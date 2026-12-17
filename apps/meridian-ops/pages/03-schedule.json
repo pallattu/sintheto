@@ -8,6 +8,17 @@
       "body": "Each job package calculates estimated labor from planned crew hours and hourly rate. Dispatch slots enforce unique roles, technicians, and vehicles per job package, and support CSV export and validated import."
     },
     {
+      "type": "schedule-view",
+      "heading": "Depot dispatch timeline",
+      "entity": "work-orders",
+      "titleField": "name",
+      "dateField": "date",
+      "startField": "start",
+      "durationField": "crew-hours",
+      "resourceField": "site",
+      "zoom": "day"
+    },
+    {
       "type": "entity-list",
       "id": "work-order-list",
       "heading": "Scheduled job packages",
@@ -61,6 +72,14 @@
           "intro": "Assign a role and arrival time. Leave technician or vehicle blank when staffing is still open."
         }
       ]
+    },
+    {
+      "type": "data-ingest",
+      "id": "import-work-orders",
+      "heading": "Bulk import job packages CSV",
+      "entity": "work-orders",
+      "intro": "Upload or paste job package rows mapped to operating depots, dates, and planned crew hours.",
+      "sampleCsv": "name,site,date,start,crew-hours,hourly-rate\nNorthgate relay calibration,Northgate Yard,2026-12-21,08:00,6,145\nHarbor dock cable inspection,Harbor Depot,2026-12-22,07:30,4,150"
     }
   ]
 }

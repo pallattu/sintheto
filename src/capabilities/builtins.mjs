@@ -9,6 +9,12 @@ import { entityListCapability } from './entity-list.mjs';
 import { entityFormCapability } from './entity-form.mjs';
 import { layoutCapability } from './layout.mjs';
 import { recordCapability, recordsCapability } from './records.mjs';
+import { kanbanBoardCapability } from './kanban-board.mjs';
+import { scheduleViewCapability } from './schedule-view.mjs';
+import { chartPanelCapability } from './chart-panel.mjs';
+import { deckPanelCapability } from './deck-panel.mjs';
+import { queryBuilderCapability } from './query-builder.mjs';
+import { dataIngestCapability } from './data-ingest.mjs';
 
 export function createBuiltinRegistry() {
   const builtin = capability => ({ ...capability, catalog: { builtin: true } });
@@ -25,5 +31,11 @@ export function createBuiltinRegistry() {
     .register('entity-detail', builtin(entityDetailCapability))
     .register('layout', builtin(layoutCapability))
     .register('records', builtin(recordsCapability))
-    .register('record', builtin(recordCapability));
+    .register('record', builtin(recordCapability))
+    .register('kanban-board', builtin(kanbanBoardCapability))
+    .register('schedule-view', builtin(scheduleViewCapability))
+    .register('chart-panel', builtin(chartPanelCapability))
+    .register('deck-panel', builtin(deckPanelCapability))
+    .register('query-builder', builtin(queryBuilderCapability))
+    .register('data-ingest', builtin(dataIngestCapability));
 }

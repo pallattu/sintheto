@@ -2,7 +2,7 @@
   "version": 1,
   "id": "ministry-hub",
   "title": "Church Ministry Hub",
-  "presentation": "workspace",
+  "presentation": "portal",
   "entities": [
     {
       "id": "services", "label": "Services",
@@ -53,6 +53,16 @@
             { "label": "Open slots", "where": { "field": "volunteer", "presence": "missing" }, "page": "roster" },
             { "label": "Covered slots", "where": { "field": "volunteer", "presence": "present" }, "page": "roster" }
           ]
+        },
+        {
+          "type": "schedule-view",
+          "heading": "Upcoming service schedule",
+          "entity": "services",
+          "titleField": "name",
+          "dateField": "date",
+          "startField": "start",
+          "resourceField": "location",
+          "zoom": "day"
         },
         {
           "type": "content-page", "heading": "One roster, two views.",
