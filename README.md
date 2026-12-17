@@ -6,7 +6,7 @@ Sintheto runs internal tools and workflows from JSON blueprints. Run the CLI
 on your infrastructure or embed the runtime in a Node.js project. Keep
 blueprints in your repository and store records separately.
 
-Live Showcase and Studio Demo: https://pallattu.github.io/sintheto/
+Live Showcase and Studio Demo: https://sintheto.pallattu.dev/
 
 ## Get started
 
