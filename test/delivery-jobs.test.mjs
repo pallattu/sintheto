@@ -366,3 +366,154 @@ test('SIN-710: timed-out writes pause non-idempotent jobs across restarts and re
     [idemKey, idemKey]
   );
 });
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+test('SIN-711: replay rejects in-flight delivering, queued, and completed jobs while permitting recovery after failure', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'sintheto-sin711-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  let clock = Date.parse('2026-12-07T11:00:00Z');
+  const queue = createDeliveryQueue({ directory: dir, now: () => clock, maxAttempts: 3, baseBackoffMs: 100 });
+
+  // 1. Hold an attempt open in `delivering`: replay and reconcile reject, second worker pass skips it -> 1 dispatch, 1 attempt.
+  const inFlight = queue.enqueue({
+    idempotencyKey: 'northline:rev-5:req-301:erp.create-order',
+    appId: 'northline',
+    revision: '5',
+    recordId: 'req-301',
+    connector: 'erp',
+    operation: 'create-order',
+    input: { ref: 'PO-301' }
+  }).job;
+
+  // Replay on already queued job is also rejected.
+  assert.throws(
+    () => queue.replay(inFlight.jobId, { actor: 'ops-alice', reason: 'Already queued' }),
+    /queued/i
+  );
+
+  const entered = deferred();
+  const release = deferred();
+  let dispatches = 0;
+
+  const pass1 = queue.processDue({
+    execute: async () => {
+      dispatches++;
+      entered.resolve();
+      await release.promise;
+      return { externalId: 'ext-301', summary: 'Created PO-301' };
+    }
+  });
+
+  await entered.promise;
+  assert.equal(queue.getJob(inFlight.jobId).status, 'delivering');
+
+  assert.throws(
+    () => queue.replay(inFlight.jobId, { actor: 'ops-alice', reason: 'Retry while in flight' }),
+    /delivering|in progress/i
+  );
+  assert.throws(
+    () => queue.reconcile(inFlight.jobId, { actor: 'ops-alice', externalId: 'ext-301' }),
+    /uncertain, failed, or waiting/i
+  );
+
+  const pass2 = await queue.processDue({
+    execute: async () => {
+      dispatches++;
+      return { externalId: 'ext-301-dup', summary: 'Should not run' };
+    }
+  });
+  assert.equal(pass2.processed, 0);
+  assert.equal(dispatches, 1);
+
+  release.resolve();
+  const result1 = await pass1;
+  assert.equal(result1.delivered, 1);
+  assert.equal(dispatches, 1);
+
+  const deliveredJob = queue.getJob(inFlight.jobId);
+  assert.equal(deliveredJob.status, 'delivered');
+  assert.equal(deliveredJob.attempts.length, 1);
+  assert.equal(deliveredJob.replays.length, 0);
+
+  // Completed job rejects replay.
+  assert.throws(
+    () => queue.replay(inFlight.jobId, { actor: 'ops-alice', reason: 'Already delivered' }),
+    /completed|delivered/i
+  );
+
+  // 2. Permitted recovery after permanent failure.
+  let failPerm = true;
+  const failedJob = queue.enqueue({
+    idempotencyKey: 'northline:rev-5:req-302:erp.create-order',
+    appId: 'northline',
+    revision: '5',
+    recordId: 'req-302',
+    connector: 'erp',
+    operation: 'create-order',
+    input: { ref: 'PO-302' }
+  }).job;
+
+  const permRun = await queue.processDue({
+    execute: async () => {
+      if (failPerm) throw connectorError('permanent-failure', 'Bad account mapping', { status: 400 });
+      return { externalId: 'ext-302', summary: 'Created PO-302' };
+    }
+  });
+  assert.equal(permRun.failed, 1);
+  assert.equal(queue.getJob(failedJob.jobId).status, 'failed');
+
+  failPerm = false;
+  const replayedFailed = queue.replay(failedJob.jobId, { actor: 'ops-alice', reason: 'Fixed account mapping' });
+  assert.equal(replayedFailed.status, 'queued');
+  assert.equal(replayedFailed.replays.length, 1);
+
+  const recoveredPerm = await queue.processDue({
+    execute: async () => ({ externalId: 'ext-302', summary: 'Created PO-302' })
+  });
+  assert.equal(recoveredPerm.delivered, 1);
+  assert.equal(queue.getJob(failedJob.jobId).status, 'delivered');
+  assert.equal(queue.getJob(failedJob.jobId).attempts.length, 2);
+
+  // 3. Permitted manual replay from retry-wait.
+  let tempOutage = true;
+  const waitJob = queue.enqueue({
+    idempotencyKey: 'northline:rev-5:req-303:erp.create-order',
+    appId: 'northline',
+    revision: '5',
+    recordId: 'req-303',
+    connector: 'erp',
+    operation: 'create-order',
+    input: { ref: 'PO-303' }
+  }).job;
+
+  const tempRun = await queue.processDue({
+    execute: async () => {
+      if (tempOutage) throw connectorError('temporary-failure', 'Upstream 503', { status: 503 });
+      return { externalId: 'ext-303', summary: 'Created PO-303' };
+    }
+  });
+  assert.equal(tempRun.retryWait, 1);
+  assert.equal(queue.getJob(waitJob.jobId).status, 'retry-wait');
+
+  tempOutage = false;
+  const replayedWait = queue.replay(waitJob.jobId, { actor: 'ops-alice', reason: 'Manual retry after outage' });
+  assert.equal(replayedWait.status, 'queued');
+  assert.equal(replayedWait.replays.length, 1);
+
+  const recoveredWait = await queue.processDue({
+    execute: async () => ({ externalId: 'ext-303', summary: 'Created PO-303' })
+  });
+  assert.equal(recoveredWait.delivered, 1);
+  assert.equal(queue.getJob(waitJob.jobId).status, 'delivered');
+  assert.equal(queue.getJob(waitJob.jobId).attempts.length, 2);
+});

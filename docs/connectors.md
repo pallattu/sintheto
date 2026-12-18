@@ -314,6 +314,7 @@ Durable outbound side effects use `createDeliveryQueue` in [delivery-jobs.mjs](.
 - **Provider guarantees & uncertain deliveries**:
   - *Idempotent providers* (`idempotentProvider: true`): safely support operator `replay(jobId)` with the identical `jobId` and `idempotencyKey` after an `uncertain` timeout, lost response, or socket drop, reconciling to the provider's canonical `externalId`.
   - *Non-idempotent providers* (`idempotentProvider: false`): `uncertain` deliveries (including timed-out writes) reject `replay()` and pause across restarts with recovery guidance so an operator inspects the external system and closes the loop via `reconcile(jobId, { externalId, actor, note })` without risking double creation.
+  - *Allowed replay transitions*: `replay(jobId)` enforces allowed state transitions and rejects replay while a job is `delivering`, already `queued`, or completed (`delivered`/`reconciled`), permitting recovery from `failed`, `retry-wait`, or idempotent `uncertain` states.
 
 ## Inbound events and scheduled cursor sync
 

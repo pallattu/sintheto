@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { fail, id, text } from './validation.mjs';
 
 const jobStatuses = new Set(['queued', 'delivering', 'retry-wait', 'delivered', 'uncertain', 'failed', 'reconciled']);
+const replayableStatuses = new Set(['failed', 'retry-wait', 'uncertain']);
 
 function ownedDirectory(path) {
   try { mkdirSync(path, { recursive: true, mode: 0o700 }); }
@@ -322,8 +323,17 @@ export function createDeliveryQueue({
     replay(jobId, { actor = 'operator', reason = 'Operator requested manual replay' } = {}) {
       const job = jobs.get(jobId);
       if (!job) fail('Unknown delivery job: ' + jobId);
+      if (job.status === 'delivering') {
+        fail('Cannot replay delivery job while a delivery attempt is already in progress (delivering).');
+      }
+      if (job.status === 'queued') {
+        fail('Cannot replay a delivery job that is already queued (queued).');
+      }
       if (job.status === 'delivered' || job.status === 'reconciled') {
         fail('Cannot replay an already completed delivery job (' + job.status + ').');
+      }
+      if (!replayableStatuses.has(job.status)) {
+        fail('Cannot replay delivery job from status ' + job.status + '.');
       }
       if (job.status === 'uncertain' && !job.idempotentProvider) {
         fail('Cannot replay an uncertain non-idempotent delivery job. Inspect the external system and call reconcile() instead.');
