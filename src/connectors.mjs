@@ -170,26 +170,54 @@ export async function invokeConnectorAsync(operation, input, { permissions, time
     Object.entries(input ?? {}).filter(([, value]) => value !== undefined)
   ));
 
+  const isWrite = operation.mode === 'write';
+  const makeTimeoutError = () => connectorError(
+    'temporary-failure',
+    isWrite
+      ? 'Connector write operation timed out; external delivery outcome is uncertain.'
+      : 'Connector operation timed out.',
+    { code: 'timeout', retryable: !isWrite, uncertain: isWrite }
+  );
+
   let timer;
   const timeoutPromise = new Promise((_, reject) => {
     timer = setTimeout(() => {
       timedOut = true;
-      const err = connectorError('temporary-failure', 'Connector operation timed out.', { code: 'timeout' });
+      const err = makeTimeoutError();
       controller.abort(err);
       reject(err);
     }, effectiveTimeout);
   });
 
+  const runPromise = Promise.resolve().then(() =>
+    operation.run(cleanInput, { signal: runSignal, deadlineAt, connection })
+  );
+  runPromise.catch(() => {});
+
   let raw;
   try {
-    raw = await Promise.race([
-      Promise.resolve().then(() => operation.run(cleanInput, { signal: runSignal, deadlineAt, connection })),
-      timeoutPromise
-    ]);
+    raw = await Promise.race([runPromise, timeoutPromise]);
   } catch (error) {
-    if (error instanceof ConnectorError) throw error;
-    if (timedOut || controller.signal.aborted) {
-      throw connectorError('temporary-failure', 'Connector operation timed out.', { code: 'timeout' });
+    if (error instanceof ConnectorError) {
+      if (isWrite && (timedOut || runSignal.aborted || error.code === 'timeout') && !error.uncertain) {
+        throw connectorError(error.kind, error.message, {
+          code: error.code,
+          status: error.status,
+          retryable: false,
+          retryAfterMs: error.retryAfterMs,
+          uncertain: true
+        });
+      }
+      throw error;
+    }
+    if (
+      timedOut ||
+      controller.signal.aborted ||
+      runSignal.aborted ||
+      error?.name === 'TimeoutError' ||
+      error?.name === 'AbortError'
+    ) {
+      throw makeTimeoutError();
     }
     throw connectorError('permanent-failure', error?.message || 'Connector operation failed.');
   } finally {

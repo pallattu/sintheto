@@ -284,7 +284,7 @@ Callers distinguish five error kinds via `error.kind` and `error.retryable`:
 
 - **`invalid-input`** (`retryable: false`): caller supplied unknown fields, invalid scalar types, out-of-range dates/times, or missing required inputs before calling the provider.
 - **`permission-denied`** (`retryable: false`): caller lacks one or more `requiredPermissions` for the operation.
-- **`temporary-failure`** (`retryable: true`): operation exceeded its deadline or hit a transient upstream condition (`timeout`, rate limit `429`, upstream `503`). Safe for bounded retry/replay with idempotency.
+- **`temporary-failure`** (`retryable: true` for reads/transient errors; `uncertain: true, retryable: false` on `mode: 'write'` deadline timeouts): operation exceeded its deadline or hit a transient upstream condition (`timeout`, rate limit `429`, upstream `503`). Write timeouts preserve `uncertain: true` so ambiguous mutations pause for reconciliation or idempotent replay rather than blind retry.
 - **`permanent-failure`** (`retryable: false`): upstream rejected the request permanently (`400`, `404`, unsupported target state) or handler threw a non-transient error.
 - **`invalid-output`** (`retryable: false`): handler returned malformed fields, wrong scalar types, or more than `maxRows` records; rejected before rendering or persisting.
 
@@ -312,8 +312,8 @@ Durable outbound side effects use `createDeliveryQueue` in [delivery-jobs.mjs](.
 - **Persistent job IDs & idempotency**: `enqueue` persists a stable `jobId` indexed by `idempotencyKey` before any network call is attempted, returning `{ duplicate: true }` on repeat triggers so duplicate dispatches do not multiply.
 - **Rate limits & outages**: `temporary-failure` errors honor provider `retryAfterMs` (`Retry-After`) at the connector/connection scope and exponential backoff per job, leaving jobs in `retry-wait` across restarts until the provider recovers. Permanent failures stop automatic retries cleanly.
 - **Provider guarantees & uncertain deliveries**:
-  - *Idempotent providers* (`idempotentProvider: true`): safely support operator `replay(jobId)` with the identical `jobId` and `idempotencyKey` after an `uncertain` lost response or socket drop, reconciling to the provider's canonical `externalId`.
-  - *Non-idempotent providers* (`idempotentProvider: false`): `uncertain` deliveries pause with recovery guidance so an operator inspects the external system and closes the loop via `reconcile(jobId, { externalId, actor, note })` without risking double creation.
+  - *Idempotent providers* (`idempotentProvider: true`): safely support operator `replay(jobId)` with the identical `jobId` and `idempotencyKey` after an `uncertain` timeout, lost response, or socket drop, reconciling to the provider's canonical `externalId`.
+  - *Non-idempotent providers* (`idempotentProvider: false`): `uncertain` deliveries (including timed-out writes) reject `replay()` and pause across restarts with recovery guidance so an operator inspects the external system and closes the loop via `reconcile(jobId, { externalId, actor, note })` without risking double creation.
 
 ## Inbound events and scheduled cursor sync
 

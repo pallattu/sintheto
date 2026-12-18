@@ -240,11 +240,12 @@ export function createDeliveryQueue({
         } catch (error) {
           const finishedMs = now();
           const finishedIso = new Date(finishedMs).toISOString();
-          const kind = error?.kind ?? 'permanent-failure';
-          const code = error?.code ?? kind;
+          const isTimeout = error?.code === 'timeout' || error?.name === 'TimeoutError' || error?.name === 'AbortError';
+          const kind = error?.kind ?? (isTimeout ? 'temporary-failure' : 'permanent-failure');
+          const code = error?.code ?? (isTimeout ? 'timeout' : kind);
           const status = error?.status ?? null;
           const retryAfterMs = Number.isFinite(error?.retryAfterMs) ? error.retryAfterMs : null;
-          const isUncertain = Boolean(error?.uncertain);
+          const isUncertain = Boolean(error?.uncertain) || isTimeout;
 
           if (isUncertain) {
             const guidance = job.idempotentProvider
@@ -323,6 +324,9 @@ export function createDeliveryQueue({
       if (!job) fail('Unknown delivery job: ' + jobId);
       if (job.status === 'delivered' || job.status === 'reconciled') {
         fail('Cannot replay an already completed delivery job (' + job.status + ').');
+      }
+      if (job.status === 'uncertain' && !job.idempotentProvider) {
+        fail('Cannot replay an uncertain non-idempotent delivery job. Inspect the external system and call reconcile() instead.');
       }
       text(actor, 'replay actor', 120);
       text(reason, 'replay reason', 240);

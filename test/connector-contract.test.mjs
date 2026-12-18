@@ -177,3 +177,83 @@ test('defineConnector validates deadlines, bounds, and permissions, and keeps sy
   });
   assert.throws(() => invokeConnector(asyncConn.operations.op, {}), /async operation/);
 });
+
+test('SIN-710: timed-out write operations preserve uncertain=true and retryable=false while reads stay retryable', async t => {
+  let writeAccepted = 0;
+  const server = createServer(async (req, res) => {
+    if (req.method === 'POST' && req.url === '/slow-write') {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      writeAccepted++;
+      await new Promise(resolve => setTimeout(resolve, 200));
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'ext-' + writeAccepted }));
+      return;
+    }
+    if (req.method === 'GET' && req.url === '/slow-read') {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify([{ id: '1' }]));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { server.close(done); server.closeAllConnections(); }));
+  const endpoint = 'http://127.0.0.1:' + server.address().port;
+
+  const conn = defineConnector('erp-timeout', {
+    permissions: ['erp:read', 'erp:write'],
+    operations: {
+      'read-slow': {
+        mode: 'read',
+        timeoutMs: 60,
+        requiredPermissions: ['erp:read'],
+        input: {},
+        rows: { id: 'text' },
+        async run(_, { signal }) {
+          const res = await fetch(endpoint + '/slow-read', { signal });
+          return res.json();
+        }
+      },
+      'write-slow': {
+        mode: 'write',
+        timeoutMs: 60,
+        requiredPermissions: ['erp:write'],
+        input: { ref: { type: 'text' } },
+        result: { id: 'text' },
+        async run(input, { signal }) {
+          const res = await fetch(endpoint + '/slow-write', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(input),
+            signal
+          });
+          return res.json();
+        }
+      }
+    }
+  });
+
+  await assert.rejects(
+    () => invokeConnectorAsync(conn.operations['read-slow'], {}, { permissions: ['erp:read'] }),
+    err =>
+      err instanceof ConnectorError &&
+      err.kind === 'temporary-failure' &&
+      err.code === 'timeout' &&
+      err.retryable === true &&
+      err.uncertain === false
+  );
+
+  await assert.rejects(
+    () => invokeConnectorAsync(conn.operations['write-slow'], { ref: 'PO-SLOW-1' }, { permissions: ['erp:write'] }),
+    err =>
+      err instanceof ConnectorError &&
+      err.kind === 'temporary-failure' &&
+      err.code === 'timeout' &&
+      err.retryable === false &&
+      err.uncertain === true
+  );
+  assert.equal(writeAccepted, 1);
+});

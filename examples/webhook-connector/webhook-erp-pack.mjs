@@ -124,14 +124,16 @@ export function createWebhookErpPack({ connectionStore, scope = null, fetchImpl 
               signal
             });
           } catch (error) {
-            if (signal?.aborted && error?.name === 'AbortError') {
+            if (signal?.aborted || error?.name === 'AbortError' || error?.name === 'TimeoutError') {
               throw connectorError('temporary-failure', 'External ERP request timed out after dispatch.', {
                 code: 'timeout',
+                retryable: false,
                 uncertain: true
               });
             }
             throw connectorError('temporary-failure', 'Network connection dropped while creating ERP order.', {
               code: 'network-interrupted',
+              retryable: false,
               uncertain: true
             });
           }

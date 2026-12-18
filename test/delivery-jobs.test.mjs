@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { connectorError } from '../src/connectors.mjs';
+import { connectorError, defineConnector, invokeConnectorAsync } from '../src/connectors.mjs';
 import { createDeliveryQueue } from '../src/delivery-jobs.mjs';
 
 test('delivery queue persists stable job IDs, deduplicates triggers, honors rate limits across restart, and reconciles lost responses', async t => {
@@ -206,4 +206,163 @@ test('delivery queue persists stable job IDs, deduplicates triggers, honors rate
   assert.equal(permRun.failed, 1);
   assert.equal(queue2.getJob(perm.jobId).status, 'failed');
   assert.equal(queue2.getJob(perm.jobId).attempts.length, 1);
+});
+
+test('SIN-710: timed-out writes pause non-idempotent jobs across restarts and retain idempotencyKey on safe replay', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'sintheto-sin710-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  const externalRecords = new Map();
+  const seenRequests = [];
+  let seq = 0;
+  let responseDelayMs = 200;
+
+  const provider = createServer(async (req, res) => {
+    if (req.method !== 'POST' || req.url !== '/orders') {
+      res.writeHead(404).end();
+      return;
+    }
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const idemKey = req.headers['idempotency-key'] || '';
+    seenRequests.push({ idemKey, ref: body.ref });
+
+    if (!externalRecords.has(idemKey)) {
+      seq++;
+      externalRecords.set(idemKey, { id: 'ext-timeout-' + seq, ref: body.ref });
+    }
+    const created = externalRecords.get(idemKey);
+
+    if (responseDelayMs > 0) {
+      await new Promise(resolve => setTimeout(resolve, responseDelayMs));
+    }
+    if (!res.destroyed && !res.writableEnded) {
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(created));
+    }
+  });
+
+  await once(provider.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { provider.close(done); provider.closeAllConnections(); }));
+  const endpoint = 'http://127.0.0.1:' + provider.address().port;
+
+  const connector = defineConnector('erp-write', {
+    permissions: ['erp:write'],
+    operations: {
+      'create-order': {
+        mode: 'write',
+        timeoutMs: 60,
+        requiredPermissions: ['erp:write'],
+        input: { ref: { type: 'text' }, 'idempotency-key': { type: 'text' } },
+        result: { id: 'text', ref: 'text' },
+        async run(input, { signal }) {
+          const res = await fetch(endpoint + '/orders', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'idempotency-key': input['idempotency-key']
+            },
+            body: JSON.stringify({ ref: input.ref }),
+            signal
+          });
+          return res.json();
+        }
+      }
+    }
+  });
+  const writeOp = connector.operations['create-order'];
+
+  const executeWrite = ({ idempotencyKey, input }) =>
+    invokeConnectorAsync(
+      writeOp,
+      { ref: input.ref, 'idempotency-key': idempotencyKey },
+      { permissions: ['erp:write'] }
+    ).then(result => ({ externalId: result.id, summary: 'Created ' + result.ref }));
+
+  // 1. Non-idempotent job times out after provider accepted write -> pauses for reconciliation across restarts.
+  const queue1 = createDeliveryQueue({ directory: dir, maxAttempts: 4, baseBackoffMs: 10 });
+  const nonIdem = queue1.enqueue({
+    idempotencyKey: 'northline:rev-4:req-201:erp-write.create-order',
+    appId: 'northline',
+    revision: '4',
+    recordId: 'req-201',
+    connector: 'erp-write',
+    operation: 'create-order',
+    idempotentProvider: false,
+    input: { ref: 'PO-201' }
+  }).job;
+
+  const firstRun = await queue1.processDue({ execute: executeWrite });
+  assert.equal(firstRun.uncertain, 1);
+  assert.equal(externalRecords.size, 1);
+
+  const afterTimeout = queue1.getJob(nonIdem.jobId);
+  assert.equal(afterTimeout.status, 'uncertain');
+  assert.equal(afterTimeout.lastError.code, 'timeout');
+  assert.equal(afterTimeout.lastError.uncertain, true);
+
+  // Restart into a fresh queue instance; job stays paused and rejects replay().
+  responseDelayMs = 0;
+  const queueRestarted = createDeliveryQueue({ directory: dir, maxAttempts: 4, baseBackoffMs: 10 });
+  const restartedJob = queueRestarted.getJob(nonIdem.jobId);
+  assert.equal(restartedJob.status, 'uncertain');
+
+  const idlePass = await queueRestarted.processDue({ execute: executeWrite });
+  assert.equal(idlePass.processed, 0);
+  assert.equal(seenRequests.length, 1);
+
+  assert.throws(
+    () => queueRestarted.replay(nonIdem.jobId, { actor: 'ops-alice', reason: 'Attempt unsafe replay' }),
+    /non-idempotent.*reconcile/i
+  );
+
+  const reconciled = queueRestarted.reconcile(nonIdem.jobId, {
+    actor: 'ops-alice',
+    externalId: 'ext-timeout-1',
+    note: 'Confirmed PO-201 exists in ERP after timeout.'
+  });
+  assert.equal(reconciled.status, 'reconciled');
+  assert.equal(reconciled.externalId, 'ext-timeout-1');
+  assert.equal(seenRequests.length, 1);
+
+  // 2. Idempotent job times out after provider accepted write -> safe replay retains original idempotencyKey.
+  responseDelayMs = 200;
+  const idemKey = 'northline:rev-4:req-202:erp-write.create-order';
+  const idemJob = queueRestarted.enqueue({
+    idempotencyKey: idemKey,
+    appId: 'northline',
+    revision: '4',
+    recordId: 'req-202',
+    connector: 'erp-write',
+    operation: 'create-order',
+    idempotentProvider: true,
+    input: { ref: 'PO-202' }
+  }).job;
+
+  const idemTimeoutRun = await queueRestarted.processDue({ execute: executeWrite });
+  assert.equal(idemTimeoutRun.uncertain, 1);
+  assert.equal(externalRecords.size, 2);
+
+  responseDelayMs = 0;
+  const queueAfterRestart = createDeliveryQueue({ directory: dir, maxAttempts: 4, baseBackoffMs: 10 });
+  assert.equal(queueAfterRestart.getJob(idemJob.jobId).status, 'uncertain');
+
+  const replayed = queueAfterRestart.replay(idemJob.jobId, {
+    actor: 'ops-alice',
+    reason: 'Safe idempotent retry after write timeout'
+  });
+  assert.equal(replayed.status, 'queued');
+
+  const replayRun = await queueAfterRestart.processDue({ execute: executeWrite });
+  assert.equal(replayRun.delivered, 1);
+
+  const completed = queueAfterRestart.getJob(idemJob.jobId);
+  assert.equal(completed.status, 'delivered');
+  assert.equal(completed.externalId, 'ext-timeout-2');
+  assert.equal(externalRecords.size, 2);
+  assert.deepEqual(
+    seenRequests.filter(r => r.ref === 'PO-202').map(r => r.idemKey),
+    [idemKey, idemKey]
+  );
 });
