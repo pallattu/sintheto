@@ -957,6 +957,7 @@ export interface DeliveryJob {
   connector: string;
   operation: string;
   connectionScope: (ConnectionScope & { scopeKey?: string }) | null;
+  permissions?: string[] | null;
   input: Record<string, unknown>;
   idempotentProvider: boolean;
   status: DeliveryJobStatus;
@@ -991,6 +992,7 @@ export interface EnqueueDeliveryOptions {
   connector: string;
   operation: string;
   connectionScope?: (ConnectionScope & { scopeKey?: string }) | null;
+  permissions?: string[] | null;
   input?: Record<string, unknown>;
   idempotentProvider?: boolean;
 }
@@ -1004,6 +1006,7 @@ export interface DeliveryAttemptContext {
   connector: string;
   operation: string;
   connectionScope: (ConnectionScope & { scopeKey?: string }) | null;
+  permissions?: string[] | null;
   input: Record<string, unknown>;
   attempt: number;
 }

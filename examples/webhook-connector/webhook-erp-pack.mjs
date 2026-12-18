@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 async function loadSintheto() {
   try {
     return await import('@pallattu/sintheto');
@@ -20,13 +22,67 @@ function parseRetryAfterMs(headerValue) {
   return 1000;
 }
 
-export function createWebhookErpPack({ connectionStore, scope, fetchImpl = fetch } = {}) {
+function normalizeScope(rawScope) {
+  if (!rawScope || typeof rawScope !== 'object' || Array.isArray(rawScope)) {
+    throw new TypeError('Connection scope object is required.');
+  }
+  const fields = ['workspaceId', 'appId', 'environment', 'connectorId'];
+  const normalized = {};
+  for (const field of fields) {
+    const value = rawScope[field];
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new TypeError('Connection scope requires a non-empty ' + field + '.');
+    }
+    normalized[field] = value.trim();
+  }
+  normalized.scopeKey = [
+    normalized.workspaceId,
+    normalized.appId,
+    normalized.environment,
+    normalized.connectorId
+  ].join('/');
+  return normalized;
+}
+
+function buildScopedIdempotencyKey(jobScope, revision, recordId, operationId) {
+  const raw = [
+    jobScope.workspaceId,
+    jobScope.environment,
+    jobScope.appId,
+    String(revision),
+    String(recordId),
+    jobScope.connectorId,
+    operationId
+  ].join(':');
+  if (raw.length <= 128) return raw;
+  return jobScope.workspaceId.slice(0, 32) + ':' + createHash('sha256').update(raw).digest('hex');
+}
+
+function resolveExecution(connectionStore, defaultScope, suppliedConnection) {
+  if (suppliedConnection) {
+    const activeScope = suppliedConnection.connection
+      ? normalizeScope(suppliedConnection.connection)
+      : defaultScope;
+    return { active: suppliedConnection, activeScope };
+  }
+  if (!defaultScope) {
+    throw connectorError(
+      'permission-denied',
+      'Connection scope is required to execute ERP connector operation.',
+      { code: 'connection-missing', status: 403 }
+    );
+  }
+  return {
+    active: connectionStore.resolveForExecution(defaultScope),
+    activeScope: defaultScope
+  };
+}
+
+export function createWebhookErpPack({ connectionStore, scope = null, fetchImpl = fetch } = {}) {
   if (!connectionStore || typeof connectionStore.resolveForExecution !== 'function') {
     throw new TypeError('connectionStore with resolveForExecution is required.');
   }
-  if (!scope || typeof scope !== 'object') {
-    throw new TypeError('Connection scope object is required.');
-  }
+  const defaultScope = scope === null || scope === undefined ? null : normalizeScope(scope);
 
   const connector = defineConnector('erp-webhook', {
     permissions: ['erp:read', 'erp:write'],
@@ -47,7 +103,7 @@ export function createWebhookErpPack({ connectionStore, scope, fetchImpl = fetch
           status: 'text'
         },
         async run(input, { signal, connection }) {
-          const active = connection ?? connectionStore.resolveForExecution(scope);
+          const { active, activeScope } = resolveExecution(connectionStore, defaultScope, connection);
           const idempotencyKey = input['idempotency-key'] ?? input.ref;
           let response;
           try {
@@ -82,7 +138,7 @@ export function createWebhookErpPack({ connectionStore, scope, fetchImpl = fetch
 
           if (response.status === 401 || response.status === 403) {
             await response.arrayBuffer().catch(() => {});
-            const probeResult = await connectionStore.testConnection(scope, {
+            const probeResult = await connectionStore.testConnection(activeScope, {
               probe: async () => ({ status: response.status })
             });
             throw connectorError('permission-denied', probeResult.guidance, {
@@ -143,7 +199,7 @@ export function createWebhookErpPack({ connectionStore, scope, fetchImpl = fetch
           status: 'text'
         },
         async run(input, { signal, connection }) {
-          const active = connection ?? connectionStore.resolveForExecution(scope);
+          const { active, activeScope } = resolveExecution(connectionStore, defaultScope, connection);
           const query = Number.isFinite(input.limit) ? '?limit=' + encodeURIComponent(String(input.limit)) : '';
           let response;
           try {
@@ -164,7 +220,7 @@ export function createWebhookErpPack({ connectionStore, scope, fetchImpl = fetch
 
           if (response.status === 401 || response.status === 403) {
             await response.arrayBuffer().catch(() => {});
-            const probeResult = await connectionStore.testConnection(scope, {
+            const probeResult = await connectionStore.testConnection(activeScope, {
               probe: async () => ({ status: response.status })
             });
             throw connectorError('permission-denied', probeResult.guidance, {
@@ -203,26 +259,120 @@ export function createWebhookErpPack({ connectionStore, scope, fetchImpl = fetch
   });
 }
 
+function normalizeGrantList(rawGrants) {
+  if (!Array.isArray(rawGrants)) return [];
+  return [...new Set(rawGrants.filter(item => typeof item === 'string' && item.trim()))];
+}
+
+async function resolveQueuedGrants(queued, resolvePermissions) {
+  const queuedGrants = Array.isArray(queued.permissions)
+    ? normalizeGrantList(queued.permissions)
+    : null;
+  if (typeof resolvePermissions !== 'function') {
+    return queuedGrants ?? [];
+  }
+  const dynamicGrants = normalizeGrantList(await resolvePermissions(queued));
+  if (!queuedGrants) return dynamicGrants;
+  const dynamicSet = new Set(dynamicGrants);
+  return queuedGrants.filter(permission => dynamicSet.has(permission));
+}
+
+export async function processQueuedErpDeliveries({
+  deliveryQueue,
+  pack,
+  connectionStore,
+  resolvePermissions,
+  limit
+} = {}) {
+  if (!deliveryQueue || typeof deliveryQueue.processDue !== 'function') {
+    throw new TypeError('deliveryQueue with processDue is required.');
+  }
+  if (!connectionStore || typeof connectionStore.resolveForExecution !== 'function') {
+    throw new TypeError('connectionStore with resolveForExecution is required.');
+  }
+
+  return deliveryQueue.processDue({
+    limit,
+    execute: async queued => {
+      let queuedScope;
+      try {
+        queuedScope = normalizeScope(queued.connectionScope);
+      } catch {
+        throw connectorError(
+          'permission-denied',
+          'Queued delivery job has a missing or mismatched connection scope.',
+          { code: 'invalid-connection-scope', status: 403 }
+        );
+      }
+      if (queuedScope.appId !== queued.appId || queuedScope.connectorId !== queued.connector) {
+        throw connectorError(
+          'permission-denied',
+          'Queued delivery job has a missing or mismatched connection scope.',
+          { code: 'invalid-connection-scope', status: 403 }
+        );
+      }
+
+      const connector = pack?.connectors?.[queued.connector];
+      const operation = connector?.operations?.[queued.operation];
+      if (!operation) {
+        throw connectorError(
+          'permanent-failure',
+          'Queued connector operation ' + queued.connector + '.' + queued.operation + ' is not registered.',
+          { code: 'unknown-operation' }
+        );
+      }
+
+      const effectivePermissions = await resolveQueuedGrants(queued, resolvePermissions);
+      const active = connectionStore.resolveForExecution(queuedScope);
+      const invokeInput = {
+        ...queued.input,
+        ...(operation.input?.['idempotency-key'] ? { 'idempotency-key': queued.idempotencyKey } : {})
+      };
+      const outcome = await invokeConnectorAsync(operation, invokeInput, {
+        permissions: effectivePermissions,
+        connection: active
+      });
+      return {
+        externalId: outcome?.['external-id'] ?? null,
+        summary: outcome && !Array.isArray(outcome)
+          ? 'ERP order ' + (outcome['external-id'] ?? '') + ' (' + (outcome.status ?? 'ok') + ')'
+          : 'Completed ' + queued.connector + '.' + queued.operation
+      };
+    }
+  });
+}
+
 export async function dispatchApprovedOrder({
   deliveryQueue,
   pack,
   connectionStore,
   scope,
-  appId = 'northline',
+  appId,
   revision = '1',
   recordId,
   order,
   permissions = ['erp:read', 'erp:write'],
+  resolvePermissions,
   idempotentProvider = true
 }) {
+  const jobScope = normalizeScope(scope);
+  const effectiveAppId = appId ?? jobScope.appId;
+  if (effectiveAppId !== jobScope.appId) {
+    throw new Error('dispatchApprovedOrder appId must match scope.appId.');
+  }
+  if (!Array.isArray(permissions) || permissions.some(item => typeof item !== 'string' || !item.trim())) {
+    throw new TypeError('dispatchApprovedOrder permissions must be an array of non-empty strings.');
+  }
+
   const { job, duplicate } = deliveryQueue.enqueue({
-    idempotencyKey: [appId, revision, recordId, 'erp-webhook.create-order'].join(':'),
-    appId,
+    idempotencyKey: buildScopedIdempotencyKey(jobScope, revision, recordId, 'create-order'),
+    appId: effectiveAppId,
     revision,
     recordId,
-    connector: 'erp-webhook',
+    connector: jobScope.connectorId,
     operation: 'create-order',
-    connectionScope: scope,
+    connectionScope: jobScope,
+    permissions: [...permissions],
     input: {
       ref: recordId,
       supplier: order.supplier,
@@ -232,19 +382,11 @@ export async function dispatchApprovedOrder({
     idempotentProvider
   });
 
-  const operation = pack.connectors['erp-webhook'].operations['create-order'];
-  const summary = await deliveryQueue.processDue({
-    execute: async queued => {
-      const active = connectionStore.resolveForExecution(scope);
-      const outcome = await invokeConnectorAsync(operation, {
-        ...queued.input,
-        'idempotency-key': queued.idempotencyKey
-      }, { permissions, connection: active });
-      return {
-        externalId: outcome['external-id'],
-        summary: 'ERP order ' + outcome['external-id'] + ' (' + outcome.status + ')'
-      };
-    }
+  const summary = await processQueuedErpDeliveries({
+    deliveryQueue,
+    pack,
+    connectionStore,
+    resolvePermissions
   });
 
   return { jobId: job.jobId, duplicate, summary, job: deliveryQueue.getJob(job.jobId) };

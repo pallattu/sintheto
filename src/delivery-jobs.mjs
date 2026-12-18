@@ -86,8 +86,42 @@ export function createDeliveryQueue({
     return structuredClone(job);
   }
 
+  function normalizeConnectionScope(scope) {
+    if (scope === null || scope === undefined) return null;
+    if (typeof scope !== 'object' || Array.isArray(scope)) {
+      fail('delivery connectionScope must be an object');
+    }
+    const copy = { ...scope };
+    if (!copy.scopeKey && copy.workspaceId && copy.appId && copy.environment && copy.connectorId) {
+      copy.scopeKey = [copy.workspaceId, copy.appId, copy.environment, copy.connectorId].join('/');
+    }
+    return copy;
+  }
+
+  function normalizePermissions(permissions) {
+    if (permissions === null || permissions === undefined) return null;
+    if (!Array.isArray(permissions) || permissions.length > 50) {
+      fail('delivery permissions must be an array of at most 50 entries');
+    }
+    const normalized = [];
+    const seen = new Set();
+    for (const entry of permissions) {
+      text(entry, 'delivery permission', 120);
+      if (!seen.has(entry)) {
+        seen.add(entry);
+        normalized.push(entry);
+      }
+    }
+    return normalized;
+  }
+
   function throttleKeyFor(job) {
-    return job.connectionScope?.scopeKey ?? job.connector;
+    if (job.connectionScope?.scopeKey) return job.connectionScope.scopeKey;
+    const scope = job.connectionScope;
+    if (scope?.workspaceId && scope?.appId && scope?.environment && scope?.connectorId) {
+      return [scope.workspaceId, scope.appId, scope.environment, scope.connectorId].join('/');
+    }
+    return job.connector;
   }
 
   return Object.freeze({
@@ -99,6 +133,7 @@ export function createDeliveryQueue({
       connector,
       operation,
       connectionScope = null,
+      permissions = null,
       input = {},
       idempotentProvider = true
     } = {}) {
@@ -124,7 +159,8 @@ export function createDeliveryQueue({
         recordId: String(recordId),
         connector,
         operation,
-        connectionScope: connectionScope ? { ...connectionScope } : null,
+        connectionScope: normalizeConnectionScope(connectionScope),
+        permissions: normalizePermissions(permissions),
         input: structuredClone(input ?? {}),
         idempotentProvider,
         status: 'queued',
@@ -181,6 +217,7 @@ export function createDeliveryQueue({
             connector: job.connector,
             operation: job.operation,
             connectionScope: job.connectionScope ? { ...job.connectionScope } : null,
+            permissions: Array.isArray(job.permissions) ? [...job.permissions] : null,
             input: structuredClone(job.input),
             attempt: attemptNumber
           });
