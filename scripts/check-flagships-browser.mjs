@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -9,14 +9,28 @@ const [project, output, driver] = process.argv.slice(2);
 assert.ok(project && output && driver, 'Usage: node scripts/check-flagships-browser.mjs <repo> <screenshots> <directory-with-browser-packages>');
 const requireDriver = createRequire(resolve(driver, 'package.json'));
 const { chromium } = requireDriver('playwright');
-const { default: chrome } = await import(requireDriver.resolve('@sparticuz/chromium'));
+async function resolveLaunchOptions() {
+  if (process.env.SINTHETO_CHROME_PATH) {
+    return { executablePath: process.env.SINTHETO_CHROME_PATH, headless: true };
+  }
+  try {
+    const { default: chrome } = await import(requireDriver.resolve('@sparticuz/chromium'));
+    return { executablePath: await chrome.executablePath(), args: chrome.args, headless: true };
+  } catch (error) {
+    if (error?.code === 'MODULE_NOT_FOUND' || error?.code === 'ERR_MODULE_NOT_FOUND') {
+      return { headless: true };
+    }
+    throw error;
+  }
+}
 const shots = resolve(output);
 await mkdir(shots, { recursive: true });
 for (const [mode, viewport] of Object.entries({ desktop: { width: 1280, height: 720 }, phone: { width: 390, height: 844 } })) {
   // The standalone Chromium build may exit when its only context closes.
-  const browser = await chromium.launch({ executablePath: await chrome.executablePath(), args: chrome.args, headless: true });
+  const browser = await chromium.launch(await resolveLaunchOptions());
   if (mode === 'desktop') console.log('Chromium:', browser.version());
   let server;
+  let page;
   try {
     const context = await browser.newContext({ viewport, ...(mode === 'phone' ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : {}) });
     server = spawn(process.execPath, ['src/cli.mjs', 'showcase', '--port', '0'], { cwd: project, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -29,7 +43,7 @@ for (const [mode, viewport] of Object.entries({ desktop: { width: 1280, height: 
         if (link) { clearTimeout(timeout); resolve(link); }
       });
     });
-    const page = await context.newPage();
+    page = await context.newPage();
     page.setDefaultTimeout(2500);
     const screenshot = async name => {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, name + ' has horizontal page overflow');
@@ -218,6 +232,21 @@ for (const [mode, viewport] of Object.entries({ desktop: { width: 1280, height: 
     await history.getByRole('link', { name: fault }).click();
     assert.match(await text(page.locator('.app-body')), /Status: Returned to service[\s\S]*Transport chair · TC-104/);
     console.log(mode, 'Facilities: report, duplicate recovery, on hold, triage, repair, keyboard release, available, register');
+  } catch (error) {
+    if (page) {
+      await page.screenshot({ path: resolve(shots, 'failure-' + mode + '.png'), fullPage: true }).catch(() => {});
+    }
+    await writeFile(
+      resolve(shots, 'failure-' + mode + '.json'),
+      JSON.stringify({
+        mode,
+        url: page ? page.url() : null,
+        error: error?.stack || error?.message || String(error),
+        timestamp: new Date().toISOString()
+      }, null, 2) + '\n',
+      'utf8'
+    ).catch(() => {});
+    throw error;
   } finally {
     try { await browser.close(); }
     finally {

@@ -15,7 +15,12 @@ jobs:
         with:
           node-version: "22"
       - name: Run repeatable release candidate verification
-        run: node scripts/verify-release.mjs --output release-evidence.json
+        run: |
+          browser_dir=$(mktemp -d)
+          trap 'rm -rf "$browser_dir"' EXIT
+          npm install --prefix "$browser_dir" --no-audit --no-fund playwright
+          "$browser_dir/node_modules/.bin/playwright" install --with-deps chromium
+          node scripts/verify-release.mjs --with-browser --browser-driver "$browser_dir" --browser-output browser-evidence --output release-evidence.json
       - name: Verify strict TypeScript consumer compilation
         run: |
           types_dir=$(mktemp -d)
@@ -27,4 +32,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-evidence
-          path: release-evidence.json
+          path: |
+            release-evidence.json
+            browser-evidence

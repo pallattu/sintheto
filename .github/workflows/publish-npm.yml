@@ -33,7 +33,20 @@ jobs:
         with:
           node-version: "22"
       - name: Verify release candidate before publishing
-        run: node scripts/verify-release.mjs --output release-evidence.json
+        run: |
+          browser_dir=$(mktemp -d)
+          trap 'rm -rf "$browser_dir"' EXIT
+          npm install --prefix "$browser_dir" --no-audit --no-fund playwright
+          "$browser_dir/node_modules/.bin/playwright" install --with-deps chromium
+          node scripts/verify-release.mjs --with-browser --browser-driver "$browser_dir" --browser-output browser-evidence --output release-evidence.json
+      - name: Upload release verification and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-verification-evidence
+          path: |
+            release-evidence.json
+            browser-evidence
       - name: Determine npm publish version and publish package
         env:
           EVENT_NAME: ${{ github.event_name }}

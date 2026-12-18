@@ -10,7 +10,7 @@ Use Northline Spend Desk as the first quality benchmark. Prove the same capabili
 
 ## Current focus
 
-Start with **SIN-807**. All nine confirmed defects from the `4b469ec` review (**SIN-514** `242bc0d`, **SIN-709** `919bb29`, **SIN-710** `1cbcd8e`, **SIN-711** `cee89b1`, **SIN-027** `26a2512`, **SIN-515** `c536926`, **SIN-908** `da67ad6`, **SIN-313** `4b620a2`, and **SIN-806**) are now resolved and verified across all 238 tests (`npm test` `238/238`). Next up are the v0.3 release checks (**SIN-807** through **SIN-811**), while customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside.
+Start with **SIN-810**. All nine confirmed defects from the `4b469ec` review (`242bc0d`, `919bb29`, `1cbcd8e`, `cee89b1`, `26a2512`, `c536926`, `da67ad6`, `4b620a2`, `327a04f`) plus **SIN-807** are now resolved and verified across all 239 tests (`npm test` `239/239`). Next up are the remaining v0.3 release checks (**SIN-810**, **SIN-808**, **SIN-809**, and **SIN-811**), while customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside.
 
 ## How to work through this file
 
@@ -49,7 +49,7 @@ Suggested next-cycle allocation is 40% reliability, 30% Visual Builder, 20% flag
 
 #### Release checks
 
-- [ ] **SIN-807 Run browser checks in CI.** Extend SIN-804a to run the flagship desktop and phone-width scenarios on pull requests and before publication. Keep browser tooling outside runtime dependencies. Retain failure evidence and verify that a failed scenario blocks publication.
+- [x] **SIN-807 Run browser checks in CI.** Extend SIN-804a to run the flagship desktop and phone-width scenarios on pull requests and before publication. Keep browser tooling outside runtime dependencies. Retain failure evidence and verify that a failed scenario blocks publication. *(Verified in [check-flagships-browser.mjs](scripts/check-flagships-browser.mjs), [release-verification.yml](.github/workflows/release-verification.yml), [publish-npm.yml](.github/workflows/publish-npm.yml), and [release-verification.test.mjs](test/release-verification.test.mjs): PR and pre-publish workflows install Playwright into `mktemp -d` outside `package.json`, run `--with-browser`, retain `browser-evidence` via `if: always()`, capture `failure-<mode>.png`/`.json` on errors, block publication on failure, and `npm test` `239/239` passes.)*
 - [ ] **SIN-808 Automate the Visual Builder lifecycle.** Extend SIN-907 with a browser test that edits a starter, validates, saves, reopens, previews and publishes to a disposable release target. Confirm the released app performs the edited action. Extend coverage to the Builder controls as SIN-918 lands.
 - [ ] **SIN-809 Exercise real Pallattu packs and HTML fallbacks.** Run the same tasks with supported local bundles, enhancements disabled and a failed mount. Check keyboard use, dates, combobox selection, validation recovery, submitted values and record navigation. Compare saved records across modes.
 - [ ] **SIN-810 Verify the exact npm candidate.** After version selection, pack, install and smoke-test the artifact, record its version and digest, and publish the verified artifact. Repeat verification if SIN-806 selects a different version. Test the flow without publishing to a registry.

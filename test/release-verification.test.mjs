@@ -274,3 +274,80 @@ test('SIN-806: publish workflow retries npm version conflicts with bounded attem
   assert.deepEqual(tagFail.attempts, ['0.3.0']);
   assert.match(tagFail.result.stdout + tagFail.result.stderr, /E500/);
 });
+
+test('SIN-807: CI workflows run browser checks without runtime dependencies and block release with retained failure evidence', t => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.equal(Object.keys(pkg.dependencies ?? {}).length, 0);
+  assert.equal(Object.keys(pkg.optionalDependencies ?? {}).length, 0);
+  assert.equal(Object.keys(pkg.peerDependencies ?? {}).length, 0);
+  assert.equal(Object.keys(pkg.devDependencies ?? {}).length, 0);
+
+  const releaseWorkflow = readFileSync('.github/workflows/release-verification.yml', 'utf8');
+  assert.match(releaseWorkflow, /pull_request:/);
+  assert.match(releaseWorkflow, /mktemp -d/);
+  assert.match(releaseWorkflow, /--with-browser --browser-driver "\$browser_dir" --browser-output browser-evidence/);
+  assert.match(releaseWorkflow, /if: always\(\)/);
+  assert.match(releaseWorkflow, /browser-evidence/);
+
+  const publishWorkflow = readFileSync('.github/workflows/publish-npm.yml', 'utf8');
+  assert.match(publishWorkflow, /--with-browser --browser-driver "\$browser_dir" --browser-output browser-evidence/);
+  assert.match(publishWorkflow, /if: always\(\)/);
+  assert.match(publishWorkflow, /browser-evidence/);
+
+  const workDir = mkdtempSync(join(tmpdir(), 'sintheto-sin807-'));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+
+  const driverDir = join(workDir, 'driver');
+  const playwrightDir = join(driverDir, 'node_modules', 'playwright');
+  const browserOut = join(workDir, 'browser-evidence');
+  const evidencePath = join(workDir, 'release-evidence.json');
+  mkdirSync(playwrightDir, { recursive: true });
+
+  writeFileSync(join(driverDir, 'package.json'), JSON.stringify({ name: 'stub-driver', private: true }, null, 2));
+  writeFileSync(join(playwrightDir, 'package.json'), JSON.stringify({ name: 'playwright', main: 'index.js' }, null, 2));
+  writeFileSync(join(playwrightDir, 'index.js'), `
+const { writeFileSync } = require('node:fs');
+exports.chromium = {
+  async launch() {
+    return {
+      version: () => 'stub-130.0',
+      async close() {},
+      async newContext() {
+        return {
+          async newPage() {
+            return {
+              setDefaultTimeout() {},
+              url() { return 'http://127.0.0.1:0/northline'; },
+              async goto() { throw new Error('Simulated flagship browser failure'); },
+              async screenshot({ path }) { writeFileSync(path, 'PNG_FAILURE_STUB'); }
+            };
+          }
+        };
+      }
+    };
+  }
+};
+`);
+
+  const run = spawnSync(process.execPath, [
+    'scripts/verify-release.mjs',
+    '--skip-tests',
+    '--with-browser',
+    '--browser-driver', driverDir,
+    '--browser-output', browserOut,
+    '--output', evidencePath
+  ], { encoding: 'utf8' });
+
+  assert.equal(run.status, 1);
+  const evidence = JSON.parse(readFileSync(evidencePath, 'utf8'));
+  assert.equal(evidence.ok, false);
+  const browserCheck = evidence.checks.find(c => c.name === 'flagship-browser');
+  assert.equal(browserCheck.ok, false);
+  assert.match(browserCheck.detail, /Simulated flagship browser failure/);
+
+  const failurePng = readFileSync(join(browserOut, 'failure-desktop.png'), 'utf8');
+  assert.equal(failurePng, 'PNG_FAILURE_STUB');
+  const failureMeta = JSON.parse(readFileSync(join(browserOut, 'failure-desktop.json'), 'utf8'));
+  assert.equal(failureMeta.mode, 'desktop');
+  assert.match(failureMeta.error, /Simulated flagship browser failure/);
+});
