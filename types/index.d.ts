@@ -338,6 +338,9 @@ export interface AppServerWorkflowOptions {
   pollMs?: number;
   now?: () => number;
   deliverReceipt?: (receipt: WorkflowReceipt, persist: () => void) => unknown;
+  leaseMs?: number;
+  workerId?: string;
+  leaseTask?: string;
 }
 
 export interface ActionAuditEvent {

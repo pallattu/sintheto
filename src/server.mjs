@@ -7,7 +7,8 @@ import { workflowReturnQuery } from './capabilities/workflow.mjs';
 import { entityListReturnQuery } from './capabilities/entity-list.mjs';
 import { serializeEntityCsv } from './entity-csv.mjs';
 import { createBuiltinRegistry } from './capabilities/builtins.mjs';
-import { CollectionLimitError, createFileStorage } from './storage.mjs';
+import { CollectionLimitError } from './storage.mjs';
+import { createCoordinatedStorage, StorageConflictError, WorkerLeaseError } from './storage-coordinated.mjs';
 import { appAction, appPages, docsPath, getStartedPath, pagePath, previewPath, remixStarterPath, studioPath, walkBlocks } from './application.mjs';
 import { entityCollection } from './entities.mjs';
 import { exportCatalog } from './catalog.mjs';
@@ -120,7 +121,7 @@ async function form(req, limit, signal) {
     signal?.removeEventListener('abort', onAbort);
   }
 }
-function resolveAppServerSources({ directory, dataDirectory, storage, getDefinitions, registry, registryForApp }) {
+function resolveAppServerSources({ directory, dataDirectory, storage, getDefinitions, registry, registryForApp, workflow }) {
   if (getDefinitions !== undefined && typeof getDefinitions !== 'function') {
     throw new TypeError('getDefinitions must be a function.');
   }
@@ -134,9 +135,94 @@ function resolveAppServerSources({ directory, dataDirectory, storage, getDefinit
     throw new TypeError('App server requires either a non-empty dataDirectory path or a storage adapter.');
   }
   return {
-    storage: storage ?? createFileStorage(dataDirectory),
+    storage: storage ?? createCoordinatedStorage(dataDirectory, {
+      ...(workflow?.leaseMs !== undefined ? { leaseMs: workflow.leaseMs } : {}),
+      ...(workflow?.now ? { now: workflow.now } : {})
+    }),
     getDefinitions: getDefinitions ?? (() => loadApps(directory, registry, { registryForApp }))
   };
+}
+
+async function executeCoordinatedAction({
+  storage,
+  appId,
+  blockId,
+  block,
+  action,
+  now,
+  signal,
+  segments,
+  data,
+  query,
+  entityAccess,
+  entityCache,
+  workflowCache,
+  assertEntity
+}) {
+  const maxAttempts = 8;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    entityCache.clear();
+    workflowCache.clear();
+    const readVersions = new Map();
+    let writesCommitted = 0;
+    const readEntity = entityId => {
+      assertEntity(entityId);
+      if (!entityCache.has(entityId)) {
+        const snap = storage.readVersioned('entity', appId, entityId);
+        readVersions.set('entity:' + entityId, snap.version);
+        entityCache.set(entityId, snap.rows);
+      }
+      return entityCache.get(entityId);
+    };
+    const saveEntity = (entityId, rows) => {
+      assertEntity(entityId);
+      const key = 'entity:' + entityId;
+      const expected = readVersions.has(key)
+        ? readVersions.get(key)
+        : storage.readVersioned('entity', appId, entityId).version;
+      const next = storage.saveVersioned('entity', appId, entityId, rows, expected);
+      readVersions.set(key, next);
+      entityCache.set(entityId, rows);
+      writesCommitted++;
+    };
+    const readRecords = () => {
+      const snap = storage.readVersioned('workflow', appId, blockId);
+      readVersions.set('workflow:' + blockId, snap.version);
+      return snap.rows;
+    };
+    const saveRecords = rows => {
+      const key = 'workflow:' + blockId;
+      const expected = readVersions.has(key)
+        ? readVersions.get(key)
+        : storage.readVersioned('workflow', appId, blockId).version;
+      const next = storage.saveVersioned('workflow', appId, blockId, rows, expected);
+      readVersions.set(key, next);
+      workflowCache.delete(blockId);
+      writesCommitted++;
+    };
+    try {
+      return await raceSignal(action(block, {
+        now,
+        signal,
+        segments,
+        data,
+        query,
+        ...entityAccess,
+        readEntity,
+        saveEntity,
+        readRecords,
+        saveRecords
+      }), signal);
+    } catch (error) {
+      if ((error instanceof StorageConflictError || error?.code === 'STORAGE_CONFLICT') &&
+          writesCommitted === 0 && attempt + 1 < maxAttempts) {
+        const delayMs = 5 + attempt * 5 + Math.floor(Math.random() * 8);
+        await raceSignal(new Promise(resolveDelay => setTimeout(resolveDelay, delayMs)), signal);
+        continue;
+      }
+      throw error;
+    }
+  }
 }
 
 export function createAppServer(options) {
@@ -162,8 +248,12 @@ export function attachAppRuntime(server, options) {
   const normalizedPublicOrigin = parsePublicOrigin(publicOrigin);
   if (onDiagnostic !== undefined && typeof onDiagnostic !== 'function') throw new TypeError('onDiagnostic must be a function');
   const { storage, getDefinitions } = resolveAppServerSources({
-    directory, dataDirectory, storage: providedStorage, getDefinitions: providedGetDefinitions, registry, registryForApp
+    directory, dataDirectory, storage: providedStorage, getDefinitions: providedGetDefinitions, registry, registryForApp, workflow
   });
+  const hasCoordinatedWrites = typeof storage.readVersioned === 'function' && typeof storage.saveVersioned === 'function';
+  const hasWorkerLeases = typeof storage.acquireWorkerLease === 'function' &&
+    typeof storage.renewWorkerLease === 'function' &&
+    typeof storage.releaseWorkerLease === 'function';
   const report = event => {
     try { Promise.resolve(onDiagnostic(Object.freeze(event))).catch(() => {}); }
     catch { /* An optional observer must not change runtime behavior. */ }
@@ -439,17 +529,27 @@ export function attachAppRuntime(server, options) {
       // Split intake cannot confirm a save; if persistence throws, go to the
       // source queue instead. Do not send another POST or assert it failed.
       checkChange = intakePage ? returnTo(page.id, '', 'Open the queue') : actionReturn;
-      const result = await raceSignal(action(block, {
-        now,
-        signal: controller.signal,
-        segments: actionSegments,
-        data,
-        query: url.searchParams,
-        ...entityAccess,
-        saveEntity: (entityId, rows) => { assertEntity(entityId); storage.save('entity', appId, entityId, rows); },
-        readRecords: () => storage.read('workflow', appId, blockId),
-        saveRecords: rows => storage.save('workflow', appId, blockId, rows)
-      }), controller.signal);
+      const result = hasCoordinatedWrites
+        ? await executeCoordinatedAction({
+          storage, appId, blockId, block, action, now, signal: controller.signal,
+          segments: actionSegments, data, query: url.searchParams,
+          entityAccess, entityCache, workflowCache, assertEntity
+        })
+        : await raceSignal(action(block, {
+          now,
+          signal: controller.signal,
+          segments: actionSegments,
+          data,
+          query: url.searchParams,
+          ...entityAccess,
+          saveEntity: (entityId, rows) => { assertEntity(entityId); storage.save('entity', appId, entityId, rows); },
+          readRecords: () => storage.read('workflow', appId, blockId),
+          saveRecords: rows => storage.save('workflow', appId, blockId, rows)
+        }), controller.signal);
+      if (hasCoordinatedWrites) {
+        entityCache.clear();
+        workflowCache.clear();
+      }
       if (result?.status) {
         if (onDiagnostic && block.type === 'workflow') report({
           type: 'workflow.rejected', correlationId, app: app.id, action: block.id, status: result.status
@@ -495,6 +595,9 @@ export function attachAppRuntime(server, options) {
       if ((error instanceof CollectionLimitError || error instanceof DefinitionLimitError) && !res.headersSent) {
         return problem(res, 507, error.message, actionReturn ?? safeGet);
       }
+      if ((error instanceof StorageConflictError || error?.code === 'STORAGE_CONFLICT') && !res.headersSent) {
+        return problem(res, 409, 'Another change saved at the same time. Reload and try again.', checkChange ?? actionReturn ?? safeGet);
+      }
       console.error('Sintheto:', onDiagnostic ? 'Request failed.' : error.message);
       if (!res.headersSent) problem(res, 500, checkChange ? 'Sintheto could not confirm this change.' :
         'Sintheto could not load the requested information.', checkChange ? {
@@ -512,11 +615,46 @@ export function attachAppRuntime(server, options) {
   let stopped = false;
   let workerAbort = new AbortController();
   let activeWorkerController = null;
+  const workerId = workflow.workerId ?? ('worker-' + process.pid + '-' + randomUUID().slice(0, 8));
+  const workerTask = workflow.leaseTask ?? 'workflow-worker';
+  let workerLease = null;
+
+  function ensureWorkerLease() {
+    if (!hasWorkerLeases) return true;
+    if (workerLease) {
+      try {
+        const renewed = storage.renewWorkerLease(workerId, workerLease.token, { task: workerTask });
+        workerLease = { token: renewed.token, expiresAt: renewed.expiresAt };
+        return true;
+      } catch (error) {
+        if (!(error instanceof WorkerLeaseError)) throw error;
+        workerLease = null;
+      }
+    }
+    try {
+      const acquired = storage.acquireWorkerLease(workerId, { task: workerTask });
+      if (!acquired.acquired) return false;
+      workerLease = { token: acquired.token, expiresAt: acquired.expiresAt };
+      return true;
+    } catch (error) {
+      if (error instanceof WorkerLeaseError) return false;
+      throw error;
+    }
+  }
+
+  function releaseActiveWorkerLease() {
+    if (!hasWorkerLeases || !workerLease) return;
+    try { storage.releaseWorkerLease(workerId, workerLease.token, { task: workerTask }); }
+    catch { /* Best-effort release on shutdown; lease will expire cleanly otherwise. */ }
+    workerLease = null;
+  }
+
   async function work() {
     if (stopped || scanning) return;
     scanning = true;
     let observedApp, observedAction;
     try {
+      if (!ensureWorkerLease()) return;
       const { apps } = await definitionsFor('worker');
       if (stopped) return;
       const time = now();
@@ -547,10 +685,29 @@ export function attachAppRuntime(server, options) {
               tickTimer.unref?.();
             }
             try {
+              let blockVersion = null;
+              const readRecords = hasCoordinatedWrites
+                ? () => {
+                  const snap = storage.readVersioned('workflow', app.id, block.id);
+                  blockVersion = snap.version;
+                  return snap.rows;
+                }
+                : () => storage.read('workflow', app.id, block.id);
+              const saveRecords = hasCoordinatedWrites
+                ? rows => {
+                  if (hasWorkerLeases) {
+                    if (!workerLease) throw new WorkerLeaseError('Worker lease lost before saving tick.');
+                    const renewed = storage.renewWorkerLease(workerId, workerLease.token, { task: workerTask });
+                    workerLease = { token: renewed.token, expiresAt: renewed.expiresAt };
+                  }
+                  const expected = blockVersion ?? storage.readVersioned('workflow', app.id, block.id).version;
+                  blockVersion = storage.saveVersioned('workflow', app.id, block.id, rows, expected);
+                }
+                : rows => storage.save('workflow', app.id, block.id, rows);
               const tickResult = capability.tick(block, {
                 now: time, signal: tickController.signal, readEntity,
-                readRecords: () => storage.read('workflow', app.id, block.id),
-                saveRecords: rows => storage.save('workflow', app.id, block.id, rows),
+                readRecords,
+                saveRecords,
                 writeReceipt: receipt => {
                   try { return deliverReceipt(receipt, () => storage.writeReceipt(app.id, block.id, receipt)); }
                   catch (error) {
@@ -563,6 +720,13 @@ export function attachAppRuntime(server, options) {
                 await raceSignal(tickResult, tickController.signal);
               }
             } catch (error) {
+              if (error instanceof WorkerLeaseError) {
+                workerLease = null;
+                return;
+              }
+              if (error instanceof StorageConflictError || error?.code === 'STORAGE_CONFLICT') {
+                continue;
+              }
               if (tickTimedOut && !stopped) {
                 if (onDiagnostic) report({ type: 'workflow.worker-failed', app: observedApp, action: observedAction, failure: 'timeout' });
               } else if (stopped && tickController.signal.aborted) {
@@ -595,6 +759,7 @@ export function attachAppRuntime(server, options) {
     clearInterval(interval);
     workerAbort.abort(new Error('worker-stopped'));
     activeWorkerController?.abort(new Error('worker-stopped'));
+    releaseActiveWorkerLease();
   });
   return handleRequest;
 }
