@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createFileStorage } from './storage.mjs';
 import { id, text } from './validation.mjs';
 
 export class StorageConflictError extends Error {
-  constructor(scope, app, collection, expectedVersion, actualVersion) {
+  constructor(scope, app, collection, expectedVersion, actualVersion, detail = '') {
     super(
       'Storage conflict on ' + scope + '/' + app + '/' + collection +
-      ': expected version ' + expectedVersion + ', current version is ' + actualVersion + '.'
+      ': expected version ' + expectedVersion + ', current version is ' + actualVersion + '.' +
+      (detail ? ' ' + detail : '')
     );
     this.name = 'StorageConflictError';
     this.code = 'STORAGE_CONFLICT';
@@ -38,6 +39,22 @@ function writeJsonAtomic(filePath, value) {
   try {
     writeFileSync(temp, JSON.stringify(value) + '\n', { flag: 'wx', mode: 0o600 });
     renameSync(temp, filePath);
+  } finally {
+    try { unlinkSync(temp); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+}
+
+function writeExclusiveFile(filePath, value) {
+  const temp = filePath + '.' + randomUUID() + '.tmp';
+  try {
+    writeFileSync(temp, JSON.stringify(value) + '\n', { flag: 'wx', mode: 0o600 });
+    try {
+      linkSync(temp, filePath);
+      return true;
+    } catch (error) {
+      if (error.code === 'EEXIST') return false;
+      throw error;
+    }
   } finally {
     try { unlinkSync(temp); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
@@ -74,6 +91,7 @@ export function createCoordinatedStorage(
   }
 
   function versionPath(key) { return join(versionsDir, key + '.ver.json'); }
+  function commitSlotPath(key, version) { return join(versionsDir, key + '.v' + version + '.commit'); }
   function lockPath(key) { return join(locksDir, key + '.lock'); }
 
   function readCurrentVersion(key) {
@@ -85,40 +103,78 @@ export function createCoordinatedStorage(
     writeJsonAtomic(versionPath(key), { version, updatedAt: new Date(now()).toISOString() });
   }
 
-  function tryAcquireFileLock(filePath, owner) {
-    const token = randomUUID();
-    const currentMs = now();
-    try {
-      writeFileSync(filePath, JSON.stringify({ owner, token, acquiredAt: currentMs }), { flag: 'wx', mode: 0o600 });
-      return token;
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-      const existing = readJsonOptional(filePath);
-      if (existing && Number.isFinite(existing.acquiredAt) && existing.acquiredAt + leaseMs <= currentMs) {
-        try { unlinkSync(filePath); } catch {}
-        try {
-          writeFileSync(filePath, JSON.stringify({ owner, token, acquiredAt: now() }), { flag: 'wx', mode: 0o600 });
-          return token;
-        } catch (retryError) {
-          if (retryError.code !== 'EEXIST') throw retryError;
-        }
-      }
-      return null;
+  function isLockExpired(entry, currentMs) {
+    if (!entry) return false;
+    if (Number.isFinite(entry.expiresAt)) return entry.expiresAt <= currentMs;
+    return Number.isFinite(entry.acquiredAt) && entry.acquiredAt + leaseMs <= currentMs;
+  }
+
+  function unlinkIfMatchingToken(filePath, expectedToken) {
+    const existing = readJsonOptional(filePath);
+    if (existing && existing.token === expectedToken) {
+      try { unlinkSync(filePath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
   }
 
-  function releaseFileLock(filePath, token) {
+  function tryAcquireFileLock(filePath, owner) {
+    const token = randomUUID();
+    const currentMs = now();
+    const lockRecord = { owner, token, acquiredAt: currentMs, expiresAt: currentMs + leaseMs };
+    if (writeExclusiveFile(filePath, lockRecord)) return lockRecord;
+
     const existing = readJsonOptional(filePath);
-    if (!existing || existing.token === token) {
-      try { unlinkSync(filePath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (!existing) {
+      return writeExclusiveFile(filePath, lockRecord) ? lockRecord : null;
     }
+    if (!isLockExpired(existing, currentMs)) return null;
+
+    const reclaimTag = typeof existing.token === 'string' && existing.token ? existing.token : 'unknown';
+    const reclaimFile = filePath + '.reclaim.' + reclaimTag;
+    const reclaimRecord = {
+      owner,
+      token,
+      reclaiming: reclaimTag,
+      acquiredAt: currentMs,
+      expiresAt: currentMs + leaseMs
+    };
+    if (!writeExclusiveFile(reclaimFile, reclaimRecord)) {
+      const reclaimEntry = readJsonOptional(reclaimFile);
+      if (isLockExpired(reclaimEntry, currentMs)) {
+        try { unlinkSync(reclaimFile); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      }
+      return null;
+    }
+
+    try {
+      const current = readJsonOptional(filePath);
+      if (current && current.token === existing.token && isLockExpired(current, now())) {
+        try { unlinkSync(filePath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+      }
+      const retryMs = now();
+      const retryRecord = { owner, token, acquiredAt: retryMs, expiresAt: retryMs + leaseMs };
+      return writeExclusiveFile(filePath, retryRecord) ? retryRecord : null;
+    } finally {
+      try { unlinkSync(reclaimFile); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+  }
+
+  function hasValidLock(filePath, lock) {
+    const currentMs = now();
+    if (!lock || currentMs >= lock.expiresAt) return false;
+    const existing = readJsonOptional(filePath);
+    return Boolean(existing && existing.token === lock.token && !isLockExpired(existing, currentMs));
+  }
+
+  function releaseFileLock(filePath, lock) {
+    if (!lock || now() >= lock.expiresAt) return;
+    unlinkIfMatchingToken(filePath, lock.token);
   }
 
   async function acquireFileLockAsync(filePath, owner) {
     const deadline = Date.now() + lockTimeoutMs;
     while (true) {
-      const token = tryAcquireFileLock(filePath, owner);
-      if (token) return token;
+      const lock = tryAcquireFileLock(filePath, owner);
+      if (lock) return lock;
       if (Date.now() >= deadline) {
         throw new WorkerLeaseError('Timed out acquiring exclusive lock for ' + owner);
       }
@@ -126,8 +182,100 @@ export function createCoordinatedStorage(
     }
   }
 
+  function cleanupCommitSlot(slotFile, token) {
+    unlinkIfMatchingToken(slotFile, token);
+  }
+
+  function claimCommitSlot(key, lockFile, lock, expectedVersion, nextVersion) {
+    const slotFile = commitSlotPath(key, nextVersion);
+    const slotRecord = {
+      owner: lock.owner,
+      token: lock.token,
+      version: nextVersion,
+      acquiredAt: now(),
+      expiresAt: lock.expiresAt
+    };
+    if (writeExclusiveFile(slotFile, slotRecord)) return true;
+
+    const existingSlot = readJsonOptional(slotFile);
+    const currentMs = now();
+    if (
+      existingSlot &&
+      isLockExpired(existingSlot, currentMs) &&
+      readCurrentVersion(key) === expectedVersion &&
+      hasValidLock(lockFile, lock)
+    ) {
+      unlinkIfMatchingToken(slotFile, existingSlot.token);
+      return writeExclusiveFile(slotFile, { ...slotRecord, acquiredAt: now() });
+    }
+    return false;
+  }
+
+  function commitLockedWrite(scope, app, collection, key, lockFile, lock, expectedVersion, rows) {
+    if (!hasValidLock(lockFile, lock)) {
+      throw new StorageConflictError(
+        scope,
+        app,
+        collection,
+        expectedVersion,
+        readCurrentVersion(key),
+        'Lock ownership expired or was lost before commit.'
+      );
+    }
+    const actualVersion = readCurrentVersion(key);
+    if (actualVersion !== expectedVersion) {
+      throw new StorageConflictError(scope, app, collection, expectedVersion, actualVersion);
+    }
+
+    const nextVersion = expectedVersion + 1;
+    const slotFile = commitSlotPath(key, nextVersion);
+    if (!claimCommitSlot(key, lockFile, lock, expectedVersion, nextVersion)) {
+      throw new StorageConflictError(
+        scope,
+        app,
+        collection,
+        expectedVersion,
+        Math.max(readCurrentVersion(key), nextVersion),
+        'Version ' + nextVersion + ' was already claimed by another writer.'
+      );
+    }
+
+    const postClaimVersion = readCurrentVersion(key);
+    if (postClaimVersion !== expectedVersion || !hasValidLock(lockFile, lock)) {
+      cleanupCommitSlot(slotFile, lock.token);
+      throw new StorageConflictError(
+        scope,
+        app,
+        collection,
+        expectedVersion,
+        postClaimVersion,
+        'Lock ownership expired or version changed before commit.'
+      );
+    }
+
+    try {
+      base.save(scope, app, collection, rows);
+      writeNextVersion(key, nextVersion);
+    } catch (error) {
+      if (readCurrentVersion(key) === expectedVersion) cleanupCommitSlot(slotFile, lock.token);
+      throw error;
+    }
+
+    if (expectedVersion > 0) {
+      try { unlinkSync(commitSlotPath(key, expectedVersion)); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    return nextVersion;
+  }
+
   function readVersioned(scope, app, collection) {
     const key = checkCollectionArgs(scope, app, collection);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const v1 = readCurrentVersion(key);
+      const rows = base.read(scope, app, collection);
+      const v2 = readCurrentVersion(key);
+      if (v1 === v2) return { version: v2, rows };
+    }
     return { version: readCurrentVersion(key), rows: base.read(scope, app, collection) };
   }
 
@@ -137,22 +285,15 @@ export function createCoordinatedStorage(
       throw new TypeError('expectedVersion must be a non-negative integer');
     }
     const lockFile = lockPath(key);
-    const lockToken = tryAcquireFileLock(lockFile, 'saveVersioned');
-    if (!lockToken) {
+    const lock = tryAcquireFileLock(lockFile, 'saveVersioned');
+    if (!lock) {
       const current = readCurrentVersion(key);
       throw new StorageConflictError(scope, app, collection, expectedVersion, current);
     }
     try {
-      const actualVersion = readCurrentVersion(key);
-      if (actualVersion !== expectedVersion) {
-        throw new StorageConflictError(scope, app, collection, expectedVersion, actualVersion);
-      }
-      base.save(scope, app, collection, rows);
-      const nextVersion = actualVersion + 1;
-      writeNextVersion(key, nextVersion);
-      return nextVersion;
+      return commitLockedWrite(scope, app, collection, key, lockFile, lock, expectedVersion, rows);
     } finally {
-      releaseFileLock(lockFile, lockToken);
+      releaseFileLock(lockFile, lock);
     }
   }
 
@@ -160,18 +301,16 @@ export function createCoordinatedStorage(
     if (typeof mutator !== 'function') throw new TypeError('updateAtomic requires a mutator function');
     const key = checkCollectionArgs(scope, app, collection);
     const lockFile = lockPath(key);
-    const lockToken = await acquireFileLockAsync(lockFile, 'updateAtomic');
+    const lock = await acquireFileLockAsync(lockFile, 'updateAtomic');
     try {
       const currentVersion = readCurrentVersion(key);
       const currentRows = base.read(scope, app, collection);
       const nextRows = await mutator(currentRows);
       if (!Array.isArray(nextRows)) throw new TypeError('updateAtomic mutator must return a row array');
-      base.save(scope, app, collection, nextRows);
-      const nextVersion = currentVersion + 1;
-      writeNextVersion(key, nextVersion);
+      const nextVersion = commitLockedWrite(scope, app, collection, key, lockFile, lock, currentVersion, nextRows);
       return { version: nextVersion, rows: nextRows };
     } finally {
-      releaseFileLock(lockFile, lockToken);
+      releaseFileLock(lockFile, lock);
     }
   }
 
@@ -184,19 +323,35 @@ export function createCoordinatedStorage(
   }
 
   function withLeaseMutex(mutexFile, owner, fn) {
-    const token = tryAcquireFileLock(mutexFile, owner);
-    if (!token) throw new WorkerLeaseError('Worker lease coordination mutex is busy for ' + owner);
+    const lock = tryAcquireFileLock(mutexFile, owner);
+    if (!lock) throw new WorkerLeaseError('Worker lease coordination mutex is busy for ' + owner);
     try { return fn(); }
-    finally { releaseFileLock(mutexFile, token); }
+    finally { releaseFileLock(mutexFile, lock); }
   }
 
   return Object.freeze({
     read: base.read,
     save(scope, app, collection, rows) {
       const key = checkCollectionArgs(scope, app, collection);
-      const currentVersion = readCurrentVersion(key);
-      base.save(scope, app, collection, rows);
-      writeNextVersion(key, currentVersion + 1);
+      const lockFile = lockPath(key);
+      const lock = tryAcquireFileLock(lockFile, 'save');
+      if (!lock) {
+        const current = readCurrentVersion(key);
+        throw new StorageConflictError(
+          scope,
+          app,
+          collection,
+          current,
+          current,
+          'Collection is currently locked by another writer.'
+        );
+      }
+      try {
+        const currentVersion = readCurrentVersion(key);
+        commitLockedWrite(scope, app, collection, key, lockFile, lock, currentVersion, rows);
+      } finally {
+        releaseFileLock(lockFile, lock);
+      }
     },
     writeReceipt: base.writeReceipt,
     readVersioned,
@@ -242,6 +397,11 @@ export function createCoordinatedStorage(
           });
         }
         const currentMs = now();
+        if (Number.isFinite(existing.expiresAt) && existing.expiresAt <= currentMs) {
+          throw new WorkerLeaseError('Worker lease for ' + task + ' has expired for ' + workerId, {
+            holder: null
+          });
+        }
         const expiresAt = currentMs + leaseMs;
         writeJsonAtomic(leaseFile, { ...existing, expiresAt });
         return { renewed: true, workerId, task, token, expiresAt };

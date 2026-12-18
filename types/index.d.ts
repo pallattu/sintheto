@@ -176,7 +176,8 @@ export declare class StorageConflictError extends Error {
     app: string,
     collection: string,
     expectedVersion: number,
-    actualVersion: number
+    actualVersion: number,
+    detail?: string
   );
 }
 
