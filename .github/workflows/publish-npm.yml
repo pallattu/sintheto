@@ -66,18 +66,31 @@ jobs:
 
           publish_once() {
             local dist_tag="$1"
+            local tarball_path="$2"
             PUBLISH_STATUS=0
-            PUBLISH_OUTPUT=$(npm publish --tag "${dist_tag}" --access public --provenance 2>&1) || PUBLISH_STATUS=$?
+            PUBLISH_OUTPUT=$(npm publish "${tarball_path}" --tag "${dist_tag}" --access public --provenance 2>&1) || PUBLISH_STATUS=$?
             printf '%s\n' "$PUBLISH_OUTPUT"
             return "$PUBLISH_STATUS"
+          }
+
+          CANDIDATE_DIR=$(mktemp -d)
+          trap 'rm -rf "$CANDIDATE_DIR"' EXIT
+
+          verify_candidate() {
+            local version="$1"
+            CANDIDATE_JSON=$(node scripts/verify-npm-candidate.mjs --out-dir "$CANDIDATE_DIR" --evidence npm-candidate-evidence.json --expected-version "$version" --json)
+            TARBALL_PATH=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.tarball);" "$CANDIDATE_JSON")
+            TARBALL_SHA256=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.sha256);" "$CANDIDATE_JSON")
+            echo "Verified candidate @pallattu/sintheto@${version} (sha256:${TARBALL_SHA256})"
           }
 
           if [ "${REF_TYPE:-}" = "tag" ]; then
             PLAN_JSON=$(node scripts/next-npm-version.mjs --apply --channel latest --tag "${REF_NAME:-}" --json)
             NEXT_VERSION=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.version);" "$PLAN_JSON")
             DIST_TAG=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.distTag);" "$PLAN_JSON")
+            verify_candidate "${NEXT_VERSION}"
             echo "Publishing @pallattu/sintheto@${NEXT_VERSION} (tag: ${DIST_TAG})"
-            publish_once "${DIST_TAG}"
+            publish_once "${DIST_TAG}" "${TARBALL_PATH}"
             exit 0
           fi
 
@@ -91,9 +104,10 @@ jobs:
             PLAN_JSON=$(node scripts/next-npm-version.mjs --apply --channel "$CHANNEL" --base-version "$BASE_VERSION" ${EXCLUDES[@]+"${EXCLUDES[@]}"} --json)
             NEXT_VERSION=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.version);" "$PLAN_JSON")
             DIST_TAG=$(node -e "const p=JSON.parse(process.argv[1]); console.log(p.distTag);" "$PLAN_JSON")
+            verify_candidate "${NEXT_VERSION}"
             echo "Publishing @pallattu/sintheto@${NEXT_VERSION} (tag: ${DIST_TAG}, attempt ${ATTEMPT}/5)"
             STATUS=0
-            publish_once "${DIST_TAG}" || STATUS=$?
+            publish_once "${DIST_TAG}" "${TARBALL_PATH}" || STATUS=$?
             if [ "$STATUS" -eq 0 ]; then
               exit 0
             fi
@@ -108,3 +122,10 @@ jobs:
             fi
             exit "$STATUS"
           done
+      - name: Upload verified npm candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-candidate-evidence
+          path: npm-candidate-evidence.json
+          if-no-files-found: ignore

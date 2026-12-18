@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { computeCanaryVersion, computeNextVersion, isPublishVersionConflict, resolvePublishPlan } from '../scripts/next-npm-version.mjs';
+import { verifyNpmCandidate } from '../scripts/verify-npm-candidate.mjs';
 
 test('repeatable release verification emits traceable evidence and blocks regressions', t => {
   const dir = mkdtempSync(join(tmpdir(), 'sintheto-rel-verify-'));
@@ -158,21 +160,44 @@ function runWorkflowPublishScenario(t, { scenario, refType = 'branch', refName =
   const binDir = join(workDir, 'bin');
   const homeDir = join(workDir, 'home');
   const scriptsDir = join(workDir, 'scripts');
+  const appsDir = join(workDir, 'apps');
+  const docsDir = join(workDir, 'docs');
+  const examplesDir = join(workDir, 'examples');
   mkdirSync(binDir, { recursive: true });
   mkdirSync(homeDir, { recursive: true });
   mkdirSync(scriptsDir, { recursive: true });
+  mkdirSync(appsDir, { recursive: true });
+  mkdirSync(docsDir, { recursive: true });
+  mkdirSync(examplesDir, { recursive: true });
 
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   pkg.version = '0.2.0';
+  pkg.files = ['src/', 'types/', 'apps/', 'docs/', 'examples/'];
   writeFileSync(join(workDir, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
+  cpSync('src', join(workDir, 'src'), { recursive: true });
+  cpSync('types', join(workDir, 'types'), { recursive: true });
+  cpSync('apps/website.json', join(appsDir, 'website.json'));
+  cpSync('docs/app-v1.schema.json', join(docsDir, 'app-v1.schema.json'));
+  cpSync('examples/flagship-themes.json', join(examplesDir, 'flagship-themes.json'));
+  cpSync('examples/northline-fixtures.json', join(examplesDir, 'northline-fixtures.json'));
   writeFileSync(join(scriptsDir, 'next-npm-version.mjs'), readFileSync('scripts/next-npm-version.mjs', 'utf8'));
+  writeFileSync(join(scriptsDir, 'verify-npm-candidate.mjs'), readFileSync('scripts/verify-npm-candidate.mjs', 'utf8'));
 
+  const realNpm = spawnSync('which', ['npm'], { encoding: 'utf8' }).stdout.trim() || 'npm';
   const attemptsFile = join(workDir, 'publish-attempts.log');
   const stubNpmPath = join(binDir, 'npm');
   writeFileSync(stubNpmPath, `#!/usr/bin/env node
-import { appendFileSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 
 const args = process.argv.slice(2);
+if (args[0] === 'pack' || args[0] === 'install') {
+  const real = spawnSync(process.env.REAL_NPM, args, { stdio: 'inherit' });
+  process.exit(real.status ?? 1);
+}
+
 if (args[0] === 'view') {
   if (args[2] === 'dist-tags') {
     process.stdout.write(JSON.stringify({ latest: '0.2.0' }));
@@ -185,8 +210,14 @@ if (args[0] === 'view') {
 }
 
 if (args[0] === 'publish') {
+  const tarballPath = args[1];
+  if (!tarballPath || !tarballPath.endsWith('.tgz') || !existsSync(tarballPath)) {
+    process.stderr.write('Expected verified tarball path in npm publish, got: ' + String(tarballPath) + '\\n');
+    process.exit(8);
+  }
+  const sha256 = createHash('sha256').update(readFileSync(tarballPath)).digest('hex');
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-  appendFileSync(process.env.STUB_ATTEMPTS_FILE, pkg.version + '\\n');
+  appendFileSync(process.env.STUB_ATTEMPTS_FILE, [pkg.version, basename(tarballPath), sha256].join('|') + '\\n');
   const scenario = process.env.STUB_SCENARIO;
   if (scenario === 'conflict-then-success') {
     if (pkg.version === '0.2.1') {
@@ -223,6 +254,7 @@ process.exit(9);
       ...process.env,
       HOME: homeDir,
       PATH: binDir + ':' + (process.env.PATH || ''),
+      REAL_NPM: realNpm,
       NPM_TOKEN: 'stub-token',
       EVENT_NAME: eventName,
       REF_TYPE: refType,
@@ -235,13 +267,21 @@ process.exit(9);
   });
 
   let attempts = [];
+  let attemptRecords = [];
   try {
-    attempts = readFileSync(attemptsFile, 'utf8').trim().split('\n').filter(Boolean);
+    const lines = readFileSync(attemptsFile, 'utf8').trim().split('\n').filter(Boolean);
+    attemptRecords = lines.map(line => {
+      const [version, filename, sha256] = line.split('|');
+      return { version, filename, sha256 };
+    });
+    attempts = attemptRecords.map(item => item.version);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
   const updatedPkg = JSON.parse(readFileSync(join(workDir, 'package.json'), 'utf8'));
-  return { result, attempts, updatedVersion: updatedPkg.version };
+  const evidenceFile = join(workDir, 'npm-candidate-evidence.json');
+  const candidateEvidence = existsSync(evidenceFile) ? JSON.parse(readFileSync(evidenceFile, 'utf8')) : null;
+  return { result, attempts, attemptRecords, updatedVersion: updatedPkg.version, candidateEvidence };
 }
 
 test('SIN-806: publish workflow retries npm version conflicts with bounded attempts and fails immediately on unrelated errors', t => {
@@ -251,6 +291,15 @@ test('SIN-806: publish workflow retries npm version conflicts with bounded attem
   assert.deepEqual(recovered.attempts, ['0.2.1', '0.2.2']);
   assert.equal(recovered.updatedVersion, '0.2.2');
   assert.match(recovered.result.stdout, /Version 0\.2\.1 collided on npm registry/);
+
+  // SIN-810: Each selected version packed, verified, and published its exact tarball & digest.
+  assert.equal(recovered.attemptRecords[0].filename, 'pallattu-sintheto-0.2.1.tgz');
+  assert.equal(recovered.attemptRecords[1].filename, 'pallattu-sintheto-0.2.2.tgz');
+  assert.notEqual(recovered.attemptRecords[0].sha256, recovered.attemptRecords[1].sha256);
+  assert.equal(recovered.candidateEvidence?.version, '0.2.2');
+  assert.equal(recovered.candidateEvidence?.filename, 'pallattu-sintheto-0.2.2.tgz');
+  assert.equal(recovered.candidateEvidence?.sha256, recovered.attemptRecords[1].sha256);
+  assert.equal(recovered.candidateEvidence?.smokePassed, true);
 
   // 2. Repeated collisions stop after 5 bounded attempts and fail CI.
   const exhausted = runWorkflowPublishScenario(t, { scenario: 'always-conflict' });
@@ -273,6 +322,36 @@ test('SIN-806: publish workflow retries npm version conflicts with bounded attem
   assert.equal(tagFail.result.status, 1);
   assert.deepEqual(tagFail.attempts, ['0.3.0']);
   assert.match(tagFail.result.stdout + tagFail.result.stderr, /E500/);
+});
+
+test('SIN-810: verifyNpmCandidate packs, offline-installs, smoke-tests, and records digest without publishing', t => {
+  const outDir = mkdtempSync(join(tmpdir(), 'sintheto-sin810-direct-'));
+  t.after(() => rmSync(outDir, { recursive: true, force: true }));
+
+  const evidencePath = join(outDir, 'candidate-evidence.json');
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  const evidence = verifyNpmCandidate({
+    outDir,
+    evidencePath,
+    expectedVersion: pkg.version
+  });
+
+  assert.equal(evidence.name, pkg.name);
+  assert.equal(evidence.version, pkg.version);
+  assert.equal(evidence.smokePassed, true);
+  assert.match(evidence.sha256, /^[a-f0-9]{64}$/);
+  assert.ok(existsSync(evidence.tarball));
+  assert.equal(
+    createHash('sha256').update(readFileSync(evidence.tarball)).digest('hex'),
+    evidence.sha256
+  );
+  const persisted = JSON.parse(readFileSync(evidencePath, 'utf8'));
+  assert.deepEqual(persisted, evidence);
+
+  assert.throws(
+    () => verifyNpmCandidate({ outDir, expectedVersion: '99.99.99' }),
+    /Expected package\.json version 99\.99\.99/
+  );
 });
 
 test('SIN-807: CI workflows run browser checks without runtime dependencies and block release with retained failure evidence', t => {
