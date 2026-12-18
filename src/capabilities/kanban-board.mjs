@@ -7,8 +7,8 @@ import { workflowFields, workflowValue } from '../workflow-fields.mjs';
 
 function cardMarkup(row, workflow, fields, stateId, context) {
   const { appId, appPrefix, renderedAt = Date.now(), locale: { t, msg } } = context;
-  const href = workflow.detailPage
-    ? pagePath(appId, workflow.detailPage, row.id, appPrefix)
+  const href = context.detailPage
+    ? pagePath(appId, context.detailPage, row.id, appPrefix)
     : context.queueHref ? context.queueHref + '#workflow-' + encodeURIComponent(workflow.id + '.' + row.id) : null;
   const titleNode = href
     ? '<a class="kanban-card-title" data-ui-href-id="' + esc(row.id) + '" href="' + esc(href) + '">' + esc(row.text) + '</a>'
@@ -85,8 +85,9 @@ export const kanbanBoardCapability = {
     const statesById = new Map(workflow.states.map(state => [state.id, state]));
     const allFields = workflowFields(workflow);
     const selectedFields = (block.fields ?? []).map(key => allFields.find(field => field.id === key)).filter(Boolean);
+    const detailPage = block.detailPage ?? workflow.detailPage ?? null;
     const queueHref = block.queuePage ? pagePath(appId, block.queuePage, undefined, appPrefix) : null;
-    const cardContext = { ...context, queueHref };
+    const cardContext = { ...context, detailPage, queueHref };
 
     const columns = [];
     const cardsList = [];

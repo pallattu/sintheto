@@ -543,3 +543,164 @@ test('buildDemoSite succeeds cleanly both with and without optional Pallattu pac
   const summary = await buildDemoSite(outDir);
   assert.equal(summary.apps.length, 8);
 });
+
+test('SIN-313: kanban board honors detailPage override, workflow without detailPage, and queue fallback in native and enhanced views', async t => {
+  const registry = createBuiltinRegistry();
+  const storage = createMemoryStorage();
+
+  const app = validate({
+    version: 1,
+    id: 'kanban-links',
+    title: 'Kanban Links',
+    pages: [
+      {
+        id: 'home',
+        title: 'Override board',
+        blocks: [
+          {
+            type: 'kanban-board',
+            heading: 'Board with override',
+            source: 'wf-with-detail',
+            detailPage: 'board-detail',
+            queuePage: 'queue-a'
+          },
+          {
+            type: 'kanban-board',
+            heading: 'Board inheriting workflow detail',
+            source: 'wf-with-detail',
+            queuePage: 'queue-a'
+          },
+          {
+            type: 'kanban-board',
+            heading: 'Board supplying detail where workflow omits it',
+            source: 'wf-without-detail',
+            detailPage: 'b-detail',
+            queuePage: 'queue-b'
+          },
+          {
+            type: 'kanban-board',
+            heading: 'Board falling back to queue',
+            source: 'wf-without-detail',
+            queuePage: 'queue-b'
+          }
+        ]
+      },
+      {
+        id: 'queue-a',
+        title: 'Queue A',
+        blocks: [
+          {
+            type: 'workflow',
+            id: 'wf-with-detail',
+            heading: 'Workflow A',
+            fieldLabel: 'Item',
+            initial: 'open',
+            detailPage: 'default-detail',
+            states: [{ id: 'open', label: 'Open', next: [] }]
+          }
+        ]
+      },
+      {
+        id: 'default-detail',
+        title: 'Default Detail',
+        recordSource: 'wf-with-detail',
+        blocks: [{ type: 'record', heading: 'Default details' }]
+      },
+      {
+        id: 'board-detail',
+        title: 'Board Detail',
+        recordSource: 'wf-with-detail',
+        blocks: [{ type: 'record', heading: 'Board override details' }]
+      },
+      {
+        id: 'queue-b',
+        title: 'Queue B',
+        blocks: [
+          {
+            type: 'workflow',
+            id: 'wf-without-detail',
+            heading: 'Workflow B',
+            fieldLabel: 'Item',
+            initial: 'open',
+            states: [{ id: 'open', label: 'Open', next: [] }]
+          }
+        ]
+      },
+      {
+        id: 'b-detail',
+        title: 'Workflow B Detail',
+        recordSource: 'wf-without-detail',
+        blocks: [{ type: 'record', heading: 'Workflow B details' }]
+      }
+    ]
+  }, registry);
+
+  const rowA = '11111111-1111-4111-8111-111111111111';
+  const rowB = '22222222-2222-4222-8222-222222222222';
+  storage.save('workflow', 'kanban-links', 'wf-with-detail', [
+    { id: rowA, text: 'Alpha Card', state: 'open', values: {} }
+  ]);
+  storage.save('workflow', 'kanban-links', 'wf-without-detail', [
+    { id: rowB, text: 'Beta Card', state: 'open', values: {} }
+  ]);
+
+  const server = createAppServer({
+    registry,
+    storage,
+    getDefinitions: () => ({ apps: new Map([[app.id, app]]), errors: [] })
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => server.close(done)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  const html = await (await fetch(origin + '/kanban-links')).text();
+  const sections = html.split('<section class="kanban-board"').slice(1).map(chunk => '<section class="kanban-board"' + chunk);
+  assert.equal(sections.length, 4);
+
+  function extractBoard(sectionHtml) {
+    const payloadMatch = /data-sintheto-kanban="([^"]+)"/.exec(sectionHtml);
+    assert.ok(payloadMatch);
+    const decoded = payloadMatch[1]
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>');
+    const payload = JSON.parse(decoded);
+    const anchorMatch = /<a class="kanban-card-title" data-ui-href-id="([^"]+)" href="([^"]+)">/.exec(sectionHtml);
+    assert.ok(anchorMatch);
+    return {
+      payload,
+      nativeId: anchorMatch[1],
+      nativeHref: anchorMatch[2]
+    };
+  }
+
+  const [overrideBoard, inheritedBoard, suppliedBoard, queueFallbackBoard] = sections.map(extractBoard);
+
+  // 1. Board detailPage overrides workflow.detailPage in both native and enhanced payloads.
+  assert.equal(overrideBoard.nativeId, rowA);
+  assert.equal(overrideBoard.nativeHref, '/kanban-links/board-detail/' + rowA);
+  assert.equal(overrideBoard.payload.cards[0].id, rowA);
+  assert.equal(overrideBoard.payload.cards[0].href, '/kanban-links/board-detail/' + rowA);
+
+  // 2. Board without detailPage still inherits workflow.detailPage.
+  assert.equal(inheritedBoard.nativeHref, '/kanban-links/default-detail/' + rowA);
+  assert.equal(inheritedBoard.payload.cards[0].href, '/kanban-links/default-detail/' + rowA);
+
+  // 3. Workflow without detailPage uses board.detailPage when configured.
+  assert.equal(suppliedBoard.nativeId, rowB);
+  assert.equal(suppliedBoard.nativeHref, '/kanban-links/b-detail/' + rowB);
+  assert.equal(suppliedBoard.payload.cards[0].id, rowB);
+  assert.equal(suppliedBoard.payload.cards[0].href, '/kanban-links/b-detail/' + rowB);
+
+  // 4. Neither workflow nor board sets detailPage -> falls back to queuePage anchor.
+  const expectedQueueHref = '/kanban-links/queue-b#workflow-wf-without-detail.' + rowB;
+  assert.equal(queueFallbackBoard.nativeHref, expectedQueueHref);
+  assert.equal(queueFallbackBoard.payload.cards[0].href, expectedQueueHref);
+
+  // Verify the overridden detail destination serves 200 OK.
+  const detailRes = await fetch(origin + overrideBoard.nativeHref);
+  assert.equal(detailRes.status, 200);
+  assert.match(await detailRes.text(), /Board override details/);
+});

@@ -10,7 +10,7 @@ Use Northline Spend Desk as the first quality benchmark. Prove the same capabili
 
 ## Current focus
 
-Start with **SIN-313**. All six critical and high-priority transaction blockers (**SIN-514** `242bc0d`, **SIN-709** `919bb29`, **SIN-710** `1cbcd8e`, **SIN-711** `cee89b1`, **SIN-027** `26a2512`, and **SIN-515** `c536926`) plus **SIN-908** are now resolved and verified across all 236 tests (`npm test` `236/236`). Customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside the remaining v0.3 defects and release checks.
+Start with **SIN-806**. All six critical and high-priority transaction blockers (**SIN-514** `242bc0d`, **SIN-709** `919bb29`, **SIN-710** `1cbcd8e`, **SIN-711** `cee89b1`, **SIN-027** `26a2512`, and **SIN-515** `c536926`) plus **SIN-908** (`da67ad6`) and **SIN-313** are now resolved and verified across all 237 tests (`npm test` `237/237`). Customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside **SIN-806** and the release checks.
 
 ## How to work through this file
 
@@ -44,7 +44,7 @@ Suggested next-cycle allocation is 40% reliability, 30% Visual Builder, 20% flag
 #### Other confirmed defects
 
 - [x] **SIN-908 Medium. Clear dependent chart settings.** In the [Builder inspector](src/studio-builder-ui-inspectors.mjs), clear currency when a source change removes the sum. Switch a currency chart to a different workflow and repeat with entities. Validate, save and reopen both resulting blueprints. *(Verified in [studio-builder-ui-inspectors.mjs](src/studio-builder-ui-inspectors.mjs) and [studio-builder.test.mjs](test/studio-builder.test.mjs): switching `source` or `entitySource` deletes `currency` alongside `groupBy` and `sum`, both resulting blueprints validate, save, and reopen cleanly via Studio Builder, and `npm test` `236/236` passes.)*
-- [ ] **SIN-313 Medium. Honor the board's detail page.** Use the configured [Kanban](src/capabilities/kanban-board.mjs) destination for card links. Test board overrides, a workflow without a detail page, and the queue fallback in native and enhanced views.
+- [x] **SIN-313 Medium. Honor the board's detail page.** Use the configured [Kanban](src/capabilities/kanban-board.mjs) destination for card links. Test board overrides, a workflow without a detail page, and the queue fallback in native and enhanced views. *(Verified in [kanban-board.mjs](src/capabilities/kanban-board.mjs) and [visual-capabilities.test.mjs](test/visual-capabilities.test.mjs): `render()` resolves `block.detailPage ?? workflow.detailPage ?? null` before `queuePage` fallback for both native anchors and `data-sintheto-kanban` card payloads, and `npm test` `237/237` passes.)*
 - [ ] **SIN-806 Medium. Exercise npm conflict retries.** Fix shell error handling in [the publish workflow](.github/workflows/publish-npm.yml). Stub publication to simulate a version conflict followed by success, repeated collisions and an unrelated failure. Verify only conflicts retry, attempts are bounded and errors reach CI.
 
 #### Release checks
