@@ -243,11 +243,11 @@ export function renderVisualUiInspector(card, block, ctx) {
       appendHeadingField(card, block, commitMutation, makeTextInputRow);
       if (block.source && workflows.length) {
         card.appendChild(makeSelectRow('Workflow source', workflows.map(w => [w.id, w.heading || w.id]), block.source, val => {
-          commitMutation(() => { block.source = val; delete block.groupBy; delete block.sum; });
+          commitMutation(() => { block.source = val; delete block.groupBy; delete block.sum; delete block.currency; });
         }));
       } else if (block.entitySource && entities.length) {
         card.appendChild(makeSelectRow('Entity source', entities.map(e => [e.id, e.label || e.id]), block.entitySource, val => {
-          commitMutation(() => { block.entitySource = val; delete block.groupBy; delete block.sum; });
+          commitMutation(() => { block.entitySource = val; delete block.groupBy; delete block.sum; delete block.currency; });
         }));
       }
       const wf = block.source ? workflows.find(w => w.id === block.source) : null;

@@ -9,6 +9,7 @@ import { builderPath, builderSavePath, builderScriptPath, builderValidatePath } 
 import { createAppServer, createBuiltinRegistry } from '../src/index.mjs';
 import { createMemoryStorage } from '../src/preview.mjs';
 import { paletteGroups } from '../src/studio-builder.mjs';
+import { renderVisualUiInspector } from '../src/studio-builder-ui-inspectors.mjs';
 import { createStudioServer, mountShowcaseStudio } from '../src/studio.mjs';
 
 test('Visual Studio Builder serves three-pane workspace, starter payloads, and drag-and-drop script', async t => {
@@ -253,4 +254,178 @@ test('Visual Studio Builder validates and saves drafts on the local Studio serve
     body: JSON.stringify({ definition: badFlowDef })
   });
   assert.equal(flowBadRes.status, 422);
+});
+
+test('SIN-908: changing chart source clears currency alongside sum and validates, saves, and reopens cleanly', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'sintheto-sin908-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  const studio = createStudioServer({ draftDirectory: dir });
+  await once(studio.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { studio.close(done); studio.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + studio.address().port;
+
+  function inspectChart(block, { workflows = [], entities = [] }) {
+    const controls = [];
+    const card = { appendChild(item) { controls.push(item); } };
+    const noopEl = label => ({ label, appendChild() {} });
+    const makeSelectRow = (label, options, value, onChange) => ({ kind: 'select', label, options, value, onChange });
+    const makeTextInputRow = (label, value, onChange) => ({ kind: 'text', label, value, onChange });
+    const handled = renderVisualUiInspector(card, block, {
+      workflows,
+      entities,
+      pages: [],
+      commitMutation(fn) { fn(); },
+      makeSelectRow,
+      makeTextInputRow,
+      makeCheckRow: (label, value, onChange) => ({ kind: 'check', label, value, onChange }),
+      makeCheckGridRow: (label, items, value, onChange) => ({ kind: 'check-grid', label, items, value, onChange }),
+      makeDivider: () => ({ kind: 'divider' }),
+      makeSectionHead: (title, actionLabel, onAction) => ({ kind: 'section', title, actionLabel, onAction }),
+      toSlug: (raw, used, fallback) => {
+        const base = String(raw || fallback || 'item');
+        return used.has(base) ? base + '-1' : base;
+      },
+      el: noopEl
+    });
+    assert.equal(handled, true);
+    return controls;
+  }
+
+  const pageRes = await fetch(origin + builderPath);
+  const pageHtml = await pageRes.text();
+  let revision = JSON.parse(
+    /<script type="application\/json" id="sintheto-builder-data">([\s\S]*?)<\/script>/.exec(pageHtml)[1].replace(/\\u003c/g, '<')
+  ).revision;
+
+  async function validateSaveAndReopen(definition) {
+    const valRes = await fetch(origin + builderValidatePath, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin },
+      body: JSON.stringify({ definition })
+    });
+    assert.equal(valRes.status, 200);
+    assert.equal((await valRes.json()).ok, true);
+
+    const saveRes = await fetch(origin + builderSavePath, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin },
+      body: JSON.stringify({ definition, revision })
+    });
+    assert.equal(saveRes.status, 200);
+    const saveJson = await saveRes.json();
+    assert.equal(saveJson.ok, true);
+    revision = saveJson.revision;
+
+    const reopenedHtml = await (await fetch(origin + builderPath)).text();
+    const reopenedBootstrap = JSON.parse(
+      /<script type="application\/json" id="sintheto-builder-data">([\s\S]*?)<\/script>/.exec(reopenedHtml)[1].replace(/\\u003c/g, '<')
+    );
+    revision = reopenedBootstrap.revision;
+    return reopenedBootstrap.initialDraft;
+  }
+
+  // 1. Switch workflow currency chart from wf-a (numeric amount) to wf-b (no numeric fields).
+  const wfChart = {
+    type: 'chart-panel',
+    heading: 'Spend by dept',
+    source: 'wf-a',
+    groupBy: 'team',
+    sum: 'amount',
+    currency: 'USD',
+    kind: 'bar'
+  };
+  const wfA = {
+    type: 'workflow',
+    id: 'wf-a',
+    heading: 'Spend',
+    fieldLabel: 'Title',
+    initial: 'open',
+    textFields: [{ id: 'team', label: 'Department', required: true }],
+    numberFields: [{ id: 'amount', label: 'Amount', required: true }],
+    states: [{ id: 'open', label: 'Open', next: [] }]
+  };
+  const wfB = {
+    type: 'workflow',
+    id: 'wf-b',
+    heading: 'Requests',
+    fieldLabel: 'Title',
+    initial: 'open',
+    textFields: [{ id: 'category', label: 'Category', required: true }],
+    states: [{ id: 'open', label: 'Open', next: [] }]
+  };
+
+  const wfControls = inspectChart(wfChart, { workflows: [wfA, wfB] });
+  const wfSelect = wfControls.find(c => c.label === 'Workflow source');
+  assert.ok(wfSelect);
+  wfSelect.onChange('wf-b');
+
+  assert.equal(wfChart.source, 'wf-b');
+  assert.equal(wfChart.groupBy, undefined);
+  assert.equal(wfChart.sum, undefined);
+  assert.equal(wfChart.currency, undefined);
+
+  const reopenedWfDef = await validateSaveAndReopen({
+    version: 1,
+    id: 'chart-wf-switch',
+    title: 'Chart Workflow Switch',
+    pages: [
+      { id: 'home', title: 'Home', blocks: [wfChart] },
+      { id: 'work', title: 'Work', blocks: [wfA, wfB] }
+    ]
+  });
+  const savedWfChart = reopenedWfDef.pages[0].blocks[0];
+  assert.equal(savedWfChart.source, 'wf-b');
+  assert.equal(Object.hasOwn(savedWfChart, 'sum'), false);
+  assert.equal(Object.hasOwn(savedWfChart, 'currency'), false);
+
+  // 2. Switch entity currency chart from ent-a (numeric cost) to ent-b (text name only).
+  const entChart = {
+    type: 'chart-panel',
+    heading: 'Entity spend',
+    entitySource: 'ent-a',
+    groupBy: 'dept',
+    sum: 'cost',
+    currency: 'USD',
+    kind: 'horizontalBar'
+  };
+  const entA = {
+    id: 'ent-a',
+    label: 'Expenses',
+    fields: [
+      { id: 'dept', label: 'Department', type: 'text', required: true },
+      { id: 'cost', label: 'Cost', type: 'number', required: true }
+    ]
+  };
+  const entB = {
+    id: 'ent-b',
+    label: 'Teams',
+    fields: [{ id: 'name', label: 'Name', type: 'text', required: true }]
+  };
+
+  const entControls = inspectChart(entChart, { entities: [entA, entB] });
+  const entSelect = entControls.find(c => c.label === 'Entity source');
+  assert.ok(entSelect);
+  entSelect.onChange('ent-b');
+
+  assert.equal(entChart.entitySource, 'ent-b');
+  assert.equal(entChart.groupBy, undefined);
+  assert.equal(entChart.sum, undefined);
+  assert.equal(entChart.currency, undefined);
+
+  const reopenedEntDef = await validateSaveAndReopen({
+    version: 1,
+    id: 'chart-ent-switch',
+    title: 'Chart Entity Switch',
+    entities: [entA, entB],
+    pages: [
+      { id: 'home', title: 'Home', blocks: [entChart] },
+      { id: 'list-a', title: 'A', blocks: [{ type: 'entity-list', id: 'list-a', heading: 'A', entity: 'ent-a', columns: ['dept', 'cost'] }] },
+      { id: 'list-b', title: 'B', blocks: [{ type: 'entity-list', id: 'list-b', heading: 'B', entity: 'ent-b', columns: ['name'] }] }
+    ]
+  });
+  const savedEntChart = reopenedEntDef.pages[0].blocks[0];
+  assert.equal(savedEntChart.entitySource, 'ent-b');
+  assert.equal(Object.hasOwn(savedEntChart, 'sum'), false);
+  assert.equal(Object.hasOwn(savedEntChart, 'currency'), false);
 });
