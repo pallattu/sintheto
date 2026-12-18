@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { builderPath, builderSavePath, builderScriptPath, builderValidatePath } from '../src/application.mjs';
 import { createAppServer, createBuiltinRegistry } from '../src/index.mjs';
 import { createMemoryStorage } from '../src/preview.mjs';
+import { publishRelease, releaseDefinitions } from '../src/releases.mjs';
 import { paletteGroups } from '../src/studio-builder.mjs';
 import { renderVisualUiInspector } from '../src/studio-builder-ui-inspectors.mjs';
 import { createStudioServer, mountShowcaseStudio } from '../src/studio.mjs';
@@ -428,4 +429,129 @@ test('SIN-908: changing chart source clears currency alongside sum and validates
   assert.equal(savedEntChart.entitySource, 'ent-b');
   assert.equal(Object.hasOwn(savedEntChart, 'sum'), false);
   assert.equal(Object.hasOwn(savedEntChart, 'currency'), false);
+});
+
+test('SIN-808: Visual Builder check passes syntax and edits, validates, saves, reopens, previews, and publishes to a released app', async t => {
+  execFileSync(process.execPath, ['--check', 'scripts/check-builder-browser.mjs'], { encoding: 'utf8' });
+
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin808-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const studioDraftDir = join(scratch, 'studio-drafts');
+  const draftAppsDir = join(scratch, 'draft-apps');
+  const releaseDir = join(scratch, 'releases');
+  const releaseDataDir = join(scratch, 'release-data');
+  await mkdir(draftAppsDir, { recursive: true });
+
+  const studio = createStudioServer({ draftDirectory: studioDraftDir });
+  await once(studio.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { studio.close(done); studio.closeAllConnections(); }));
+  const studioOrigin = 'http://127.0.0.1:' + studio.address().port;
+
+  const builderRes = await fetch(studioOrigin + builderPath);
+  assert.equal(builderRes.status, 200);
+  const builderHtml = await builderRes.text();
+  const payloadMatch = builderHtml.match(/<script type="application\/json" id="sintheto-builder-data">([\s\S]*?)<\/script>/);
+  assert.ok(payloadMatch);
+  const initialPayload = JSON.parse(payloadMatch[1].replace(/\\u003c/g, '<'));
+  const starter = initialPayload.starters.find(s => s.id === 'purchase-approvals');
+  assert.ok(starter);
+
+  const edited = structuredClone(starter.definition);
+  const requestsPage = edited.pages.find(p => p.id === 'requests');
+  const workflowBlock = requestsPage.blocks.find(b => b.type === 'workflow');
+  workflowBlock.heading = 'Updated purchase requests';
+  workflowBlock.fieldLabel = 'Equipment request title';
+
+  const validateRes = await fetch(studioOrigin + builderValidatePath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: studioOrigin },
+    body: JSON.stringify({ definition: edited })
+  });
+  assert.equal(validateRes.status, 200);
+  assert.equal((await validateRes.json()).ok, true);
+
+  const saveRes = await fetch(studioOrigin + builderSavePath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: studioOrigin },
+    body: JSON.stringify({ definition: edited, revision: initialPayload.revision })
+  });
+  assert.equal(saveRes.status, 200);
+  const saved = await saveRes.json();
+  assert.equal(saved.ok, true);
+  assert.ok(saved.previewHref);
+
+  const reopenedHtml = await (await fetch(studioOrigin + builderPath)).text();
+  const reopenedMatch = reopenedHtml.match(/<script type="application\/json" id="sintheto-builder-data">([\s\S]*?)<\/script>/);
+  const reopenedPayload = JSON.parse(reopenedMatch[1].replace(/\\u003c/g, '<'));
+  const reopenedWorkflow = reopenedPayload.initialDraft.pages.find(p => p.id === 'requests').blocks.find(b => b.type === 'workflow');
+  assert.equal(reopenedWorkflow.heading, 'Updated purchase requests');
+  assert.equal(reopenedWorkflow.fieldLabel, 'Equipment request title');
+
+  const previewRes = await fetch(studioOrigin + saved.previewHref);
+  assert.equal(previewRes.status, 200);
+  assert.match(await previewRes.text(), /Northline Spend Desk/);
+
+  const exportedRes = await fetch(studioOrigin + '/__sintheto/studio/export');
+  assert.equal(exportedRes.status, 200);
+  await writeFile(join(draftAppsDir, 'northline.json'), await exportedRes.text(), 'utf8');
+
+  const registry = createBuiltinRegistry();
+  const releaseId = await publishRelease({ directory: releaseDir, registry, drafts: draftAppsDir });
+  assert.ok(releaseId);
+
+  const released = createAppServer({
+    registry,
+    dataDirectory: releaseDataDir,
+    getDefinitions: releaseDefinitions({ directory: releaseDir, registry })
+  });
+  await once(released.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { released.close(done); released.closeAllConnections(); }));
+  const releasedOrigin = 'http://127.0.0.1:' + released.address().port;
+
+  const intakeHtml = await (await fetch(releasedOrigin + '/northline/intake')).text();
+  assert.match(intakeHtml, /Equipment request title/);
+  const intakeAction = intakeHtml.match(/<form class="workflow-entry" method="post" action="([^"]+)">/)?.[1];
+  assert.ok(intakeAction, 'Intake page should render workflow submit action');
+
+  const submitRes = await fetch(releasedOrigin + intakeAction, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin: releasedOrigin },
+    body: new URLSearchParams({
+      text: 'Released pump controller',
+      team: 'Facilities',
+      supplier: 'Acme Tools',
+      amount: '4999.99'
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(submitRes.status, 303);
+
+  const requestsRes = await fetch(releasedOrigin + '/northline/requests');
+  const requestsHtml = await requestsRes.text();
+  assert.match(requestsHtml, /Updated purchase requests/);
+  const itemPos = requestsHtml.indexOf('Released pump controller');
+  assert.notEqual(itemPos, -1, 'Submitted request should appear in Updated purchase requests');
+  const itemSlice = requestsHtml.slice(itemPos, requestsHtml.indexOf('</li>', itemPos));
+  const decisionFormMatch = itemSlice.match(/<form class="workflow-decision-form" method="post" action="([^"]+)">([\s\S]*?)<\/form>/);
+  assert.ok(decisionFormMatch, 'Request row should render approve decision form');
+  const [, decisionAction, decisionFormHtml] = decisionFormMatch;
+  const hiddenInputs = Object.fromEntries(
+    [...decisionFormHtml.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map(m => [m[1], m[2]])
+  );
+  assert.equal(hiddenInputs.decision, 'approve-standard');
+
+  const decideRes = await fetch(releasedOrigin + decisionAction, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin: releasedOrigin },
+    body: new URLSearchParams({
+      ...hiddenInputs,
+      approved: 'yes',
+      decisionReason: 'Approved in SIN-808 release lifecycle check'
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(decideRes.status, 303);
+
+  const registerHtml = await (await fetch(releasedOrigin + '/northline/register')).text();
+  assert.match(registerHtml, /Released pump controller[\s\S]*Approved/);
 });

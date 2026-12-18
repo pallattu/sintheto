@@ -201,6 +201,21 @@ export function verifyRelease(argv = process.argv.slice(2)) {
       }
       return { browser, scenarios: scenarios.length };
     }));
+    checks.push(runCheck('builder-browser', () => {
+      if (!opts.browserDriver || !opts.browserOutput) {
+        throw new Error('Provide --browser-driver <directory> and --browser-output <directory> for this check.');
+      }
+      const res = spawnSync(process.execPath, ['scripts/check-builder-browser.mjs', process.cwd(),
+        opts.browserOutput, opts.browserDriver], { encoding: 'utf8', timeout: 120_000 });
+      if (res.status !== 0) {
+        throw new Error(res.error?.message || (res.stderr || res.stdout || 'Builder browser check failed').trim().slice(-1500));
+      }
+      const line = res.stdout.trim().split('\n').find(entry => entry.startsWith('Builder lifecycle:'));
+      if (!line) {
+        throw new Error('The builder browser check did not report lifecycle completion.');
+      }
+      return { lifecycle: line.slice('Builder lifecycle:'.length).trim() };
+    }));
   }
 
   const ok = checks.every(check => check.ok);

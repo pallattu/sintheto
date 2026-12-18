@@ -63,7 +63,10 @@ test('explicit browser verification cannot silently pass without configured test
   assert.equal(missing.status, 1);
   const report = JSON.parse(missing.stdout);
   assert.equal(report.ok, false);
-  assert.deepEqual(report.checks.slice(-1).map(({ name, ok }) => ({ name, ok })), [{ name: 'flagship-browser', ok: false }]);
+  assert.deepEqual(
+    report.checks.slice(-2).map(({ name, ok }) => ({ name, ok })),
+    [{ name: 'flagship-browser', ok: false }, { name: 'builder-browser', ok: false }]
+  );
   assert.match(report.checks.at(-1).detail, /--browser-driver.*--browser-output/);
   const unused = verify('--browser-output', tmpdir());
   assert.equal(unused.status, 1);
@@ -396,6 +399,7 @@ exports.chromium = {
           async newPage() {
             return {
               setDefaultTimeout() {},
+              on() {},
               url() { return 'http://127.0.0.1:0/northline'; },
               async goto() { throw new Error('Simulated flagship browser failure'); },
               async screenshot({ path }) { writeFileSync(path, 'PNG_FAILURE_STUB'); }
@@ -424,9 +428,18 @@ exports.chromium = {
   assert.equal(browserCheck.ok, false);
   assert.match(browserCheck.detail, /Simulated flagship browser failure/);
 
+  const builderCheck = evidence.checks.find(c => c.name === 'builder-browser');
+  assert.equal(builderCheck.ok, false);
+  assert.match(builderCheck.detail, /Simulated flagship browser failure/);
+
   const failurePng = readFileSync(join(browserOut, 'failure-desktop.png'), 'utf8');
   assert.equal(failurePng, 'PNG_FAILURE_STUB');
   const failureMeta = JSON.parse(readFileSync(join(browserOut, 'failure-desktop.json'), 'utf8'));
   assert.equal(failureMeta.mode, 'desktop');
   assert.match(failureMeta.error, /Simulated flagship browser failure/);
+
+  const builderPng = readFileSync(join(browserOut, 'failure-builder.png'), 'utf8');
+  assert.equal(builderPng, 'PNG_FAILURE_STUB');
+  const builderMeta = JSON.parse(readFileSync(join(browserOut, 'failure-builder.json'), 'utf8'));
+  assert.match(builderMeta.error, /Simulated flagship browser failure/);
 });
