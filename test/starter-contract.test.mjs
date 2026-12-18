@@ -61,13 +61,13 @@ test('starter can be previewed before choosing, started blank, reset, and copied
   })).status, 303);
 
   const blueprint = await (await get(studio + '/blueprints/purchase-approvals')).text();
-  assert.match(blueprint, /Starter delivery contract[\s\S]*v1\.1\.0[\s\S]*Procurement leads/);
+  assert.match(blueprint, /Starter delivery contract[\s\S]*v1\.2\.0[\s\S]*Procurement leads/);
   assert.match(blueprint, /href="\/__sintheto\/studio\/starter-preview\/purchase-approvals">Preview starter/);
 
   const previewRes = await get(studio + '/starter-preview/purchase-approvals?device=phone');
   assert.match(previewRes.headers.get('content-security-policy'), /frame-src 'self'/);
   const previewHtml = await previewRes.text();
-  assert.match(previewHtml, /Purchase approvals[\s\S]*v1\.1\.0/);
+  assert.match(previewHtml, /Purchase approvals[\s\S]*v1\.2\.0/);
   assert.match(previewHtml, /class="phone"[^>]+src="\/__sintheto\/studio\/starter-view\/purchase-approvals\/northline"/);
   assert.match(previewHtml, /Use starter with sample data/);
   assert.match(previewHtml, /Start blank \(your own data\)/);

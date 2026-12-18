@@ -167,7 +167,7 @@ function renderIntake(block, route, { locale, entities, readEntity }, issue) {
   const strings = (block.textFields ?? []).map(config => field(config, (attrs, value) => config.choices ?
     select(attrs, value, 'workflow.selectOption', config.choices.map(choice => [choice, t(choice)])) : textInput(attrs, value, ' maxlength="' + workflowTextLimit + '"'))).join('');
   const numbers = (block.numberFields ?? []).map(config => field(config, (attrs, value) =>
-    textInput(attrs, value, issue ? ' inputmode="decimal"' : ' type="number" step="any"'))).join('');
+    textInput(attrs, value, issue ? ' inputmode="decimal"' : (config.currency ? ' type="number" step="0.01"' : ' type="number" step="any"')))).join('');
   return '<form class="workflow-entry" method="post" action="' + route + '">' + focusControl +
     title + references + strings + numbers + '<button type="submit">' + esc(msg(block.intakePage ? 'workflow.submitAndView' : 'workflow.submit')) + '</button></form>';
 }

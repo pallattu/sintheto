@@ -5,7 +5,7 @@ export const entries = [
     id: 'purchase-approvals',
     name: 'Purchase approvals',
     kind: 'workflow',
-    version: '1.1.0',
+    version: '1.2.0',
     showcase: true,
     audience: 'Procurement leads and department budget owners',
     job: 'Route purchase requests by cost threshold, track review deadlines, and keep a traceable decision register.',
@@ -17,6 +17,7 @@ export const entries = [
     fixturePresets: ['sample', 'blank'],
     resetBehavior,
     upgradeNotes: [
+      { version: '1.2.0', summary: 'Declared USD currency precision on Estimated cost before spend routing.', migration: 'No record migration required; existing fixture and demo amounts already use at most two decimal places.' },
       { version: '1.1.0', summary: 'Added 48-hour review deadlines on pending states without changing existing fields.', migration: 'No record migration required; older records without dueAt show No deadline recorded.' },
       { version: '1.0.0', summary: 'Initial split intake, priority review queue, compact decisions, and purchase register.', migration: 'Baseline starter schema.' }
     ]

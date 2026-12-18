@@ -67,7 +67,7 @@ function workflowGuide(block, path) {
       return field.label + (when.op === 'reference-present' ? ' points to an existing record' : ' points to existing record ' + when.value);
     }
     const field = block.numberFields.find(entry => entry.id === when.field);
-    const amount = / \(USD\)$/.test(field.label);
+    const amount = field.currency === 'USD' || / \(USD\)$/.test(field.label);
     return field.label.replace(/ \(USD\)$/, '') + ' ' + operators[when.op] + ' ' +
       (amount ? dollars : number).format(when.value);
   }

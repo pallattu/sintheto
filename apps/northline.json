@@ -61,6 +61,7 @@
       "validation.fieldRequired": "{field} es obligatorio.",
       "validation.fieldAllowedValue": "{field} debe usar un valor permitido.",
       "validation.fieldFiniteNumber": "{field} debe ser un número finito.",
+      "validation.currencyScale": "{field} debe usar como máximo {scale} decimales para {currency}.",
       "validation.workflowRevisionConflict": "Esta decisión no se guardó. Revisa el registro actual antes de intentarlo de nuevo.",
       "validation.transitionUnavailable": "Esta transición ya no está disponible. Revisa el estado actual.",
       "validation.confirmApproval": "Confirma primero la decisión de aprobación.",
@@ -223,7 +224,7 @@
             { "id": "team", "label": "Department", "required": true, "choices": ["Field Operations", "Facilities", "Technology", "Customer Support"] },
             { "id": "supplier", "label": "Supplier", "required": true }
           ],
-          "numberFields": [{ "id": "amount", "label": "Estimated cost (USD)", "required": true }],
+          "numberFields": [{ "id": "amount", "label": "Estimated cost (USD)", "required": true, "currency": "USD" }],
           "states": [
             { "id": "intake", "label": "New request" },
             { "id": "standard-review", "label": "Standard review", "next": ["approved", "declined"] },
