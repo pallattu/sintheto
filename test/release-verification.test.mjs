@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -130,4 +130,147 @@ test('publish conflict detector identifies npm E409 version collisions without m
   assert.equal(isPublishVersionConflict('npm error code E404\n404 Not Found'), false);
   assert.equal(isPublishVersionConflict('npm error code ETIMEDOUT'), false);
   assert.equal(isPublishVersionConflict(''), false);
+});
+
+function extractPublishScript() {
+  const workflow = readFileSync('.github/workflows/publish-npm.yml', 'utf8');
+  const marker = '      - name: Determine npm publish version and publish package';
+  const start = workflow.indexOf(marker);
+  assert.notEqual(start, -1, 'Missing publish step in workflow');
+  const runLine = workflow.indexOf('        run: |', start);
+  assert.notEqual(runLine, -1, 'Missing run block in publish step');
+  const bodyLines = workflow
+    .slice(runLine + '        run: |'.length)
+    .replace(/^\r?\n/, '')
+    .split(/\r?\n/);
+  const scriptLines = [];
+  for (const line of bodyLines) {
+    if (line.length > 0 && !line.startsWith('          ')) break;
+    scriptLines.push(line.startsWith('          ') ? line.slice(10) : '');
+  }
+  return scriptLines.join('\n');
+}
+
+function runWorkflowPublishScenario(t, { scenario, refType = 'branch', refName = 'main', eventName = 'push' }) {
+  const workDir = mkdtempSync(join(tmpdir(), 'sintheto-sin806-'));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+
+  const binDir = join(workDir, 'bin');
+  const homeDir = join(workDir, 'home');
+  const scriptsDir = join(workDir, 'scripts');
+  mkdirSync(binDir, { recursive: true });
+  mkdirSync(homeDir, { recursive: true });
+  mkdirSync(scriptsDir, { recursive: true });
+
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  pkg.version = '0.2.0';
+  writeFileSync(join(workDir, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');
+  writeFileSync(join(scriptsDir, 'next-npm-version.mjs'), readFileSync('scripts/next-npm-version.mjs', 'utf8'));
+
+  const attemptsFile = join(workDir, 'publish-attempts.log');
+  const stubNpmPath = join(binDir, 'npm');
+  writeFileSync(stubNpmPath, `#!/usr/bin/env node
+import { appendFileSync, readFileSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+if (args[0] === 'view') {
+  if (args[2] === 'dist-tags') {
+    process.stdout.write(JSON.stringify({ latest: '0.2.0' }));
+    process.exit(0);
+  }
+  if (args[2] === 'versions') {
+    process.stdout.write(JSON.stringify(['0.2.0']));
+    process.exit(0);
+  }
+}
+
+if (args[0] === 'publish') {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  appendFileSync(process.env.STUB_ATTEMPTS_FILE, pkg.version + '\\n');
+  const scenario = process.env.STUB_SCENARIO;
+  if (scenario === 'conflict-then-success') {
+    if (pkg.version === '0.2.1') {
+      process.stderr.write('npm error code E409\\nnpm error 409 Conflict - Cannot publish over previously published version "0.2.1".\\n');
+      process.exit(1);
+    }
+    process.stdout.write('+ @pallattu/sintheto@' + pkg.version + '\\n');
+    process.exit(0);
+  }
+  if (scenario === 'always-conflict') {
+    process.stderr.write('npm error code E409\\nnpm error 409 Conflict - Cannot publish over previously published version "' + pkg.version + '".\\n');
+    process.exit(1);
+  }
+  if (scenario === 'unrelated-error') {
+    process.stderr.write('npm error code E403\\nnpm error Two-factor authentication required.\\n');
+    process.exit(2);
+  }
+  if (scenario === 'tag-error') {
+    process.stderr.write('npm error code E500\\nnpm error Registry unavailable.\\n');
+    process.exit(1);
+  }
+}
+
+process.stderr.write('Unexpected stub npm call: ' + args.join(' ') + '\\n');
+process.exit(9);
+`);
+  chmodSync(stubNpmPath, 0o755);
+
+  const script = extractPublishScript();
+  const result = spawnSync('bash', ['-c', script], {
+    cwd: workDir,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      HOME: homeDir,
+      PATH: binDir + ':' + (process.env.PATH || ''),
+      NPM_TOKEN: 'stub-token',
+      EVENT_NAME: eventName,
+      REF_TYPE: refType,
+      REF_NAME: refName,
+      INPUT_CHANNEL: 'latest',
+      PUBLISH_RETRY_DELAY_SECONDS: '0',
+      STUB_SCENARIO: scenario,
+      STUB_ATTEMPTS_FILE: attemptsFile
+    }
+  });
+
+  let attempts = [];
+  try {
+    attempts = readFileSync(attemptsFile, 'utf8').trim().split('\n').filter(Boolean);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  const updatedPkg = JSON.parse(readFileSync(join(workDir, 'package.json'), 'utf8'));
+  return { result, attempts, updatedVersion: updatedPkg.version };
+}
+
+test('SIN-806: publish workflow retries npm version conflicts with bounded attempts and fails immediately on unrelated errors', t => {
+  // 1. Version conflict followed by success.
+  const recovered = runWorkflowPublishScenario(t, { scenario: 'conflict-then-success' });
+  assert.equal(recovered.result.status, 0, recovered.result.stderr || recovered.result.stdout);
+  assert.deepEqual(recovered.attempts, ['0.2.1', '0.2.2']);
+  assert.equal(recovered.updatedVersion, '0.2.2');
+  assert.match(recovered.result.stdout, /Version 0\.2\.1 collided on npm registry/);
+
+  // 2. Repeated collisions stop after 5 bounded attempts and fail CI.
+  const exhausted = runWorkflowPublishScenario(t, { scenario: 'always-conflict' });
+  assert.equal(exhausted.result.status, 1);
+  assert.deepEqual(exhausted.attempts, ['0.2.1', '0.2.2', '0.2.3', '0.2.4', '0.2.5']);
+  assert.match(exhausted.result.stdout + exhausted.result.stderr, /409 Conflict/);
+
+  // 3. Unrelated failure does not retry and propagates exact non-zero exit code.
+  const unrelated = runWorkflowPublishScenario(t, { scenario: 'unrelated-error' });
+  assert.equal(unrelated.result.status, 2);
+  assert.deepEqual(unrelated.attempts, ['0.2.1']);
+  assert.match(unrelated.result.stdout + unrelated.result.stderr, /E403/);
+
+  // 4. Tag release publish failure propagates to CI.
+  const tagFail = runWorkflowPublishScenario(t, {
+    scenario: 'tag-error',
+    refType: 'tag',
+    refName: 'v0.3.0'
+  });
+  assert.equal(tagFail.result.status, 1);
+  assert.deepEqual(tagFail.attempts, ['0.3.0']);
+  assert.match(tagFail.result.stdout + tagFail.result.stderr, /E500/);
 });
