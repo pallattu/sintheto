@@ -98,6 +98,10 @@ test('Visual Studio Builder serves three-pane workspace, starter payloads, and d
   assert.match(js, /THEME_PRESETS/);
   assert.match(js, /renderSvgChart/);
   assert.match(js, /renderBlockPreview/);
+  assert.match(js, /renderVisualUiInspector/);
+  for (const uiType of ['kanban-board', 'schedule-view', 'calendar-view', 'timeline-view', 'chart-panel', 'deck-panel', 'query-builder', 'data-ingest', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane']) {
+    assert.ok(js.includes("case '" + uiType + "':"), 'Missing UI inspector branch for ' + uiType);
+  }
   assert.match(csp, /connect-src 'self'/);
   assert.equal(bootstrap.localMode, true);
   assert.ok(Array.isArray(bootstrap.installedCapabilities) && bootstrap.installedCapabilities.includes('text'));

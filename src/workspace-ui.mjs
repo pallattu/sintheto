@@ -37,6 +37,8 @@ export const appCss = `
 .layout-regions>.layout-content{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
 .theme-component{display:contents}
 .app-body pre{white-space:pre-wrap;overflow-wrap:anywhere}
+input[hidden],select[hidden],label[hidden]{display:none}
+.pallattu-input-mount{display:block;width:100%;min-width:0}
 
 .app-masthead{background:var(--sin-navigation-surface,var(--sin-surface));border-bottom:1px solid var(--sin-border)}
 .app-masthead-inner{display:flex;align-items:center;justify-content:space-between;gap:.6rem 1.2rem;width:min(100%,74rem);min-height:4.5rem;margin-inline:auto;padding:.8rem var(--gutter)}
@@ -60,22 +62,22 @@ export const appCss = `
 .app-body .preview-note strong{color:var(--sin-text)}
 
 .app-body :is(input,select,textarea,button){max-width:100%;font:inherit}
-.app-body :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){min-width:0;width:100%;min-height:2.65rem;padding:.52rem .68rem;border:1px solid var(--sin-input-border);border-radius:.65rem;background:var(--sin-surface);color:var(--sin-text)}
+.app-body :is(input:not([type=checkbox],[type=radio],[type=hidden],[class*="pui-"]),select:not([class*="pui-"]),textarea:not([class*="pui-"])){min-width:0;width:100%;min-height:2.65rem;padding:.52rem .68rem;border:1px solid var(--sin-input-border);border-radius:.65rem;background:var(--sin-surface);color:var(--sin-text)}
 .app-body :is(input[type=checkbox],input[type=radio]){width:1.05em;height:1.05em;margin:0;vertical-align:middle;accent-color:var(--sin-accent)}
-.app-body button{min-height:2.65rem;padding:.52rem .92rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent-surface);color:var(--sin-accent-text);font-size:.88rem;font-weight:690;cursor:pointer}
-.app-body button:hover{box-shadow:inset 0 0 0 1px var(--sin-accent)}
+.app-body button:not([class*="pui-"]){min-height:2.65rem;padding:.52rem .92rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent-surface);color:var(--sin-accent-text);font-size:.88rem;font-weight:690;cursor:pointer}
+.app-body button:not([class*="pui-"]):hover{box-shadow:inset 0 0 0 1px var(--sin-accent)}
 .app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:.8rem}
-.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) label{display:grid;gap:.3rem;min-width:0;color:var(--sin-text);font-size:.86rem;font-weight:630}
+.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) label:not([class*="pui-"]){display:grid;gap:.3rem;min-width:0;color:var(--sin-text);font-size:.86rem;font-weight:630}
 .app-body .entity-entry label.entity-checkbox{display:inline-flex;align-items:center;gap:.45rem;grid-column:1/-1}
-.app-body .workflow-entry label{margin-bottom:.3rem}
+.app-body .workflow-entry label:not([class*="pui-"]){margin-bottom:.3rem}
 .app-body form.workflow-entry{align-items:start}
-.workflow-entry button{align-self:end}
+.workflow-entry>button{align-self:end}
 .app-body .workflow-entry [aria-invalid="true"]{border-color:#bd5669}
 .workflow-field-error{display:block;margin-top:.3rem;color:var(--sin-text);font-size:.82rem;font-weight:650}
 .app-body .workflow-confirmation{flex:1 0 100%;margin:0 0 .35rem;padding:.55rem .8rem;border-inline-start:.25rem solid var(--sin-success-text);border-radius:.35rem;color:var(--sin-text);background:var(--sin-success-surface);font-weight:650}
 .app-page-heading>.workflow-confirmation{margin-top:.8rem}
 .app-body .workflow-form-error{padding:.7rem .85rem;border:1px solid #bd5669;border-radius:.65rem;color:var(--sin-text);background:var(--sin-canvas)}
-.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) button{justify-self:start;background:var(--sin-accent);color:var(--sin-canvas);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(15,23,42,.12);transition:background-color .14s ease,box-shadow .14s ease}
+.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form)>button,.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) button[type="submit"]{justify-self:start;background:var(--sin-accent);color:var(--sin-canvas);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(15,23,42,.12);transition:background-color .14s ease,box-shadow .14s ease}
 .app-body .workflow-entry{margin:0 0 1.25rem}
 .workflow-entry+.empty-state,.entity-entry+.empty-state{margin-top:1rem}
 .workflow-rows,.entity-saved,.records-list{display:grid;gap:var(--app-row-gap,.65rem);margin:0;padding:0;list-style:none}

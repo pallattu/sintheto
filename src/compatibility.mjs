@@ -101,13 +101,13 @@ export const compatibilityMatrix = Object.freeze({
     '@pallattu/ui': Object.freeze({
       id: '@pallattu/ui',
       supportedVersions: Object.freeze(['1.6.0']),
-      capabilities: Object.freeze(['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane']),
+      capabilities: Object.freeze(['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane', 'entity-form', 'form', 'workflow-intake', 'workflow']),
       connectors: Object.freeze({}),
       permissions: Object.freeze([]),
       configuration: 'Install @pallattu/ui (1.6.0) and call registerPallattuUi(registry) or enablePallattuShowcasePacks(registry).',
-      dataAccess: 'Receives projected block content and inherits app brand palette tokens via --pd-* CSS custom properties.',
-      upgradeBehavior: 'Progressively enhances Kanban, calendar, timeline, navigation, disclosure, overlay, and workflow toast blocks while keeping SSR fallbacks intact.',
-      fallback: 'Zero-dependency server-rendered HTML fallbacks inside [data-*-fallback] and #workflow-action-confirmation stay interactive without scripts.'
+      dataAccess: 'Receives projected block content and form choices while inheriting app brand palette tokens via --pd-* CSS custom properties.',
+      upgradeBehavior: 'Progressively enhances Kanban, calendar, timeline, navigation, disclosure, overlay, date/combobox form inputs, and workflow toast blocks with all 14 interactive controllers.',
+      fallback: 'Zero-dependency server-rendered HTML fallbacks inside [data-*-fallback], native <input type="date">/<select>, and #workflow-action-confirmation stay interactive without scripts.'
     })
   })
 });

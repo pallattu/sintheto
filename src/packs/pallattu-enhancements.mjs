@@ -296,7 +296,7 @@ export function registerPallattuIngest(registry, options = {}) {
 
 function buildUiScript(vendorPath) {
   return `import "${vendorPath}";
-const { PallattuKanban, PallattuCalendar, PallattuTimeline, PallattuTabs, PallattuAccordion, PallattuStepper, PallattuTree, PallattuCommand, PallattuDialog, PallattuMenu, PallattuSplitPane, PallattuToastRegion } = globalThis.PallattuUi;
+const { PallattuKanban, PallattuCalendar, PallattuTimeline, PallattuTabs, PallattuAccordion, PallattuStepper, PallattuTree, PallattuCommand, PallattuDialog, PallattuMenu, PallattuSplitPane, PallattuDatePicker, PallattuCombobox, PallattuToastRegion } = globalThis.PallattuUi;
 const theme = document.body.style.colorScheme === "dark" ? "dark" : "light";
 function hydrateLinks(fallback, spec) {
   if (!fallback) return spec;
@@ -350,6 +350,66 @@ for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label, extra] of uiS
     }
   }
 }
+for (const dateInput of document.querySelectorAll('form.entity-entry input[type="date"], form.workflow-entry input[type="date"]')) {
+  const mount = document.createElement("div");
+  mount.className = "pallattu-input-mount";
+  const parentLabel = dateInput.parentElement?.tagName === "LABEL" ? dateInput.parentElement : null;
+  const labelText = parentLabel ? Array.from(parentLabel.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim() : "";
+  if (parentLabel) parentLabel.before(mount);
+  else dateInput.after(mount);
+  try {
+    new PallattuDatePicker(mount, {
+      name: dateInput.name,
+      ...(labelText ? { label: labelText } : {}),
+      value: dateInput.value || null,
+      clearable: !dateInput.required,
+      theme,
+      onChange: ({ value }) => { dateInput.value = value || ""; }
+    });
+    dateInput.hidden = true;
+    dateInput.disabled = true;
+    if (parentLabel) parentLabel.hidden = true;
+  } catch (error) {
+    mount.remove();
+    dateInput.hidden = false;
+    dateInput.disabled = false;
+    if (parentLabel) parentLabel.hidden = false;
+    console.error("Sintheto could not enhance date picker:", error);
+  }
+}
+for (const selectEl of document.querySelectorAll("form.entity-entry select, form.workflow-entry select")) {
+  const allOptions = Array.from(selectEl.options);
+  const blankOpt = allOptions.find(opt => !opt.value);
+  const choices = allOptions.filter(opt => Boolean(opt.value)).map(opt => ({ value: opt.value, label: opt.textContent || opt.value }));
+  const isBoolean = choices.length === 2 && choices[0].value === "true" && choices[1].value === "false";
+  if (!choices.length || isBoolean) continue;
+  const mount = document.createElement("div");
+  mount.className = "pallattu-input-mount";
+  const parentLabel = selectEl.parentElement?.tagName === "LABEL" ? selectEl.parentElement : null;
+  const labelText = parentLabel ? Array.from(parentLabel.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim() : "";
+  if (parentLabel) parentLabel.before(mount);
+  else selectEl.after(mount);
+  try {
+    new PallattuCombobox(mount, {
+      name: selectEl.name,
+      ...(labelText ? { label: labelText } : {}),
+      value: selectEl.value || null,
+      placeholder: blankOpt?.textContent?.trim() || "Select an option...",
+      options: choices,
+      theme,
+      onChange: ({ values }) => { selectEl.value = values[0] || ""; }
+    });
+    selectEl.hidden = true;
+    selectEl.disabled = true;
+    if (parentLabel) parentLabel.hidden = true;
+  } catch (error) {
+    mount.remove();
+    selectEl.hidden = false;
+    selectEl.disabled = false;
+    if (parentLabel) parentLabel.hidden = false;
+    console.error("Sintheto could not enhance combobox:", error);
+  }
+}
 const confirmBanner = document.getElementById("workflow-action-confirmation");
 const confirmMessage = confirmBanner?.textContent?.trim();
 if (confirmMessage && PallattuToastRegion) {
@@ -372,7 +432,7 @@ if (confirmMessage && PallattuToastRegion) {
 export function registerUiWithModule(registry, moduleSource, { version = pallattuVersion } = {}) {
   assertVersion('ui', version);
   const vendorPath = '/__sintheto/pallattu-ui-' + version + '.mjs';
-  for (const capability of ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane']) {
+  for (const capability of ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane', 'entity-form', 'form', 'workflow-intake', 'workflow']) {
     registry.addScript(capability, uiMountPath);
   }
   return new Map([[vendorPath, moduleSource], [uiMountPath, buildUiScript(vendorPath)]]);

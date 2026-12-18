@@ -2792,11 +2792,26 @@ function renderInspector() {
     }
 
     default: {
-      if (Object.hasOwn(selectedBlock, 'heading')) {
-        card.appendChild(makeTextInputRow('Heading', selectedBlock.heading, val => {
-          const next = val.trim();
-          if (next) commitMutation(() => { selectedBlock.heading = next; });
-        }));
+      if (!renderVisualUiInspector(card, selectedBlock, {
+        entities,
+        workflows,
+        pages,
+        regularPages,
+        commitMutation,
+        toSlug,
+        makeTextInputRow,
+        makeSelectRow,
+        makeCheckRow,
+        makeCheckGridRow,
+        makeDivider,
+        makeSectionHead
+      })) {
+        if (Object.hasOwn(selectedBlock, 'heading')) {
+          card.appendChild(makeTextInputRow('Heading', selectedBlock.heading, val => {
+            const next = val.trim();
+            if (next) commitMutation(() => { selectedBlock.heading = next; });
+          }));
+        }
       }
       break;
     }

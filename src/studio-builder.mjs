@@ -17,6 +17,7 @@ const loadBuilderSource = file => stripModuleExports(readFileSync(new URL(file, 
 export const builderScript = [
   loadBuilderSource('./studio-builder-flow.mjs'),
   loadBuilderSource('./studio-builder-flow-ui.mjs'),
+  loadBuilderSource('./studio-builder-ui-inspectors.mjs'),
   readFileSync(new URL('./studio-builder-client.mjs', import.meta.url), 'utf8')
 ].join('\n');
 

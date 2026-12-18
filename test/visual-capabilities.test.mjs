@@ -426,7 +426,7 @@ test('visual capabilities validate links, reject invalid bindings, and render ze
 
 test('Pallattu 1.5.0 and 1.6.0 enhancement modules register local scripts and pass module syntax checks', async t => {
   const registry = createBuiltinRegistry();
-  const uiStub = 'globalThis.PallattuUi={PallattuKanban:class{},PallattuCalendar:class{},PallattuTimeline:class{},PallattuTabs:class{},PallattuAccordion:class{},PallattuStepper:class{},PallattuTree:class{},PallattuCommand:class{},PallattuDialog:class{},PallattuMenu:class{},PallattuSplitPane:class{},PallattuToastRegion:class{}};';
+  const uiStub = 'globalThis.PallattuUi={PallattuKanban:class{},PallattuCalendar:class{},PallattuTimeline:class{},PallattuTabs:class{},PallattuAccordion:class{},PallattuStepper:class{},PallattuTree:class{},PallattuCommand:class{},PallattuDialog:class{},PallattuMenu:class{},PallattuSplitPane:class{},PallattuDatePicker:class{},PallattuCombobox:class{},PallattuToastRegion:class{}};';
   const assets = new Map([
     ...registerChartWithModule(registry, 'globalThis.PallattuCharts={PallattuChart:class{}};', { version: '1.6.0' }),
     ...registerScheduleWithModule(registry, 'export class PallattuSchedule {}', { version: '1.6.0' }),
@@ -437,8 +437,10 @@ test('Pallattu 1.5.0 and 1.6.0 enhancement modules register local scripts and pa
 
   assert.match(assets.get('/__sintheto/pallattu-chart-client.mjs'), /globalThis\.PallattuCharts/);
   assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /globalThis\.PallattuUi/);
+  assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /PallattuDatePicker/);
+  assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /PallattuCombobox/);
   assert.match(assets.get('/__sintheto/pallattu-ui-client.mjs'), /PallattuToastRegion/);
-  const uiCapabilities = ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane'];
+  const uiCapabilities = ['kanban-board', 'calendar-view', 'timeline-view', 'tabs-panel', 'accordion-panel', 'stepper-panel', 'tree-view', 'command-palette', 'dialog-panel', 'action-menu', 'split-pane', 'entity-form', 'form', 'workflow-intake', 'workflow'];
   for (const capability of uiCapabilities) {
     assert.ok(registry.get(capability).scripts.includes('/__sintheto/pallattu-ui-client.mjs'), 'Missing UI script on ' + capability);
   }
@@ -515,6 +517,9 @@ test('all 8 showcase apps expose distinct layout shells and visual capabilities'
   assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="schedule-view"/);
   assert.match(await (await fetch(origin + '/meridian-ops/schedule')).text(), /class="data-ingest-panel"/);
   assert.match(await (await fetch(origin + '/northline')).text(), /class="split-pane-panel"/);
+  assert.match(await (await fetch(origin + '/northline/intake')).text(), /<select id="field-spend\.team" name="team"/);
+  assert.match(await (await fetch(origin + '/ministry-hub/plan')).text(), /<input type="date" name="date"/);
+  assert.match(await (await fetch(origin + '/ministry-hub/plan')).text(), /<select name="service"/);
   assert.match(await (await fetch(origin + '/hospital-facilities')).text(), /class="dialog-panel"/);
   assert.match(await (await fetch(origin + '/service-desk')).text(), /class="action-menu-panel"/);
   assert.match(await (await fetch(origin + '/pulse-portal')).text(), /class="tabs-panel"/);
