@@ -2,6 +2,20 @@
 
 All notable changes to Sintheto are documented in this file.
 
+## Unreleased
+
+### Reliability and coordinated transactions
+- Fenced version commit slots, atomic exclusive collection locks (`linkSync`), lock-ownership checks across coordinated mutations, and expired-lease rejection in `src/storage-coordinated.mjs` (`SIN-514`).
+- Defaulted `createAppServer({ dataDirectory })` to coordinated storage with HTTP `409` contention detection on writes and exclusive worker lease gating across processes (`SIN-515`).
+- Added connection-scoped throttling, persisted permissions, ambiguous write-timeout preservation (`uncertain: true`), and strict replay state guards in `src/connectors.mjs`, `src/delivery-jobs.mjs`, and `examples/webhook-connector/` (`SIN-709`, `SIN-710`, `SIN-711`).
+- Enforced `USD` decimal precision on Northline and `purchase-approvals` (`SIN-027`), cleared stale chart `currency` settings when changing source in the Builder inspector (`SIN-908`), and aligned Kanban card destination overrides (`SIN-313`).
+- Fixed `@pallattu/ui` progressive-enhancement label lookup (`findAssociatedLabel`) so `PallattuCombobox` and `PallattuDatePicker` preserve sibling `<label for="...">` associations on `workflow-entry` forms and restore them on mount failure (`SIN-809`).
+
+### Release verification and publishing
+- Fixed `set -euo pipefail` conflict-retry exit handling in `.github/workflows/publish-npm.yml` (`SIN-806`) and clarified dist-tag channels (`main` pushes and `v*.*.*` tags publish to `@latest`; manual dispatch supports `@canary`).
+- Added PR and pre-publish CI Chromium checks (`--with-browser`) running desktop/phone flagship scenarios (`SIN-807`) plus end-to-end Visual Builder lifecycle verification (`scripts/check-builder-browser.mjs`, `SIN-808`) without adding runtime or dev dependencies.
+- Added exact candidate tarball packing, isolated offline install smoke tests, and SHA-256 verification (`scripts/verify-npm-candidate.mjs`, `SIN-810`), plus real `@pallattu/*@1.6.0` vs HTML fallback parity browser verification (`scripts/check-pallattu-packs-browser.mjs`, `SIN-809`).
+
 ## 0.2.0 (2026-12-15)
 
 ### Visual Studio Builder and forms

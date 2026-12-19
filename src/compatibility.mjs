@@ -27,9 +27,9 @@ export const compatibilityMatrix = Object.freeze({
       capabilities: Object.freeze(['table']),
       connectors: Object.freeze({}),
       permissions: Object.freeze([]),
-      configuration: 'Install @pallattu/table (0.4.0 or 0.5.0) and call registerPallattuTable(registry) on host startup.',
+      configuration: 'Install a supported @pallattu/table version (0.4.0 through 1.6.0) and call registerPallattuTable(registry) on host startup.',
       dataAccess: 'Receives only projected workflow keys (id, text, state) with editing and export disabled.',
-      upgradeBehavior: '0.4.0 to 0.5.0 preserves PallattuTable(mount, config) while requiring verified exact dependency manifests.',
+      upgradeBehavior: '0.4.0 through 1.6.0 preserves PallattuTable(mount, config) while requiring verified exact dependency manifests.',
       fallback: 'Server-rendered HTML table inside [data-table-fallback] stays interactive without enhancement scripts.'
     }),
     '@pallattu/charts': Object.freeze({
@@ -38,9 +38,9 @@ export const compatibilityMatrix = Object.freeze({
       capabilities: Object.freeze(['chart']),
       connectors: Object.freeze({}),
       permissions: Object.freeze([]),
-      configuration: 'Install @pallattu/charts (0.4.0 or 0.5.0) and call registerPallattuChart(registry) on host startup.',
+      configuration: 'Install a supported @pallattu/charts version (0.4.0 through 1.6.0) and call registerPallattuChart(registry) on host startup.',
       dataAccess: 'Receives only aggregated workflow counts ({ state, count }); raw records are never serialized.',
-      upgradeBehavior: '0.4.0 to 0.5.0 preserves PallattuChart(mount, config) and bar/line/pie chart kinds.',
+      upgradeBehavior: '0.4.0 through 1.6.0 preserves PallattuChart(mount, config) and bar/line/pie chart kinds.',
       fallback: 'Accessible HTML counts table (countsTable) renders state totals even when client scripts fail or are absent.'
     }),
     '@pallattu/deck': Object.freeze({
