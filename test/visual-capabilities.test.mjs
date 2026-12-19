@@ -704,3 +704,147 @@ test('SIN-313: kanban board honors detailPage override, workflow without detailP
   assert.equal(detailRes.status, 200);
   assert.match(await detailRes.text(), /Board override details/);
 });
+
+test('SIN-809: Pallattu packs check passes syntax, resolves associated labels on workflow forms, and preserves enhanced/fallback parity', async t => {
+  execFileSync(process.execPath, ['--check', 'scripts/check-pallattu-packs-browser.mjs'], { encoding: 'utf8' });
+
+  const seededDepartments = [
+    { id: 'dept-ops', createdAt: '2026-01-01T00:00:00.000Z', values: { name: 'Operations' } },
+    { id: 'dept-tech', createdAt: '2026-01-01T00:00:00.000Z', values: { name: 'Technology' } }
+  ];
+  const blueprint = {
+    version: 1,
+    id: 'pack-parity',
+    title: 'Pallattu Pack Parity',
+    entities: [
+      { id: 'departments', label: 'Department', fields: [{ id: 'name', label: 'Department name', type: 'text', required: true }] },
+      {
+        id: 'work-items',
+        label: 'Work item',
+        fields: [
+          { id: 'title', label: 'Title', type: 'text', required: true },
+          { id: 'due', label: 'Due date', type: 'date', required: true },
+          { id: 'department', label: 'Department', type: 'reference', target: 'departments', required: true },
+          { id: 'amount', label: 'Budget (USD)', type: 'number', currency: 'USD', required: true }
+        ]
+      }
+    ],
+    pages: [
+      {
+        id: 'home',
+        title: 'Work intake',
+        selections: [{ id: 'selected-item', entity: 'work-items' }],
+        blocks: [
+          { type: 'entity-form', id: 'create-item', heading: 'Log work item', entity: 'work-items' },
+          { type: 'entity-list', id: 'work-list', heading: 'Work items', entity: 'work-items', selection: 'selected-item', columns: ['title', 'due', 'department', 'amount'] },
+          { type: 'entity-detail', heading: 'Work item details', selection: 'selected-item' }
+        ]
+      },
+      {
+        id: 'queue',
+        title: 'Approval queue',
+        blocks: [{
+          type: 'workflow',
+          id: 'requests',
+          heading: 'Approval queue',
+          fieldLabel: 'Request title',
+          initial: 'submitted',
+          detailPage: 'approval-detail',
+          textFields: [{ id: 'team', label: 'Department', choices: ['Operations', 'Technology'], required: true }],
+          numberFields: [{ id: 'amount', label: 'Budget (USD)', currency: 'USD', required: true }],
+          states: [
+            { id: 'submitted', label: 'Submitted', next: ['approved'] },
+            { id: 'escalated', label: 'Escalated review', next: ['approved'] },
+            { id: 'approved', label: 'Approved' }
+          ],
+          events: {
+            created: [
+              { type: 'require', when: { op: 'gt', field: 'amount', value: 0 }, message: 'Budget must be greater than $0.' },
+              { type: 'if', when: { op: 'gte', field: 'amount', value: 5000 }, then: [{ type: 'set-state', state: 'escalated' }] }
+            ]
+          }
+        }]
+      },
+      {
+        id: 'board',
+        title: 'Approval board',
+        blocks: [{ type: 'kanban-board', heading: 'Approval board', source: 'requests', detailPage: 'approval-detail', fields: ['team', 'amount'] }]
+      },
+      {
+        id: 'approval-detail',
+        title: 'Approval details',
+        recordSource: 'requests',
+        blocks: [{ type: 'record', heading: 'Approval summary', columns: ['team', 'amount'] }]
+      }
+    ]
+  };
+
+  async function exercise(enhanced) {
+    const registry = createBuiltinRegistry();
+    const assets = enhanced ? registerUiWithModule(registry, '/* ui */', { version: '1.6.0' }) : undefined;
+    const app = validate(structuredClone(blueprint), registry);
+    const storage = createMemoryStorage();
+    storage.save('entity', app.id, 'departments', structuredClone(seededDepartments));
+
+    const server = createAppServer({ registry, assets, storage, getDefinitions: () => ({ apps: new Map([[app.id, app]]), errors: [] }) });
+    await once(server.listen(0, '127.0.0.1'), 'listening');
+    t.after(() => new Promise(done => { server.close(done); server.closeAllConnections(); }));
+    const origin = 'http://127.0.0.1:' + server.address().port;
+
+    if (enhanced) {
+      const uiScript = await (await fetch(origin + '/__sintheto/pallattu-ui-client.mjs')).text();
+      assert.match(uiScript, /function findAssociatedLabel/);
+      assert.match(uiScript, /el\.labels\?\.\[0\]/);
+      assert.match(uiScript, /if \(labelEl\) labelEl\.hidden = true/);
+      assert.match(uiScript, /if \(labelEl\) labelEl\.hidden = false/);
+    }
+
+    const entityRes = await fetch(origin + '/pack-parity/create-item', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+      body: new URLSearchParams({ title: 'Server rack upgrade', due: '2026-12-20', department: 'dept-tech', amount: '4999.99' }),
+      redirect: 'manual'
+    });
+    assert.equal(entityRes.status, 303);
+
+    const queueHtml = await (await fetch(origin + '/pack-parity/queue')).text();
+    assert.equal(queueHtml.includes('/__sintheto/pallattu-ui-client.mjs'), enhanced);
+    const queueAction = queueHtml.match(/<form class="workflow-entry" method="post" action="([^"]+)">/)?.[1];
+    assert.ok(queueAction);
+
+    const invalidWorkflowRes = await fetch(origin + queueAction, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+      body: new URLSearchParams({ text: 'UPS battery replacement', team: 'Operations', amount: '-5' })
+    });
+    assert.equal(invalidWorkflowRes.status, 422);
+    const invalidHtml = await invalidWorkflowRes.text();
+    assert.match(invalidHtml, /value="UPS battery replacement"/);
+    assert.match(invalidHtml, /<option value="Operations" selected>/);
+
+    const validWorkflowRes = await fetch(origin + queueAction, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+      body: new URLSearchParams({ text: 'UPS battery replacement', team: 'Operations', amount: '5000.00' }),
+      redirect: 'manual'
+    });
+    assert.equal(validWorkflowRes.status, 303);
+
+    const boardHtml = await (await fetch(origin + '/pack-parity/board')).text();
+    const linkMatch = boardHtml.match(/href="(\/pack-parity\/approval-detail\/[^"]+)"/);
+    assert.ok(linkMatch);
+    assert.equal((await fetch(origin + linkMatch[1])).status, 200);
+
+    return {
+      entities: storage.read('entity', app.id, 'work-items').map(({ id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...rest }) => rest),
+      workflows: storage.read('workflow', app.id, 'requests').map(({ id: _id, createdAt: _createdAt, updatedAt: _updatedAt, history = [], ...rest }) => ({
+        ...rest,
+        history: history.map(({ at: _at, ...entry }) => entry)
+      }))
+    };
+  }
+
+  const enhancedRecords = await exercise(true);
+  const fallbackRecords = await exercise(false);
+  assert.deepEqual(enhancedRecords, fallbackRecords);
+});

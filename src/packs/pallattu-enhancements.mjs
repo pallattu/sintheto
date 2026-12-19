@@ -350,12 +350,24 @@ for (const [selector, dataKey, mountSel, fallbackSel, Ctor, label, extra] of uiS
     }
   }
 }
+function findAssociatedLabel(el) {
+  if (el.parentElement?.tagName === "LABEL") return { labelEl: el.parentElement, isWrapper: true };
+  const linked = el.labels?.[0] || (el.id ? document.querySelector('label[for="' + CSS.escape(el.id) + '"]') : null);
+  return linked ? { labelEl: linked, isWrapper: false } : { labelEl: null, isWrapper: false };
+}
+function extractLabelText(labelEl, isWrapper) {
+  if (!labelEl) return "";
+  if (isWrapper) {
+    return Array.from(labelEl.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim();
+  }
+  return (labelEl.textContent || "").trim();
+}
 for (const dateInput of document.querySelectorAll('form.entity-entry input[type="date"], form.workflow-entry input[type="date"]')) {
   const mount = document.createElement("div");
   mount.className = "pallattu-input-mount";
-  const parentLabel = dateInput.parentElement?.tagName === "LABEL" ? dateInput.parentElement : null;
-  const labelText = parentLabel ? Array.from(parentLabel.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim() : "";
-  if (parentLabel) parentLabel.before(mount);
+  const { labelEl, isWrapper } = findAssociatedLabel(dateInput);
+  const labelText = extractLabelText(labelEl, isWrapper);
+  if (isWrapper && labelEl) labelEl.before(mount);
   else dateInput.after(mount);
   try {
     new PallattuDatePicker(mount, {
@@ -368,12 +380,12 @@ for (const dateInput of document.querySelectorAll('form.entity-entry input[type=
     });
     dateInput.hidden = true;
     dateInput.disabled = true;
-    if (parentLabel) parentLabel.hidden = true;
+    if (labelEl) labelEl.hidden = true;
   } catch (error) {
     mount.remove();
     dateInput.hidden = false;
     dateInput.disabled = false;
-    if (parentLabel) parentLabel.hidden = false;
+    if (labelEl) labelEl.hidden = false;
     console.error("Sintheto could not enhance date picker:", error);
   }
 }
@@ -385,9 +397,9 @@ for (const selectEl of document.querySelectorAll("form.entity-entry select, form
   if (!choices.length || isBoolean) continue;
   const mount = document.createElement("div");
   mount.className = "pallattu-input-mount";
-  const parentLabel = selectEl.parentElement?.tagName === "LABEL" ? selectEl.parentElement : null;
-  const labelText = parentLabel ? Array.from(parentLabel.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim() : "";
-  if (parentLabel) parentLabel.before(mount);
+  const { labelEl, isWrapper } = findAssociatedLabel(selectEl);
+  const labelText = extractLabelText(labelEl, isWrapper);
+  if (isWrapper && labelEl) labelEl.before(mount);
   else selectEl.after(mount);
   try {
     new PallattuCombobox(mount, {
@@ -401,12 +413,12 @@ for (const selectEl of document.querySelectorAll("form.entity-entry select, form
     });
     selectEl.hidden = true;
     selectEl.disabled = true;
-    if (parentLabel) parentLabel.hidden = true;
+    if (labelEl) labelEl.hidden = true;
   } catch (error) {
     mount.remove();
     selectEl.hidden = false;
     selectEl.disabled = false;
-    if (parentLabel) parentLabel.hidden = false;
+    if (labelEl) labelEl.hidden = false;
     console.error("Sintheto could not enhance combobox:", error);
   }
 }
