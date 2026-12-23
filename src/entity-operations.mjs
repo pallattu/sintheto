@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { canAccessEntityRecord, canReadEntityField, canWriteEntity, entityScopeMatches, redactEntityRecord } from './access.mjs';
 import { readEntityForm } from './entities.mjs';
 import { previewEntityCsvImport } from './entity-csv.mjs';
 import { fingerprint } from './fingerprint.mjs';
@@ -23,16 +24,21 @@ function uniqueConflict(entity, rows, values, except) {
 
 // All mutations go through the same synchronous read/validate/write path.
 // Storage is scoped by app in the caller.
-export function createEntityOperations({ entities, readEntity, saveEntity, now = Date.now }) {
+export function createEntityOperations({ entities, readEntity, saveEntity, actor, now = Date.now }) {
   const definition = entityId => {
     const entity = entities.get(entityId);
     if (!entity) throw new Error('Unknown entity collection: ' + entityId);
     return entity;
   };
+  const denyWrite = () => ({ status: 403, message: 'This account cannot modify these records.' });
+  const denyScope = () => ({ status: 403, message: 'This account cannot access records outside its scope.' });
   function create(entityId, form, copyChildren) {
     const entity = definition(entityId);
-    const parsed = readEntityForm(entity, form, readEntity);
+    if (!canWriteEntity(entity, actor)) return denyWrite();
+    const writableFields = entity.fields.filter(field => canReadEntityField(field, actor, entity));
+    const parsed = readEntityForm(entity, form, readEntity, { fields: writableFields });
     if (parsed.error) return { status: 422, message: parsed.error, messageId: parsed.messageId, messageParams: parsed.messageParams };
+    if (!entityScopeMatches(entity, parsed.values, actor)) return denyScope();
     const rows = readEntity(entityId);
     if (rows.length >= limit) return { status: 409, messageId: 'validation.entityLimit', message: 'This local demo supports 1,000 records per entity.' };
     const conflict = uniqueConflict(entity, rows, parsed.values);
@@ -82,12 +88,17 @@ export function createEntityOperations({ entities, readEntity, saveEntity, now =
   }
   function update(entityId, recordId, form) {
     const entity = definition(entityId);
+    if (!canWriteEntity(entity, actor)) return denyWrite();
     const rows = readEntity(entityId);
     const index = rows.findIndex(row => row.id === recordId);
     if (index === -1) return { status: 404, messageId: 'validation.notFound', message: 'Record not found.' };
-    const parsed = readEntityForm(entity, form, readEntity);
+    if (!canAccessEntityRecord(entity, rows[index], actor)) return denyScope();
+    const readableFields = entity.fields.filter(field => canReadEntityField(field, actor, entity));
+    const hiddenFields = entity.fields.filter(field => !canReadEntityField(field, actor, entity));
+    const parsed = readEntityForm(entity, form, readEntity, { fields: readableFields });
     const tokens = form.getAll(entityRevisionField);
-    if (tokens.length !== 1 || tokens[0] !== entityRevision(rows[index])) {
+    const expectedRevision = entityRevision(redactEntityRecord(entity, rows[index], actor));
+    if (tokens.length !== 1 || tokens[0] !== expectedRevision) {
       return { status: 409, code: 'entity-revision-conflict',
         messageId: 'validation.entityRevisionConflict',
         message: 'This editor is out of date. Review the latest record before saving again.',
@@ -97,21 +108,29 @@ export function createEntityOperations({ entities, readEntity, saveEntity, now =
     if (rows[index].archivedAt) {
       return { status: 409, messageId: 'validation.editArchived', message: 'Restore this archived record before editing it.' };
     }
-    const conflict = uniqueConflict(entity, rows, parsed.values, recordId);
+    const mergedValues = { ...parsed.values };
+    for (const field of hiddenFields) {
+      if (Object.hasOwn(rows[index].values, field.id)) mergedValues[field.id] = rows[index].values[field.id];
+    }
+    if (!entityScopeMatches(entity, mergedValues, actor)) return denyScope();
+    const conflict = uniqueConflict(entity, rows, mergedValues, recordId);
     if (conflict) return conflict;
     // Rotate even if a later edit restores all of the prior field values.
-    const record = { ...rows[index], revision: randomUUID(), values: parsed.values };
+    const record = { ...rows[index], revision: randomUUID(), values: mergedValues };
     rows[index] = record;
     saveEntity(entityId, rows);
     return { record };
   }
   function archive(entityId, recordId, form) {
-    definition(entityId);
+    const entity = definition(entityId);
+    if (!canWriteEntity(entity, actor)) return denyWrite();
     const rows = readEntity(entityId);
     const index = rows.findIndex(row => row.id === recordId);
     if (index === -1) return { status: 404, messageId: 'validation.notFound', message: 'Record not found.' };
+    if (!canAccessEntityRecord(entity, rows[index], actor)) return denyScope();
     const tokens = form.getAll(entityRevisionField);
-    if (tokens.length !== 1 || tokens[0] !== entityRevision(rows[index])) {
+    const expectedRevision = entityRevision(redactEntityRecord(entity, rows[index], actor));
+    if (tokens.length !== 1 || tokens[0] !== expectedRevision) {
       return { status: 409, code: 'entity-revision-conflict',
         messageId: 'validation.entityRevisionConflict',
         message: 'This editor is out of date. Review the latest record before saving again.' };
@@ -124,11 +143,14 @@ export function createEntityOperations({ entities, readEntity, saveEntity, now =
   }
   function restore(entityId, recordId, form) {
     const entity = definition(entityId);
+    if (!canWriteEntity(entity, actor)) return denyWrite();
     const rows = readEntity(entityId);
     const index = rows.findIndex(row => row.id === recordId);
     if (index === -1) return { status: 404, messageId: 'validation.notFound', message: 'Record not found.' };
+    if (!canAccessEntityRecord(entity, rows[index], actor)) return denyScope();
     const tokens = form.getAll(entityRevisionField);
-    if (tokens.length !== 1 || tokens[0] !== entityRevision(rows[index])) {
+    const expectedRevision = entityRevision(redactEntityRecord(entity, rows[index], actor));
+    if (tokens.length !== 1 || tokens[0] !== expectedRevision) {
       return { status: 409, code: 'entity-revision-conflict',
         messageId: 'validation.entityRevisionConflict',
         message: 'This editor is out of date. Review the latest record before saving again.' };
@@ -144,10 +166,12 @@ export function createEntityOperations({ entities, readEntity, saveEntity, now =
   }
   function previewImport(entityId, csvText) {
     const entity = definition(entityId);
+    if (!canWriteEntity(entity, actor)) return { parseError: 'This account cannot modify these records.' };
     return previewEntityCsvImport(entity, csvText, readEntity(entityId), { readEntity });
   }
   function commitImport(entityId, csvText, expectedDigest) {
     const entity = definition(entityId);
+    if (!canWriteEntity(entity, actor)) return denyWrite();
     const rows = readEntity(entityId);
     const preview = previewEntityCsvImport(entity, csvText, rows, { readEntity });
     if (preview.parseError) return { status: 422, code: 'entity-import-error', message: preview.parseError };
@@ -156,6 +180,7 @@ export function createEntityOperations({ entities, readEntity, saveEntity, now =
         message: 'The previewed CSV or existing records changed. Preview the CSV again before importing.' };
     }
     if (!preview.valid.length) return { status: 422, code: 'entity-import-error', message: 'No valid new records were found to import.' };
+    if (preview.valid.some(item => !entityScopeMatches(entity, item.values, actor))) return denyScope();
     if (preview.limitExceeded) {
       return { status: 409, code: 'entity-import-error',
         message: 'Importing ' + preview.valid.length + ' records exceeds the 1,000-record local limit.' };
@@ -165,8 +190,10 @@ export function createEntityOperations({ entities, readEntity, saveEntity, now =
     return { imported: added.length };
   }
   function lookup(entityId, recordId) {
-    definition(entityId);
-    return readEntity(entityId).find(row => row.id === recordId);
+    const entity = definition(entityId);
+    const row = readEntity(entityId).find(item => item.id === recordId);
+    if (!row || !canAccessEntityRecord(entity, row, actor)) return undefined;
+    return redactEntityRecord(entity, row, actor);
   }
   return { create, update, archive, restore, previewImport, commitImport, lookup };
 }

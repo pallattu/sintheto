@@ -31,11 +31,14 @@ export function checkedActor(value) {
     ...(authTime !== undefined ? { authTime } : {})
   });
 }
-function roleList(roles, at) {
+export const fieldSensitivities = Object.freeze(['public', 'internal', 'confidential', 'restricted']);
+
+export function validateRoleList(roles, at) {
   list(roles, at);
   if (roles.length > 16 || new Set(roles).size !== roles.length) fail(at + ': use up to 16 distinct roles');
   for (const role of roles) id(role, at);
 }
+const roleList = validateRoleList;
 export function validateAppAccess(app) {
   if (!Object.hasOwn(app, 'access')) return;
   shape(app.access, ['readRoles', 'writeRoles'], 'app.access');
@@ -123,4 +126,98 @@ export function filterWorkflowRecords(block, rows, actor) {
     if (isReviewer) return matchesScope(block, actor, row);
     return false;
   });
+}
+
+export function validateEntityAccess(entity, at) {
+  if (!Object.hasOwn(entity, 'access')) return;
+  shape(entity.access, ['readRoles', 'writeRoles', 'exportRoles', 'scopeField', 'globalRoles'], at + '.access');
+  roleList(entity.access.readRoles, at + '.access.readRoles');
+  for (const key of ['writeRoles', 'exportRoles', 'globalRoles']) {
+    if (!Object.hasOwn(entity.access, key)) continue;
+    roleList(entity.access[key], at + '.access.' + key);
+    if (entity.access[key].some(role => !entity.access.readRoles.includes(role))) {
+      fail(at + '.access.' + key + ': roles must also have entity read access');
+    }
+  }
+  if (Object.hasOwn(entity.access, 'scopeField')) {
+    id(entity.access.scopeField, at + '.access.scopeField');
+    if (!Array.isArray(entity.fields) || !entity.fields.some(f => f?.id === entity.access.scopeField && f.type === 'text')) {
+      fail(at + '.access.scopeField: must reference a declared entity text field');
+    }
+  }
+}
+
+export function validateEntityAccessLinks(entity, app, at) {
+  if (entity.access) {
+    if (!app.access) fail(at + ': protected entity requires app-level access');
+    if (entity.access.readRoles.some(role => !app.access.readRoles.includes(role))) {
+      fail(at + ': entity read roles must be allowed to read this app');
+    }
+    if ((entity.access.writeRoles ?? []).some(role => !app.access.writeRoles.includes(role))) {
+      fail(at + ': entity write roles must be allowed to write this app');
+    }
+  }
+  for (const field of entity.fields ?? []) {
+    if (!Object.hasOwn(field, 'readRoles')) continue;
+    if (!app.access) fail(at + '.fields.' + field.id + ': field readRoles requires app-level access');
+    if (field.readRoles.some(role => !app.access.readRoles.includes(role))) {
+      fail(at + '.fields.' + field.id + ': field read roles must be allowed to read this app');
+    }
+    if (entity.access && field.readRoles.some(role => !entity.access.readRoles.includes(role))) {
+      fail(at + '.fields.' + field.id + ': field read roles must be allowed to read this entity');
+    }
+  }
+}
+
+export const canReadEntity = (entity, actor) =>
+  !entity?.access || hasRole(actor, entity.access.readRoles);
+
+export const canWriteEntity = (entity, actor) =>
+  !entity?.access || (Array.isArray(entity.access.writeRoles) && hasRole(actor, entity.access.writeRoles));
+
+export const canExportEntity = (entity, actor) => {
+  if (!entity?.access) return true;
+  if (Object.hasOwn(entity.access, 'exportRoles')) return hasRole(actor, entity.access.exportRoles);
+  return canReadEntity(entity, actor);
+};
+
+export function entityScopeMatches(entity, rowOrValues, actor) {
+  const field = entity?.access?.scopeField;
+  if (!field) return true;
+  if (entity.access.globalRoles && hasRole(actor, entity.access.globalRoles)) return true;
+  const actorScope = actor?.scopes?.[field];
+  const values = rowOrValues?.values ?? rowOrValues;
+  const rowScope = values?.[field];
+  return Boolean(actorScope && rowScope && actorScope === rowScope);
+}
+
+export const canAccessEntityRecord = (entity, row, actor) =>
+  canReadEntity(entity, actor) && entityScopeMatches(entity, row, actor);
+
+export function filterEntityRecords(entity, rows, actor) {
+  if (!entity?.access) return rows;
+  if (!canReadEntity(entity, actor)) return [];
+  if (!entity.access.scopeField || (entity.access.globalRoles && hasRole(actor, entity.access.globalRoles))) {
+    return rows;
+  }
+  return rows.filter(row => entityScopeMatches(entity, row, actor));
+}
+
+export function canReadEntityField(field, actor, entity) {
+  if (!field) return false;
+  if (field.computed && entity) {
+    const stored = new Map((entity.fields ?? []).map(item => [item.id, item]));
+    return (field.fields ?? []).every(sourceId => canReadEntityField(stored.get(sourceId), actor, entity));
+  }
+  if (!Object.hasOwn(field, 'readRoles')) return true;
+  return hasRole(actor, field.readRoles);
+}
+
+export function redactEntityRecord(entity, row, actor) {
+  if (!row || !entity) return row;
+  const restricted = (entity.fields ?? []).filter(field => !canReadEntityField(field, actor, entity));
+  if (!restricted.length) return row;
+  const values = { ...(row.values ?? {}) };
+  for (const field of restricted) delete values[field.id];
+  return { ...row, values };
 }

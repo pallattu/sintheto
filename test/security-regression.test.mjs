@@ -26,6 +26,7 @@ import { loadShareablePack } from '../src/pack-registry.mjs';
 import { createPackInstallManager } from '../src/pack-lifecycle.mjs';
 import { approveRelease, releaseDefinitions, stageRelease } from '../src/releases.mjs';
 import { startTenantProcess } from '../src/tenant-process.mjs';
+import { validate } from '../src/definition.mjs';
 import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
 import { createServer } from 'node:http';
 
@@ -922,4 +923,172 @@ test('SIN-532: startTenantProcess sandboxes workers with Node --permission and d
   await unsandboxed.ready;
   const gammaProbe = JSON.parse(await readFile(join(root, 'gamma', 'probe.json'), 'utf8'));
   assert.equal(gammaProbe.hasPermission, false);
+});
+
+test('SIN-533: entity-level and field-level access control enforces scope, redaction, exports, and preservation on edit', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'sintheto-sec-533-'));
+  const dataDir = await mkdtemp(join(tmpdir(), 'sintheto-sec-533-data-'));
+  t.after(() => Promise.all([
+    rm(dir, { recursive: true, force: true }),
+    rm(dataDir, { recursive: true, force: true })
+  ]));
+
+  const registry = createBuiltinRegistry();
+  const baseApp = {
+    version: 1,
+    id: 'hr-directory',
+    title: 'HR Directory',
+    access: {
+      readRoles: ['viewer', 'editor', 'hr-admin', 'exporter'],
+      writeRoles: ['editor', 'hr-admin']
+    },
+    entities: [{
+      id: 'staff',
+      label: 'Staff',
+      access: {
+        readRoles: ['viewer', 'editor', 'hr-admin', 'exporter'],
+        writeRoles: ['editor', 'hr-admin'],
+        exportRoles: ['hr-admin', 'exporter'],
+        scopeField: 'department',
+        globalRoles: ['hr-admin']
+      },
+      fields: [
+        { id: 'name', label: 'Name', type: 'text', required: true, sensitivity: 'internal' },
+        { id: 'department', label: 'Department', type: 'text', required: true, sensitivity: 'internal' },
+        { id: 'salary', label: 'Salary', type: 'number', currency: 'USD', sensitivity: 'restricted', readRoles: ['hr-admin'] }
+      ],
+      computed: [
+        { id: 'comp-note', label: 'Comp Total', op: 'add', fields: ['salary', 'salary'], currency: 'USD' }
+      ]
+    }],
+    pages: [{
+      id: 'home',
+      title: 'Staff',
+      blocks: [
+        { type: 'entity-form', id: 'add-staff', heading: 'Add Staff', entity: 'staff' },
+        {
+          type: 'entity-list',
+          id: 'staff-list',
+          heading: 'Staff List',
+          entity: 'staff',
+          columns: ['name', 'department', 'salary'],
+          search: ['name', 'salary'],
+          editable: true,
+          portability: true
+        }
+      ]
+    }]
+  };
+
+  // Validation checks
+  assert.throws(() => validate({
+    ...baseApp,
+    entities: [{
+      ...baseApp.entities[0],
+      fields: [{ id: 'name', label: 'Name', type: 'text', sensitivity: 'top-secret' }]
+    }]
+  }, registry), /sensitivity/);
+  assert.throws(() => validate({
+    ...baseApp,
+    entities: [{ ...baseApp.entities[0], access: { ...baseApp.entities[0].access, scopeField: 'missing' } }]
+  }, registry), /scopeField/);
+  const noAppAccess = { ...baseApp };
+  delete noAppAccess.access;
+  assert.throws(() => validate(noAppAccess, registry), /app-level access/);
+
+  await writeFile(join(dir, 'hr.json'), JSON.stringify(baseApp));
+  const actors = {
+    admin: { id: 'alice', roles: ['hr-admin'] },
+    editorEng: { id: 'bob', roles: ['editor'], scopes: { department: 'engineering' } },
+    viewerEng: { id: 'carol', roles: ['viewer'], scopes: { department: 'engineering' } },
+    exporterEng: { id: 'dave', roles: ['exporter'], scopes: { department: 'engineering' } }
+  };
+
+  const server = createAppServer({
+    directory: dir,
+    dataDirectory: dataDir,
+    registry,
+    requireIdentity: true,
+    authenticate: req => actors[req.headers['x-actor']] ?? null
+  });
+  const ready = once(server, 'listening');
+  server.listen(0, '127.0.0.1');
+  await ready;
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const port = server.address().port;
+  const origin = 'http://127.0.0.1:' + port;
+
+  // Admin creates two records in different departments with restricted salary
+  const postCreate = (actorKey, body) => rawRequest(port, '/hr-directory/add-staff', {
+    method: 'POST',
+    headers: {
+      origin,
+      'content-type': 'application/x-www-form-urlencoded',
+      'x-actor': actorKey
+    },
+    body: new URLSearchParams(body).toString()
+  });
+
+  assert.equal((await postCreate('admin', { name: 'Grace', department: 'engineering', salary: '185000' })).status, 303);
+  assert.equal((await postCreate('admin', { name: 'Linus', department: 'finance', salary: '210000' })).status, 303);
+  // Out-of-scope create rejected with 403
+  assert.equal((await postCreate('editorEng', { name: 'Eve', department: 'finance' })).status, 403);
+  // Read-only viewer create rejected with 403
+  assert.equal((await postCreate('viewerEng', { name: 'Mallory', department: 'engineering' })).status, 403);
+
+  // Scoped editor sees only engineering record and does NOT see salary in HTML
+  const editorList = await rawRequest(port, '/hr-directory', { headers: { 'x-actor': 'editorEng' } });
+  assert.equal(editorList.status, 200);
+  assert.match(editorList.body, /Grace/);
+  assert.doesNotMatch(editorList.body, /Linus/);
+  assert.doesNotMatch(editorList.body, /185,000|185000|Salary/);
+
+  // Extract Grace's record ID and revision token from editor's detail view
+  const recordMatch = /staff-list\.record=([a-f0-9-]+)/.exec(editorList.body);
+  assert.ok(recordMatch, 'Expected record link in HTML');
+  const graceId = recordMatch[1];
+  const editorDetail = await rawRequest(port, '/hr-directory?staff-list.record=' + graceId, { headers: { 'x-actor': 'editorEng' } });
+  assert.equal(editorDetail.status, 200);
+  assert.doesNotMatch(editorDetail.body, /185,000|185000|Salary|Comp Total/);
+  const revMatch = /name="_sintheto_revision" value="([a-f0-9]+)"/.exec(editorDetail.body);
+  assert.ok(revMatch, 'Expected revision token');
+
+  // Editor updates Grace's name and attempts to inject a forged salary value
+  const updateRes = await rawRequest(port, '/hr-directory/staff-list/' + graceId, {
+    method: 'POST',
+    headers: {
+      origin,
+      'content-type': 'application/x-www-form-urlencoded',
+      'x-actor': 'editorEng'
+    },
+    body: new URLSearchParams({
+      _sintheto_revision: revMatch[1],
+      name: 'Grace Hopper',
+      department: 'engineering',
+      salary: '999999'
+    }).toString()
+  });
+  assert.equal(updateRes.status, 303);
+
+  // Admin still sees the untouched salary AND updated name
+  const adminView = await rawRequest(port, '/hr-directory', { headers: { 'x-actor': 'admin' } });
+  assert.match(adminView.body, /Grace Hopper/);
+  assert.match(adminView.body, /Linus/);
+  assert.match(adminView.body, /185,000/);
+  assert.doesNotMatch(adminView.body, /999,999/);
+
+  // Export permissions: editor rejected (403), scoped exporter gets engineering only without salary/computed
+  assert.equal((await rawRequest(port, '/hr-directory/staff-list/export.csv', { headers: { 'x-actor': 'editorEng' } })).status, 403);
+  const exporterCsv = await rawRequest(port, '/hr-directory/staff-list/export.csv?includeComputed=1', { headers: { 'x-actor': 'exporterEng' } });
+  assert.equal(exporterCsv.status, 200);
+  assert.match(exporterCsv.body, /^name,department\r\n/);
+  assert.match(exporterCsv.body, /Grace Hopper,engineering/);
+  assert.doesNotMatch(exporterCsv.body, /Linus|185000|salary|comp-note/);
+
+  // Admin export includes both rows and salary + computed column
+  const adminCsv = await rawRequest(port, '/hr-directory/staff-list/export.csv?includeComputed=1', { headers: { 'x-actor': 'admin' } });
+  assert.equal(adminCsv.status, 200);
+  assert.match(adminCsv.body, /^name,department,salary,comp-note\r\n/);
+  assert.match(adminCsv.body, /Grace Hopper,engineering,185000,370000/);
+  assert.match(adminCsv.body, /Linus,finance,210000,420000/);
 });

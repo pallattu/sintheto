@@ -1,3 +1,4 @@
+import { canReadEntity, canReadEntityField } from '../access.mjs';
 import { esc } from '../render.mjs';
 import { computeEntityValues } from '../data-semantics.mjs';
 import { allEntityFields } from '../entities.mjs';
@@ -32,9 +33,12 @@ export const entityDetailCapability = {
     if (!binding.record) return '<section class="entity-detail">' + heading +
       '<p class="empty-state">' + esc(msg(binding.id ? 'entity.notFound' : 'entity.selectForDetails')) + '</p></section>';
     const entity = context.entities.get(binding.entity);
-    const available = allEntityFields(entity);
+    if (!canReadEntity(entity, context.actor)) {
+      return '<section class="entity-detail">' + heading + '<p>This account cannot view these records.</p></section>';
+    }
+    const available = allEntityFields(entity).filter(field => canReadEntityField(field, context.actor, entity));
     const byId = new Map(available.map(field => [field.id, field]));
-    const fields = block.fields?.map(field => byId.get(field)) ?? available;
+    const fields = block.fields ? block.fields.map(field => byId.get(field)).filter(Boolean) : available;
     const values = computeEntityValues(entity, binding.record);
     const status = block.availability;
     const availability = status ?

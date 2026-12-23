@@ -1,3 +1,4 @@
+import { canExportEntity, canReadEntity, canReadEntityField, canWriteEntity } from '../access.mjs';
 import { pagePath } from '../application.mjs';
 import { computeEntityValues } from '../data-semantics.mjs';
 import { allEntityFields } from '../entities.mjs';
@@ -112,20 +113,31 @@ export const entityListCapability = {
     }
   },
   render(block, context) {
-    const { appId, appPrefix = '', pageId, query = new URLSearchParams(), entities, locale } = context;
+    const { appId, appPrefix = '', pageId, query = new URLSearchParams(), entities, locale, actor } = context;
     const { t, msg, number, error: formatError } = locale;
     const heading = t(block.heading);
     const entity = entities.get(block.entity);
-    const fields = new Map(allEntityFields(entity).map(field => [field.id, field]));
-    const columns = block.columns.map(key => fields.get(key));
+    if (!canReadEntity(entity, actor)) {
+      return '<section><h2>' + esc(heading) + '</h2><p>This account cannot view these records.</p></section>';
+    }
+    const allowWrite = Boolean(block.editable && canWriteEntity(entity, actor));
+    const allowExport = canExportEntity(entity, actor);
+    const readableField = field => field && canReadEntityField(field, actor, entity);
+    const visibleEntityFields = entity.fields.filter(readableField);
+    const visibleAllFields = allEntityFields(entity).filter(readableField);
+    const fields = new Map(visibleAllFields.map(field => [field.id, field]));
+    const columns = block.columns.map(key => fields.get(key)).filter(Boolean);
+    const searchFields = (block.search ?? []).filter(key => fields.has(key));
+    const filterFields = (block.filters ?? []).filter(key => fields.has(key));
+    const sortFields = (block.sort ?? []).filter(key => fields.has(key));
     const name = key => queryKey(block, key);
     const current = key => query.get(name(key)) ?? '';
     const limit = (key, size) => current(key).trim().slice(0, size);
-    const term = block.search ? limit('q', 100) : '';
-    const sort = (block.sort ?? []).includes(current('sort')) ? current('sort') : '';
+    const term = searchFields.length ? limit('q', 100) : '';
+    const sort = sortFields.includes(current('sort')) ? current('sort') : '';
     const descending = !!sort && current('order') === 'desc';
     const filters = new Map();
-    for (const key of block.filters ?? []) {
+    for (const key of filterFields) {
       const value = limit('filter-' + key, 100);
       const field = fields.get(key);
       if (value) filters.set(key, field.type === 'reference' && !field.required && value === openReference ? missingReference : value);
@@ -142,7 +154,7 @@ export const entityListCapability = {
       .map(row => entity.computed?.length ? { ...row, values: computeEntityValues(entity, row) } : row);
 
     const results = listEntityRecords(rows, {
-      search: { term, fields: block.search ?? [] }, filters, sort, descending, page, pageSize: block.pageSize ?? 20, archived
+      search: { term, fields: searchFields }, filters, sort, descending, page, pageSize: block.pageSize ?? 20, archived
     });
     const route = pagePath(appId, pageId, undefined, appPrefix);
     const hrefFor = overrides => {
@@ -154,9 +166,9 @@ export const entityListCapability = {
       return route + (params.size ? '?' + params.toString() : '');
     };
     const link = overrides => esc(hrefFor(overrides));
-    const search = block.search ? '<label>' + esc(msg('entity.search')) + ' <input name="' + name('q') + '" value="' + esc(term) + '" maxlength="100"></label>' : '';
+    const search = searchFields.length ? '<label>' + esc(msg('entity.search')) + ' <input name="' + name('q') + '" value="' + esc(term) + '" maxlength="100"></label>' : '';
     const selectors = [
-      ...(block.filters ?? []).map(key => {
+      ...filterFields.map(key => {
         const field = fields.get(key);
         const setting = filters.get(key);
         const value = setting === missingReference ? openReference : setting ?? '';
@@ -183,8 +195,8 @@ export const entityListCapability = {
         '<option value="active"' + selected(archived, 'active') + '>' + esc(msg('entity.activeOnly')) + '</option>' +
         '<option value="archived"' + selected(archived, 'archived') + '>' + esc(msg('entity.archivedOnly')) + '</option>' +
         '<option value="all"' + selected(archived, 'all') + '>' + esc(msg('entity.allRecords')) + '</option></select></label>' : '',
-      block.sort ? '<label>' + esc(msg('entity.sortBy')) + ' <select name="' + name('sort') + '"><option value="">' + esc(msg('entity.asEntered')) + '</option>' +
-        block.sort.map(key => '<option value="' + key + '"' + selected(sort, key) + '>' + esc(t(fields.get(key).label)) + '</option>').join('') +
+      sortFields.length ? '<label>' + esc(msg('entity.sortBy')) + ' <select name="' + name('sort') + '"><option value="">' + esc(msg('entity.asEntered')) + '</option>' +
+        sortFields.map(key => '<option value="' + key + '"' + selected(sort, key) + '>' + esc(t(fields.get(key).label)) + '</option>').join('') +
         '</select></label><label>' + esc(msg('entity.order')) + ' <select name="' + name('order') + '"><option value="asc">' + esc(msg('entity.ascending')) + '</option>' +
         '<option value="desc"' + selected(descending, true) + '>' + esc(msg('entity.descending')) + '</option></select></label>' : ''
     ].join('');
@@ -196,7 +208,7 @@ export const entityListCapability = {
       cells: Object.freeze([...columns.map(field => entityDisplayText(field, row.values[field.id], context)),
         ...(status ? [t(status[state(row)])] : [])]),
       href: block.selection ? context.pageState.href(block.selection, row.id) : hrefFor({ record: row.id }),
-      linkLabel: msg('entity.viewRecord', { label: row.values[columns[0].id] ?? row.id })
+      linkLabel: msg('entity.viewRecord', { label: (columns[0] ? row.values[columns[0].id] : undefined) ?? row.id })
     }));
     const headers = [...columns.map(field => t(field.label)), ...(status ? [t(status.label)] : [])];
     const table = visibleRows.length ? (context.presentation ?? defaultPresentation).render('entityTableV1', makeDefaultTable(msg('entity.details')),
@@ -213,7 +225,7 @@ export const entityListCapability = {
     const attempted = issue?.error.attemptedValues;
     const display = (field, value) => entityDisplayValue(field, value, context) || esc(msg('entity.notSet'));
     const recordIssue = issue && issue.recordId && found && issue.recordId === found.id ? issue : undefined;
-    const differences = found && attempted ? entity.fields.filter(field => found.values[field.id] !== attempted[field.id])
+    const differences = found && attempted ? visibleEntityFields.filter(field => found.values[field.id] !== attempted[field.id])
       .map(field => '<li><strong>' + esc(t(field.label)) + '</strong><dl><dt>' + esc(msg('entity.current')) + '</dt><dd>' +
         display(field, found.values[field.id]) + '</dd><dt>' + esc(msg('entity.notSaved')) + '</dt><dd>' + display(field, attempted[field.id]) + '</dd></dl></li>').join('') : '';
     const conflict = recordIssue ? (recordIssue.error.code === 'entity-revision-conflict'
@@ -223,7 +235,7 @@ export const entityListCapability = {
       : '<p class="workflow-form-error" role="alert" tabindex="-1" autofocus>' + esc(formatError(recordIssue.error)) + '</p>') : '';
     const actionReturnQuery = esc(entityListReturnQuery(block, query));
     const actionBase = appPrefix + '/' + appId + '/' + block.id;
-    const lifecycleControls = found && block.lifecycle ? '<form class="entity-lifecycle-form" method="post" action="' +
+    const lifecycleControls = found && block.lifecycle && allowWrite ? '<form class="entity-lifecycle-form" method="post" action="' +
       actionBase + '/' + esc(found.id) + '/' + (found.archivedAt ? 'restore' : 'archive') + actionReturnQuery + '">' +
       '<input type="hidden" name="' + entityRevisionField + '" value="' + entityRevision(found) + '">' +
       '<button type="submit">' + esc(msg(found.archivedAt ? 'entity.restoreRecord' : 'entity.archiveRecord')) + '</button></form>' : '';
@@ -231,10 +243,10 @@ export const entityListCapability = {
     const detail = found ? '<section class="entity-detail"><h3>' + esc(msg('entity.recordDetails')) +
       (found.archivedAt ? ' <span class="record-state">' + esc(msg('entity.archivedBadge')) + '</span>' : '') + '</h3>' +
       conflict + '<a href="' + link({ record: '' }) +
-      '">' + esc(msg('entity.closeDetails')) + '</a><dl>' + allEntityFields(entity).map(field => '<dt>' + esc(t(field.label)) + '</dt><dd>' +
+      '">' + esc(msg('entity.closeDetails')) + '</a><dl>' + visibleAllFields.map(field => '<dt>' + esc(t(field.label)) + '</dt><dd>' +
       entityDisplayValue(field, foundValues[field.id], context) + '</dd>').join('') +
       (status ? '<dt>' + esc(t(status.label)) + '</dt><dd>' + esc(t(status[state(found)])) + '</dd>' : '') + '</dl>' +
-      (block.editable && !found.archivedAt ? '<form method="post" action="' + actionBase + '/' + esc(found.id) + actionReturnQuery + '">' +
+      (allowWrite && !found.archivedAt ? '<form method="post" action="' + actionBase + '/' + esc(found.id) + actionReturnQuery + '">' +
         '<input type="hidden" name="' + entityRevisionField + '" value="' + entityRevision(found) + '">' +
         renderEntityFields(entity, context, found.values) + '<button type="submit">' + esc(msg('entity.saveRecord')) + '</button></form>' : '') +
       lifecycleControls + '</section>' :
@@ -260,7 +272,7 @@ export const entityListCapability = {
         '<div class="entity-secondary-grid">' + selectors + '<button type="submit">' + esc(msg('entity.applyFilters')) + '</button></div></details>' + reset + '</div>';
     }
     let portabilityPanel = '';
-    if (block.portability) {
+    if (block.portability && (allowExport || allowWrite)) {
       const importIssue = issue && !issue.recordId ? issue : undefined;
       const preview = importIssue?.error?.importPreview;
       const importError = importIssue && !preview ? '<p class="workflow-form-error" role="alert" tabindex="-1" autofocus>' +
@@ -282,16 +294,17 @@ export const entityListCapability = {
           '<button type="submit">' + esc(msg('entity.confirmImport', { count: number(preview.valid.length) })) + '</button></form>' : '') +
         '</div>' : '';
       const exportUrl = actionBase + '/export.csv';
-      const importForm = block.editable ? importError + previewPanel + '<form class="entity-import-form" method="post" action="' +
+      const exportLinks = allowExport ? '<div class="entity-export-links"><a href="' + esc(exportUrl) + '">' +
+        esc(msg('entity.exportCsv')) + '</a>' +
+        (entity.computed?.length ? ' <a href="' + esc(exportUrl + '?includeComputed=1') + '">Download CSV (with computed columns)</a>' : '') +
+        (block.lifecycle ? ' <a href="' + esc(exportUrl + '?includeArchived=1') + '">' + esc(msg('entity.exportAllCsv')) + '</a>' : '') +
+        '</div>' : '';
+      const importForm = allowWrite ? importError + previewPanel + '<form class="entity-import-form" method="post" action="' +
         actionBase + '/import' + actionReturnQuery + '"><input type="hidden" name="stage" value="preview">' +
         '<label>' + esc(msg('entity.importCsvLabel')) + ' <textarea name="csv" rows="5" maxlength="262144" required>' +
         esc(importIssue?.error?.csv ?? '') + '</textarea></label><button type="submit">' + esc(msg('entity.previewImport')) + '</button></form>' : '';
       portabilityPanel = '<details class="entity-portability"' + (importIssue ? ' open' : '') + '><summary>' +
-        esc(msg('entity.importExport')) + '</summary><div class="entity-export-links"><a href="' + esc(exportUrl) + '">' +
-        esc(msg('entity.exportCsv')) + '</a>' +
-        (entity.computed?.length ? ' <a href="' + esc(exportUrl + '?includeComputed=1') + '">Download CSV (with computed columns)</a>' : '') +
-        (block.lifecycle ? ' <a href="' + esc(exportUrl + '?includeArchived=1') + '">' + esc(msg('entity.exportAllCsv')) + '</a>' : '') +
-        '</div>' + importForm + '</details>';
+        esc(msg('entity.importExport')) + '</summary>' + exportLinks + importForm + '</details>';
     }
     return '<section><h2>' + esc(heading) + '</h2>' +
       (block.description ? '<p>' + esc(t(block.description)) + '</p>' : '') + (search || selectors ?

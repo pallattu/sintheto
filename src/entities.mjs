@@ -1,3 +1,4 @@
+import { fieldSensitivities, validateEntityAccess, validateEntityAccessLinks, validateRoleList } from './access.mjs';
 import { computedOps, currencyCodes, parseDecimalValue } from './data-semantics.mjs';
 import { entityTextLimit, referenceInputLimit } from './form-limits.mjs';
 import { fail, id, list, shape, text } from './validation.mjs';
@@ -33,7 +34,7 @@ export function validateEntities(app) {
   const entities = new Map();
   for (const [i, entity] of app.entities.entries()) {
     const at = 'entities[' + i + ']';
-    shape(entity, ['id', 'label', 'fields', 'unique', 'computed'], at);
+    shape(entity, ['id', 'label', 'fields', 'unique', 'computed', 'access'], at);
     id(entity.id, at + '.id'); text(entity.label, at + '.label');
     list(entity.fields, at + '.fields');
     if (entities.has(entity.id)) fail(at + ': duplicate entity id');
@@ -42,13 +43,17 @@ export function validateEntities(app) {
     const fieldMap = new Map();
     for (const [index, field] of entity.fields.entries()) {
       const fieldAt = at + '.fields[' + index + ']';
-      shape(field, ['id', 'label', 'type', 'required', 'default', 'target', 'currency'], fieldAt);
+      shape(field, ['id', 'label', 'type', 'required', 'default', 'target', 'currency', 'sensitivity', 'readRoles'], fieldAt);
       id(field.id, fieldAt + '.id'); text(field.label, fieldAt + '.label');
       if (fields.has(field.id)) fail(fieldAt + ': duplicate field id');
       fields.add(field.id);
       fieldMap.set(field.id, field);
       if (!types.includes(field.type)) fail(fieldAt + ': unsupported field type');
       if (Object.hasOwn(field, 'required') && typeof field.required !== 'boolean') fail(fieldAt + ': required must be true or false');
+      if (Object.hasOwn(field, 'sensitivity') && !fieldSensitivities.includes(field.sensitivity)) {
+        fail(fieldAt + ': sensitivity must be public, internal, confidential or restricted');
+      }
+      if (Object.hasOwn(field, 'readRoles')) validateRoleList(field.readRoles, fieldAt + '.readRoles');
       if (Object.hasOwn(field, 'currency')) {
         if (field.type !== 'number' || !currencyCodes.includes(field.currency)) {
           fail(fieldAt + ': currency requires number type and must be USD, EUR or GBP');
@@ -124,6 +129,8 @@ export function validateEntities(app) {
         keys.add(signature);
       }
     }
+    validateEntityAccess(entity, at);
+    validateEntityAccessLinks(entity, app, at);
   }
   for (const [i, entity] of app.entities.entries()) {
     for (const [j, field] of entity.fields.entries()) {
@@ -135,9 +142,9 @@ export function validateEntities(app) {
 }
 
 // Values are always checked on the server, including references selected by the UI.
-export function readEntityForm(entity, form, readEntity) {
+export function readEntityForm(entity, form, readEntity, { fields = entity.fields } = {}) {
   const pairs = [];
-  for (const field of entity.fields) {
+  for (const field of fields) {
     const raw = form.get(field.id)?.trim();
     if (!raw) {
       if (Object.hasOwn(field, 'default')) pairs.push([field.id, field.default]);

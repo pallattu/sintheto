@@ -1,3 +1,4 @@
+import { canReadEntity, canReadEntityField, canWriteEntity } from '../access.mjs';
 import { copyKeepField, copySourceField, createEntityOperations } from '../entity-operations.mjs';
 import { formatCurrency, roundDecimal } from '../data-semantics.mjs';
 import { entityTextLimit } from '../form-limits.mjs';
@@ -34,8 +35,10 @@ function control(field, { entities, readEntity, locale }, value) {
 
 export function renderEntityFields(entity, context, values = {}) {
   const t = context.locale?.t ?? (v => v);
-  return entity.fields.map(field => '<label>' + esc(t(field.label)) + ' ' + control(field, context,
-    Object.hasOwn(values, field.id) ? values[field.id] : undefined) + '</label>').join('');
+  return entity.fields
+    .filter(field => canReadEntityField(field, context.actor, entity))
+    .map(field => '<label>' + esc(t(field.label)) + ' ' + control(field, context,
+      Object.hasOwn(values, field.id) ? values[field.id] : undefined) + '</label>').join('');
 }
 
 export function entityDisplayText(field, value, { entities, readEntity, locale }) {
@@ -98,11 +101,15 @@ export const entityFormCapability = {
     }
   },
   render(block, context) {
-    const { appId, appPrefix = '', entities, readEntity, locale } = context;
+    const { appId, appPrefix = '', entities, readEntity, locale, actor } = context;
     const { t, msg } = locale;
     const entity = entities.get(block.entity);
+    if (!canWriteEntity(entity, actor)) {
+      return '<section><h2>' + esc(t(block.heading)) + '</h2><p>This account cannot create records for this entity.</p></section>';
+    }
     const input = renderEntityFields(entity, context);
-    const saved = readEntity(entity.id).filter(row => !row.archivedAt);
+    const saved = canReadEntity(entity, actor) ? readEntity(entity.id).filter(row => !row.archivedAt) : [];
+    const visibleFields = entity.fields.filter(field => canReadEntityField(field, actor, entity));
     const copy = block.copyChildren;
     const copyControls = copy ? '<label>' + esc(t(copy.label)) + ' <select name="' + copySourceField +
       '"><option value="">' + esc(msg('entity.copyNone')) + '</option>' +
@@ -110,7 +117,7 @@ export const entityFormCapability = {
       '</select></label>' + (copy.optionalKeepLabel ? '<label class="entity-checkbox"><input type="checkbox" name="' +
         copyKeepField + '" value="yes"> <span>' + esc(t(copy.optionalKeepLabel)) + '</span></label>' : '') : '';
     const rows = saved.map(row => '<li>' +
-      entity.fields.map(field => entityDisplayValue(field, row.values[field.id], context)).filter(Boolean).join(' · ') +
+      visibleFields.map(field => entityDisplayValue(field, row.values[field.id], context)).filter(Boolean).join(' · ') +
       '</li>').join('');
     return '<section><h2>' + esc(t(block.heading)) + '</h2><form class="entity-entry" method="post" action="' + appPrefix + '/' + appId + '/' +
       block.id + '">' + input + copyControls + '<button type="submit">' + esc(msg('entity.createRecord')) + '</button></form>' +

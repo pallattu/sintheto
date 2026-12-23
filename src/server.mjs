@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createActionConfirmations } from './action-confirmation.mjs';
-import { canReadApp, canWriteApp, checkedActor, filterWorkflowRecords } from './access.mjs';
+import { canExportEntity, canReadApp, canWriteApp, checkedActor, filterEntityRecords, filterWorkflowRecords, redactEntityRecord } from './access.mjs';
 import { createServer } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import { workflowReturnQuery } from './capabilities/workflow.mjs';
@@ -522,7 +522,11 @@ export function attachAppRuntime(server, options) {
         entities, actor, preview: Boolean(previewReview), appPrefix,
         readEntity: entityId => {
           assertEntity(entityId);
-          if (!entityCache.has(entityId)) entityCache.set(entityId, storage.read('entity', appId, entityId));
+          if (!entityCache.has(entityId)) {
+            const entity = entities.get(entityId);
+            const raw = storage.read('entity', appId, entityId);
+            entityCache.set(entityId, filterEntityRecords(entity, raw, actor).map(row => redactEntityRecord(entity, row, actor)));
+          }
           return entityCache.get(entityId);
         }
       };
@@ -549,9 +553,14 @@ export function attachAppRuntime(server, options) {
         if (actionSegments.length === 1 && actionSegments[0] === 'export.csv') {
           const match = appAction(app, appRegistry, blockId);
           if (!match || match.block.type !== 'entity-list' || !match.block.portability) return problem(res, 404, 'Page not found.', safeGet);
-          const csv = serializeEntityCsv(entities.get(match.block.entity), entityAccess.readEntity(match.block.entity), {
+          const targetEntity = entities.get(match.block.entity);
+          if (!canExportEntity(targetEntity, actor)) {
+            return problem(res, 403, 'This account cannot export these records.', safeGet);
+          }
+          const csv = serializeEntityCsv(targetEntity, entityAccess.readEntity(match.block.entity), {
             includeArchived: Boolean(match.block.lifecycle && url.searchParams.get('includeArchived') === '1'),
-            includeComputed: url.searchParams.get('includeComputed') === '1'
+            includeComputed: url.searchParams.get('includeComputed') === '1',
+            actor
           });
           return respond(res, 200, csv, {
             'content-type': 'text/csv; charset=utf-8',
@@ -617,6 +626,11 @@ export function attachAppRuntime(server, options) {
           data,
           query: url.searchParams,
           ...entityAccess,
+          readEntity: entityId => {
+            assertEntity(entityId);
+            if (!entityCache.has(entityId)) entityCache.set(entityId, storage.read('entity', appId, entityId));
+            return entityCache.get(entityId);
+          },
           saveEntity: (entityId, rows) => { assertEntity(entityId); storage.save('entity', appId, entityId, rows); },
           readRecords: () => storage.read('workflow', appId, blockId),
           saveRecords: rows => storage.save('workflow', appId, blockId, rows)

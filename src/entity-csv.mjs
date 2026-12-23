@@ -1,3 +1,4 @@
+import { canReadEntityField } from './access.mjs';
 import { computeEntityValues } from './data-semantics.mjs';
 import { readEntityForm } from './entities.mjs';
 import { fingerprint } from './fingerprint.mjs';
@@ -101,11 +102,14 @@ function csvCell(value, { neutralize = false } = {}) {
 export function serializeEntityCsv(entity, rows, {
   includeArchived = false,
   includeComputed = false,
-  neutralizeFormulas = true
+  neutralizeFormulas = true,
+  actor
 } = {}) {
   const activeRows = includeArchived ? rows : rows.filter(row => !row.archivedAt);
-  const computed = includeComputed ? (entity.computed ?? []) : [];
-  const fields = [...entity.fields, ...computed];
+  const storedFields = entity.fields.filter(field => canReadEntityField(field, actor, entity));
+  const computed = (includeComputed ? (entity.computed ?? []) : [])
+    .filter(field => canReadEntityField({ ...field, computed: true }, actor, entity));
+  const fields = [...storedFields, ...computed];
   const headers = [...fields.map(field => field.id), ...(includeArchived ? ['archivedAt'] : [])];
   const lines = [headers.map(h => csvCell(h)).join(',')];
   for (const row of activeRows) {
