@@ -309,7 +309,6 @@ export function attachAppRuntime(server, options) {
       }));
     }
     if (pending >= maxRequests) return problem(res, 429, 'This workspace is busy. Try again.');
-    if (operatorHandler && await operatorHandler(req, res)) return;
     pending++;
     const controller = new AbortController();
     let timedOut = false;
@@ -353,6 +352,7 @@ export function attachAppRuntime(server, options) {
       }
       const url = new URL(req.url, expectedOrigin);
       if (url.origin !== expectedOrigin) return problem(res, 400, 'Invalid request URL.');
+      if (operatorHandler && await raceSignal(operatorHandler(req, res, { expectedOrigin, signal: controller.signal }), controller.signal)) return;
       const isAsset = req.method === 'GET' && assets.has(url.pathname);
       const actor = authenticate && (!isAsset || requireIdentity)
         ? checkedActor(await raceSignal(authenticate(req, { signal: controller.signal }), controller.signal))

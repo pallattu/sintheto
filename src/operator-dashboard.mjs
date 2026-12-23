@@ -14,40 +14,87 @@ function actorRoles(actor) {
   return [];
 }
 
+const securityHeaders = {
+  'cache-control': 'no-store',
+  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin'
+};
+
 function isAuthorized(actor, allowedRoles) {
-  if (!allowedRoles || allowedRoles.length === 0) return true;
+  if (!Array.isArray(allowedRoles) || allowedRoles.length === 0) return false;
   if (!actor) return false;
   return actorRoles(actor).some(role => allowedRoles.includes(role));
 }
 
 function sendJson(res, status, payload) {
+  if (res.headersSent || res.writableEnded) return;
   const body = JSON.stringify(payload, null, 2) + '\n';
   res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'no-store'
+    ...securityHeaders,
+    'content-type': 'application/json; charset=utf-8'
   });
   res.end(body);
 }
 
 function sendHtml(res, status, html) {
+  if (res.headersSent || res.writableEnded) return;
   res.writeHead(status, {
-    'content-type': 'text/html; charset=utf-8',
-    'cache-control': 'no-store'
+    ...securityHeaders,
+    'content-type': 'text/html; charset=utf-8'
   });
   res.end(html);
 }
 
-async function readBody(req) {
+function checkOperatorCsrf(req, context) {
+  const fetchSite = req.headers['sec-fetch-site'];
+  if (typeof fetchSite === 'string' && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    return 'Cross-site operator requests are not allowed.';
+  }
+  const host = typeof req.headers.host === 'string' ? req.headers.host : '';
+  const proto = req.socket?.encrypted ? 'https' : 'http';
+  const expectedOrigin = context?.expectedOrigin || (host ? proto + '://' + host : null);
+  const originHeader = req.headers.origin;
+  if (typeof originHeader === 'string') {
+    if (!expectedOrigin || originHeader !== expectedOrigin) {
+      return 'Submit operator actions from the dashboard origin.';
+    }
+  }
+  const mediaType = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') {
+    if (!originHeader || !expectedOrigin || originHeader !== expectedOrigin) {
+      return 'Non-JSON operator actions require a matching same-origin Origin header.';
+    }
+  }
+  return null;
+}
+
+async function readBody(req, signal) {
+  const timeout = AbortSignal.timeout(15_000);
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  if (combined.aborted) {
+    const error = new Error('Request body read timed out or was aborted.');
+    error.statusCode = 408;
+    throw error;
+  }
+  const onAbort = () => req.destroy(new Error('Request body read aborted.'));
+  combined.addEventListener('abort', onAbort, { once: true });
   const chunks = [];
   let bytes = 0;
-  for await (const chunk of req) {
-    bytes += chunk.length;
-    if (bytes > 65_536) {
-      const error = new Error('Request body exceeds 64 KiB limit.');
-      error.statusCode = 413;
-      throw error;
+  try {
+    for await (const chunk of req) {
+      bytes += chunk.length;
+      if (bytes > 65_536) {
+        const error = new Error('Request body exceeds 64 KiB limit.');
+        error.statusCode = 413;
+        throw error;
+      }
+      chunks.push(chunk);
     }
-    chunks.push(chunk);
+  } finally {
+    combined.removeEventListener('abort', onAbort);
   }
   const raw = Buffer.concat(chunks).toString('utf8');
   const contentType = String(req.headers['content-type'] ?? '').toLowerCase();
@@ -218,13 +265,17 @@ export function createOperatorDashboardHandler({
     if (audit && typeof audit.record === 'function') audit.record(event);
   }
 
-  return async function handleOperatorRequest(req, res) {
+  return async function handleOperatorRequest(req, res, context = {}) {
     const parsedUrl = new URL(req.url || '/', 'http://127.0.0.1');
     const pathname = parsedUrl.pathname;
     if (!pathname.startsWith('/__sintheto/operator')) return false;
 
-    const actor = typeof authenticate === 'function' ? await authenticate(req) : null;
-    if (authenticate && !actor) {
+    if (typeof authenticate !== 'function') {
+      sendJson(res, 401, { error: 'Operator dashboard authentication is not configured.' });
+      return true;
+    }
+    const actor = await authenticate(req);
+    if (!actor) {
       sendJson(res, 401, { error: 'Authentication required.' });
       return true;
     }
@@ -255,8 +306,18 @@ export function createOperatorDashboardHandler({
     }
 
     if (req.method === 'POST' && pathname === '/__sintheto/operator/actions') {
+      const csrfError = checkOperatorCsrf(req, context);
+      if (csrfError) {
+        recordAudit({
+          eventType: 'operator.csrf-rejected',
+          actor: actorLabel(actor),
+          action: req.method + ' ' + pathname
+        });
+        sendJson(res, 403, { error: csrfError });
+        return true;
+      }
       let body;
-      try { body = await readBody(req); }
+      try { body = await readBody(req, context?.signal); }
       catch (error) {
         sendJson(res, error.statusCode ?? 400, { error: error.message });
         return true;
