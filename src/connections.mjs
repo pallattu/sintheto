@@ -221,10 +221,13 @@ export function createConnectionStore({ directory, allowedEnvironments = ['devel
       headerName: record.headerName,
       keyHint: record.keyHint,
       ownerRole: record.ownerRole,
+      owner: record.owner ?? record.ownerRole,
       status: record.status,
       expiresAt: record.expiresAt,
       updatedAt: record.updatedAt,
       testedAt: record.testedAt,
+      rotatedAt: record.rotatedAt ?? null,
+      rotatedBy: record.rotatedBy ?? null,
       revokedAt: record.revokedAt,
       revokedBy: record.revokedBy,
       revokeReason: record.revokeReason,
@@ -233,9 +236,10 @@ export function createConnectionStore({ directory, allowedEnvironments = ['devel
   }
 
   return Object.freeze({
-    connect({ workspaceId, appId, environment, connectorId, endpoint, authType = 'bearer', headerName = null, secret, ownerRole = 'integrations-admin', expiresAt = null } = {}) {
+    connect({ workspaceId, appId, environment, connectorId, endpoint, authType = 'bearer', headerName = null, secret, ownerRole = 'integrations-admin', owner = null, expiresAt = null } = {}) {
       const scope = validateScope({ workspaceId, appId, environment, connectorId });
       id(ownerRole, 'connection ownerRole');
+      const normalizedOwner = owner ? (text(owner, 'connection owner', 120), owner.trim()) : ownerRole;
       const normalizedEndpoint = normalizeEndpoint(endpoint);
       const auth = normalizeSecret(authType, headerName, secret);
       const parsedExpiry = parseExpiry(expiresAt);
@@ -246,10 +250,13 @@ export function createConnectionStore({ directory, allowedEnvironments = ['devel
         headerName: auth.header,
         keyHint: maskSecret(auth.secret),
         ownerRole,
+        owner: normalizedOwner,
         status: 'untested',
         expiresAt: parsedExpiry,
         updatedAt: new Date().toISOString(),
         testedAt: null,
+        rotatedAt: null,
+        rotatedBy: null,
         revokedAt: null,
         revokedBy: null,
         revokeReason: '',
@@ -424,6 +431,89 @@ export function createConnectionStore({ directory, allowedEnvironments = ['devel
           (!filter.connectorId || record.connectorId === filter.connectorId) &&
           (!filter.status || record.status === filter.status))
         .map(publicView);
+    },
+
+    isExpired(scopeInput, now = Date.now()) {
+      const scope = validateScope(scopeInput);
+      const existing = records.get(scope.scopeKey);
+      if (!existing) return false;
+      if (existing.status === 'expired') return true;
+      return Boolean(existing.expiresAt && Date.parse(existing.expiresAt) <= now);
+    },
+
+    listExpiring({ withinMs = 7 * 86_400_000, now = Date.now() } = {}) {
+      if (!Number.isFinite(withinMs) || withinMs < 0) fail('withinMs must be a non-negative number.');
+      const cutoff = now + withinMs;
+      return [...records.values()]
+        .filter(record => record.status !== 'revoked' && record.expiresAt && Date.parse(record.expiresAt) <= cutoff)
+        .map(publicView);
+    },
+
+    rotateSecret(scopeInput, { secret, expiresAt, actor = 'operator', audit = null } = {}) {
+      const scope = validateScope(scopeInput);
+      const existing = records.get(scope.scopeKey);
+      if (!existing) fail('Cannot rotate secret for an unconfigured connection: ' + scope.scopeKey);
+      if (existing.status === 'revoked') fail('Cannot rotate secret for a revoked connection. Use reconnect() instead.');
+      if (existing.authType === 'none') fail('Cannot rotate secret for a connection with authType "none".');
+      text(actor, 'rotation actor', 120);
+      if (typeof secret !== 'string' || !secret.trim()) fail('New credential secret is required for rotation.');
+      const auth = normalizeSecret(existing.authType, existing.headerName, secret);
+      const at = new Date().toISOString();
+      const updated = {
+        ...existing,
+        keyHint: maskSecret(auth.secret),
+        expiresAt: expiresAt !== undefined ? parseExpiry(expiresAt) : existing.expiresAt,
+        status: 'untested',
+        updatedAt: at,
+        testedAt: null,
+        rotatedAt: at,
+        rotatedBy: actor,
+        lastError: ''
+      };
+      records.set(scope.scopeKey, updated);
+      secrets.set(scope.scopeKey, auth.secret);
+      persist();
+      if (audit && typeof audit.record === 'function') {
+        audit.record({
+          eventType: 'connection.secret-rotated',
+          actor,
+          appId: scope.appId,
+          action: 'rotate-secret',
+          correlationId: scope.scopeKey
+        });
+      }
+      return publicView(updated);
+    },
+
+    transferOwner(scopeInput, { owner, ownerRole, actor = 'operator', audit = null } = {}) {
+      const scope = validateScope(scopeInput);
+      const existing = records.get(scope.scopeKey);
+      if (!existing) fail('Cannot transfer owner for an unconfigured connection: ' + scope.scopeKey);
+      text(actor, 'transfer actor', 120);
+      const nextRole = ownerRole !== undefined ? (id(ownerRole, 'connection ownerRole'), ownerRole) : existing.ownerRole;
+      const nextOwner = owner !== undefined ? (text(owner, 'connection owner', 120), owner.trim()) : nextRole;
+      const updated = {
+        ...existing,
+        ownerRole: nextRole,
+        owner: nextOwner,
+        updatedAt: new Date().toISOString()
+      };
+      records.set(scope.scopeKey, updated);
+      persist();
+      if (audit && typeof audit.record === 'function') {
+        audit.record({
+          eventType: 'connection.owner-transferred',
+          actor,
+          appId: scope.appId,
+          action: 'transfer-owner',
+          correlationId: scope.scopeKey
+        });
+      }
+      return publicView(updated);
+    },
+
+    exportSafeMetadata() {
+      return Object.freeze([...records.values()].map(publicView));
     }
   });
 }

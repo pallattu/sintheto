@@ -867,6 +867,11 @@ export interface ConnectionStore {
   ): ResolvedConnection;
   getConnection(scope: ConnectionScope): ConnectionView | null;
   listConnections(filter?: ConnectionFilter): ConnectionView[];
+  isExpired(scope: ConnectionScope, now?: number): boolean;
+  listExpiring(options?: { withinMs?: number; now?: number }): ConnectionView[];
+  rotateSecret(scope: ConnectionScope, options?: { secret?: string; expiresAt?: string | number | null; actor?: string; audit?: Record<string, unknown> | null }): ConnectionView;
+  transferOwner(scope: ConnectionScope, options?: { owner?: string; ownerRole?: string; actor?: string; audit?: Record<string, unknown> | null }): ConnectionView;
+  exportSafeMetadata(): readonly ConnectionView[];
 }
 
 export type MappingConversion = 'none' | 'trim' | 'number' | 'boolean' | 'date' | 'lowercase' | 'uppercase';
