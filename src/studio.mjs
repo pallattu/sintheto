@@ -8,7 +8,7 @@ import { mockCatalogPack } from './packs/mock-catalog.mjs';
 import { canReadApp } from './access.mjs';
 import { createStudioDraftStore, StaleStudioSaveError } from './studio-drafts.mjs';
 import { editStructure, structurePage, structurePath, structureSection } from './studio-structure.mjs';
-import { applyStudioRepair, inspectStudioImport, repairPath, studioRepairPage } from './studio-repair.mjs';
+import { applyStudioRepair, describeStudioRepair, inspectStudioImport, repairPath, studioRepairPage } from './studio-repair.mjs';
 import { guidePath, guidedMaintenanceId, guidedActors, guidedPage, recognizeGuidedGoal, buildGuidedMaintenance } from './guided-authoring.mjs';
 import { createPreviewTargetCheck } from './preview-target.mjs';
 import { createDemoIdentity, demoActors } from './demo-identity.mjs';
@@ -1263,7 +1263,19 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
       try {
         validated = validate(definition, workspace.registry);
       } catch (error) {
-        return jsonResponse(422, { ok: false, error: error.message, path: error.path ?? null });
+        const issue = {
+          message: error.message,
+          path: error.path ?? null,
+          code: error.code ?? null,
+          capability: error.capability ?? null
+        };
+        const repairOffer = describeStudioRepair(definition, issue);
+        return jsonResponse(422, {
+          ok: false,
+          error: error.message,
+          ...issue,
+          diagnostics: [{ ...issue, repairOffer }]
+        });
       }
       if (url.pathname === builderValidatePath) {
         return jsonResponse(200, {

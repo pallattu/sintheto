@@ -62,6 +62,18 @@ function control(definition, issue) {
   return null;
 }
 
+export function describeStudioRepair(definition, issue) {
+  if (!issue) return null;
+  const offer = control(definition, issue);
+  if (!offer) return null;
+  return {
+    label: offer.label,
+    mode: offer.mode,
+    path: offer.path,
+    ...(offer.options ? { options: offer.options } : {})
+  };
+}
+
 export function applyStudioRepair(definition, issue, value) {
   const change = control(definition, issue);
   if (!change) fail('Choose a correction offered on the repair screen.');

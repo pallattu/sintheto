@@ -689,6 +689,30 @@ if (saveServerBtn && payload.localMode && payload.savePath) {
         const strong = document.createElement('strong');
         strong.textContent = data.error || 'Server rejected blueprint save.';
         validationBoxEl.appendChild(strong);
+        if (Array.isArray(data.diagnostics) && data.diagnostics.length && typeof renderInlineDiagnostics === 'function') {
+          renderInlineDiagnostics(validationBoxEl, blueprint, data.diagnostics, {
+            onJump: target => {
+              if (target.pageId) state.activePageId = target.pageId;
+              if (target.blockPath) state.selectedPath = target.blockPath;
+              if (target.entityId) state.selectedEntityId = target.entityId;
+              if (target.workflowId) state.selectedWorkflowId = target.workflowId;
+              state.railTab = target.railTab || 'build';
+              renderAll();
+              if (target.fieldKey && inspectorEl) {
+                const match = [...inspectorEl.querySelectorAll('label')].find(l => l.textContent.toLowerCase().includes(target.fieldKey.toLowerCase()));
+                const input = match?.htmlFor ? document.getElementById(match.htmlFor) : null;
+                if (input) {
+                  input.classList.add('is-field-invalid');
+                  input.focus();
+                }
+              }
+            },
+            onApplyRepair: repair => {
+              commitMutation(() => { repair.apply(blueprint); });
+              setStatus('Applied repair: ' + repair.label + '. Use Undo to revert.');
+            }
+          });
+        }
         setStatus(data.error || 'Could not save to Studio.');
         return;
       }

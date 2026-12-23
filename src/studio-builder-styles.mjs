@@ -281,6 +281,10 @@ a{color:var(--sin-accent-text);text-underline-offset:.2em}
 .role-preview-banner.is-allowed{background:var(--sin-accent-surface);color:var(--sin-accent-text)}
 .role-preview-banner.is-denied{background:var(--sin-danger-surface,#feecec);color:var(--sin-danger-text,#7f1d1d);border-color:#b91c1c}
 .canvas-block.is-role-hidden{opacity:.42;border-style:dashed}
+.diag-list{display:grid;gap:.4rem;margin-top:.45rem}
+.diag-card{display:grid;gap:.3rem;padding:.5rem .6rem;border-radius:.45rem;border:1px solid color-mix(in srgb,#b91c1c 35%,var(--sin-border));background:var(--sin-surface)}
+.diag-card code{font-size:.76rem;color:var(--sin-muted)}
+.is-field-invalid{outline:2px solid #b91c1c;outline-offset:2px}
 
 @media(max-width:1100px){
   .builder-shell{grid-template-columns:16rem minmax(0,1fr)}
