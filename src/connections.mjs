@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { connectorError, ConnectorError } from './connectors.mjs';
@@ -39,32 +39,69 @@ function readJsonOptional(filePath) {
   }
 }
 
-function deriveKey(secretKey) {
+function toRawKey(secretKey, label = 'secretKey') {
   if (secretKey === undefined || secretKey === null) return null;
-  const raw = typeof secretKey === 'string' || Buffer.isBuffer(secretKey) ? secretKey : null;
-  if (!raw || raw.length === 0) throw new TypeError('secretKey must be a non-empty string or Buffer');
-  return createHash('sha256').update(raw).digest();
+  if (Buffer.isBuffer(secretKey)) {
+    if (!secretKey.length) throw new TypeError(label + ' must be a non-empty string or Buffer');
+    return secretKey;
+  }
+  if (typeof secretKey === 'string') {
+    if (!secretKey.length) throw new TypeError(label + ' must be a non-empty string or Buffer');
+    return Buffer.from(secretKey, 'utf8');
+  }
+  throw new TypeError(label + ' must be a non-empty string or Buffer');
 }
 
-function encryptSecret(secret, key) {
-  if (!key) return { alg: 'plain', value: secret };
+function legacySha256Key(rawBuf) {
+  return createHash('sha256').update(rawBuf).digest();
+}
+
+function deriveV2Key(rawBuf, salt, kid) {
+  return Buffer.from(hkdfSync('sha256', rawBuf, salt, 'sintheto-connection-secret-v2:' + kid, 32));
+}
+
+function encryptSecret(secret, rawKey, kid, scopeKey, allowPlaintext) {
+  if (!rawKey) {
+    if (!allowPlaintext) {
+      throw new Error('A secretKey is required for disk-backed connection storage (pass allowPlaintext: true only for local testing).');
+    }
+    return { alg: 'plain', value: secret };
+  }
+  const salt = randomBytes(16);
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const derived = deriveV2Key(rawKey, salt, kid);
+  const cipher = createCipheriv('aes-256-gcm', derived, iv);
+  cipher.setAAD(Buffer.from(scopeKey + '\0' + kid, 'utf8'));
   const encrypted = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
   return {
+    v: 2,
     alg: 'aes-256-gcm',
+    kid,
+    salt: salt.toString('base64'),
     iv: iv.toString('base64'),
     tag: cipher.getAuthTag().toString('base64'),
     data: encrypted.toString('base64')
   };
 }
 
-function decryptSecret(entry, key) {
+function decryptSecret(entry, scopeKey, keyring, activeKeyId) {
   if (!entry) return '';
   if (entry.alg === 'plain') return String(entry.value ?? '');
   if (entry.alg === 'aes-256-gcm') {
-    if (!key) throw new Error('A secretKey is required to decrypt stored connection credentials.');
-    const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(entry.iv, 'base64'));
+    if (entry.v === 2) {
+      const kid = typeof entry.kid === 'string' && entry.kid ? entry.kid : activeKeyId;
+      const rawKey = keyring.get(kid);
+      if (!rawKey) throw new Error('No key available for connection secret keyId: ' + kid);
+      const salt = Buffer.from(String(entry.salt ?? ''), 'base64');
+      const derived = deriveV2Key(rawKey, salt, kid);
+      const decipher = createDecipheriv('aes-256-gcm', derived, Buffer.from(entry.iv, 'base64'));
+      decipher.setAAD(Buffer.from(scopeKey + '\0' + kid, 'utf8'));
+      decipher.setAuthTag(Buffer.from(entry.tag, 'base64'));
+      return Buffer.concat([decipher.update(Buffer.from(entry.data, 'base64')), decipher.final()]).toString('utf8');
+    }
+    const legacyKey = keyring.get(activeKeyId);
+    if (!legacyKey) throw new Error('A secretKey is required to decrypt stored connection credentials.');
+    const decipher = createDecipheriv('aes-256-gcm', legacySha256Key(legacyKey), Buffer.from(entry.iv, 'base64'));
     decipher.setAuthTag(Buffer.from(entry.tag, 'base64'));
     return Buffer.concat([decipher.update(Buffer.from(entry.data, 'base64')), decipher.final()]).toString('utf8');
   }
@@ -164,12 +201,31 @@ export function createConnectionStore({
   directory,
   allowedEnvironments = ['development', 'staging', 'production'],
   secretKey,
+  keyId = 'default',
+  previousKeys = {},
+  allowPlaintext = false,
   allowLoopback = true,
   allowedHosts = null
 } = {}) {
   const endpointPolicy = { allowLoopback, allowedHosts };
   const envSet = new Set(allowedEnvironments);
-  const key = deriveKey(secretKey);
+  if (typeof keyId !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(keyId)) {
+    throw new TypeError('keyId must be 1 to 64 letters, digits, dots, underscores, or hyphens.');
+  }
+  let activeKeyId = keyId;
+  let activeRawKey = toRawKey(secretKey);
+  if (directory && !activeRawKey && !allowPlaintext) {
+    throw new Error('A secretKey is required for disk-backed connection storage (pass allowPlaintext: true only for local testing).');
+  }
+  const keyring = new Map();
+  if (activeRawKey) keyring.set(activeKeyId, activeRawKey);
+  if (previousKeys && typeof previousKeys === 'object' && !Array.isArray(previousKeys)) {
+    for (const [prevId, prevSecret] of Object.entries(previousKeys)) {
+      if (!/^[A-Za-z0-9._-]{1,64}$/.test(prevId)) throw new TypeError('Invalid previousKeys keyId: ' + prevId);
+      const prevBuf = toRawKey(prevSecret, 'previousKeys.' + prevId);
+      if (prevBuf && !keyring.has(prevId)) keyring.set(prevId, prevBuf);
+    }
+  }
   const metaPath = directory ? join(ownedDirectory(resolve(directory)), 'connections.json') : null;
   const secretPath = directory ? join(resolve(directory), 'secrets.json') : null;
 
@@ -184,7 +240,7 @@ export function createConnectionStore({
     const savedSecrets = readJsonOptional(secretPath);
     if (savedSecrets && typeof savedSecrets === 'object') {
       for (const [scopeKey, entry] of Object.entries(savedSecrets)) {
-        secrets.set(scopeKey, decryptSecret(entry, key));
+        secrets.set(scopeKey, decryptSecret(entry, scopeKey, keyring, activeKeyId));
       }
     }
   }
@@ -192,7 +248,12 @@ export function createConnectionStore({
   function persist() {
     if (!metaPath) return;
     const metaObject = Object.fromEntries([...records.entries()]);
-    const secretObject = Object.fromEntries([...secrets.entries()].map(([scopeKey, value]) => [scopeKey, encryptSecret(value, key)]));
+    const secretObject = Object.fromEntries(
+      [...secrets.entries()].map(([scopeKey, value]) => [
+        scopeKey,
+        encryptSecret(value, activeRawKey, activeKeyId, scopeKey, allowPlaintext)
+      ])
+    );
     writeJsonAtomic(metaPath, metaObject);
     writeJsonAtomic(secretPath, secretObject);
   }
@@ -526,6 +587,33 @@ export function createConnectionStore({
         });
       }
       return publicView(updated);
+    },
+
+    reencryptSecrets({ secretKey: nextSecretKey, keyId: nextKeyId, actor = 'operator', audit = null } = {}) {
+      text(actor, 'KEK rotation actor', 120);
+      const nextBuf = toRawKey(nextSecretKey, 'next secretKey');
+      if (!nextBuf) throw new TypeError('A non-empty secretKey is required for reencryptSecrets.');
+      if (typeof nextKeyId !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(nextKeyId)) {
+        throw new TypeError('keyId must be 1 to 64 letters, digits, dots, underscores, or hyphens.');
+      }
+      const previousKeyId = activeKeyId;
+      activeKeyId = nextKeyId;
+      activeRawKey = nextBuf;
+      keyring.set(nextKeyId, nextBuf);
+      persist();
+      if (audit && typeof audit.record === 'function') {
+        audit.record({
+          eventType: 'connection.kek-rotated',
+          actor,
+          action: 'reencrypt-secrets',
+          correlationId: previousKeyId + '->' + nextKeyId
+        });
+      }
+      return Object.freeze({
+        keyId: activeKeyId,
+        previousKeyId,
+        reencryptedCount: secrets.size
+      });
     },
 
     exportSafeMetadata() {

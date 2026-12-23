@@ -801,6 +801,11 @@ export interface ConnectionStoreOptions {
   directory?: string;
   allowedEnvironments?: readonly string[];
   secretKey?: string | Buffer;
+  keyId?: string;
+  previousKeys?: Record<string, string | Buffer>;
+  allowPlaintext?: boolean;
+  allowLoopback?: boolean;
+  allowedHosts?: readonly string[] | Set<string> | null;
 }
 
 export interface ConnectionConnectInput extends ConnectionScope {
@@ -872,6 +877,7 @@ export interface ConnectionStore {
   listExpiring(options?: { withinMs?: number; now?: number }): ConnectionView[];
   rotateSecret(scope: ConnectionScope, options?: { secret?: string; expiresAt?: string | number | null; actor?: string; audit?: Record<string, unknown> | null }): ConnectionView;
   transferOwner(scope: ConnectionScope, options?: { owner?: string; ownerRole?: string; actor?: string; audit?: Record<string, unknown> | null }): ConnectionView;
+  reencryptSecrets(options: { secretKey: string | Buffer; keyId: string; actor?: string; audit?: Record<string, unknown> | null }): Readonly<{ keyId: string; previousKeyId: string; reencryptedCount: number }>;
   exportSafeMetadata(): readonly ConnectionView[];
 }
 

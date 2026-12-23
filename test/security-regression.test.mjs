@@ -303,3 +303,60 @@ test('SIN-524: pilot backup blocks path traversal/symlinks, supports HMAC+AES-GC
   assert.throws(() => db.restoreFrom(corruptPath), /SQLite backup/i);
   assert.equal(db.read('entity', 'demo', 'items')[0].id, 'keep-1');
 });
+
+test('SIN-525: connection secret store fails closed without secretKey, binds AAD to scopeKey, and supports KEK rotation', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin525-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+
+  const dir = join(scratch, 'conns');
+  // Fail closed when disk-backed store omits secretKey
+  assert.throws(() => createConnectionStore({ directory: dir }), /secretKey is required/i);
+
+  // Explicit allowPlaintext works for local dev only
+  const plainDir = join(scratch, 'conns-plain');
+  const plainStore = createConnectionStore({ directory: plainDir, allowPlaintext: true });
+  plainStore.connect({
+    workspaceId: 'ws-dev', appId: 'app', environment: 'development', connectorId: 'erp',
+    endpoint: 'https://dev.example.test', secret: 'dev-secret'
+  });
+
+  // Encrypted v2 store with HKDF + AAD bound to scopeKey
+  const scopeA = { workspaceId: 'ws-a', appId: 'northline', environment: 'production', connectorId: 'erp' };
+  const scopeB = { workspaceId: 'ws-b', appId: 'northline', environment: 'production', connectorId: 'erp' };
+  const store1 = createConnectionStore({ directory: dir, secretKey: 'kek-v1-secret', keyId: 'k1' });
+  store1.connect({ ...scopeA, endpoint: 'https://a.example.test', secret: 'secret-alpha-1' });
+  store1.connect({ ...scopeB, endpoint: 'https://b.example.test', secret: 'secret-beta-1' });
+
+  const secretsPath = join(dir, 'secrets.json');
+  const diskSecrets = JSON.parse(await readFile(secretsPath, 'utf8'));
+  assert.equal(diskSecrets['ws-a/northline/production/erp'].v, 2);
+  assert.equal(diskSecrets['ws-a/northline/production/erp'].kid, 'k1');
+
+  // Ciphertext transplantation across scopes must fail AAD verification
+  const tamperedDir = join(scratch, 'conns-swap');
+  await mkdir(tamperedDir, { recursive: true });
+  await writeFile(join(tamperedDir, 'connections.json'), await readFile(join(dir, 'connections.json')));
+  const swapped = structuredClone(diskSecrets);
+  swapped['ws-b/northline/production/erp'] = swapped['ws-a/northline/production/erp'];
+  await writeFile(join(tamperedDir, 'secrets.json'), JSON.stringify(swapped, null, 2));
+  assert.throws(() => createConnectionStore({ directory: tamperedDir, secretKey: 'kek-v1-secret', keyId: 'k1' }));
+
+  // Master KEK rotation via previousKeys + reencryptSecrets
+  const audit = createProductionAudit({ directory: join(scratch, 'audit') });
+  const rotatedStore = createConnectionStore({
+    directory: dir,
+    secretKey: 'kek-v2-secret',
+    keyId: 'k2',
+    previousKeys: { k1: 'kek-v1-secret' }
+  });
+  const rotResult = rotatedStore.reencryptSecrets({ secretKey: 'kek-v2-secret', keyId: 'k2', actor: 'ops-sec', audit });
+  assert.equal(rotResult.reencryptedCount, 2);
+  assert.equal(rotResult.keyId, 'k2');
+  assert.equal(rotResult.previousKeyId, 'k2');
+
+  // Reopen with ONLY kek-v2-secret (old k1 no longer required)
+  const v2Only = createConnectionStore({ directory: dir, secretKey: 'kek-v2-secret', keyId: 'k2' });
+  await v2Only.testConnection(scopeA, { probe: async () => ({ status: 200 }) });
+  assert.equal(v2Only.resolveForExecution(scopeA).headers.authorization, 'Bearer secret-alpha-1');
+  assert.equal(audit.verifyChain().ok, true);
+});
