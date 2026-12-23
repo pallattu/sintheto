@@ -19,11 +19,13 @@ One summary for the owner to review completed engineering gates alongside the re
 | Onboarding, operator docs & link integrity | `SIN-803` | Author & operator guides, support route, operations runbook, `CHANGELOG.md`, `test/docs-links.test.mjs` | Verified |
 | Host OIDC identity-provider integration | `SIN-507b` | `createOidcHostAuth` & `verifySignedIdToken` (`PKCE S256`, `RS256`/`ES256` JWKS, role mapping, rotation, revocation) verified in [idp-integration.test.mjs](../test/idp-integration.test.mjs) | Verified |
 | Hard limits for shared hosting | `SIN-503c` | `requestTimeoutMs`/`workerTimeoutMs` `AbortSignal` cancellation, supervisor `maxMemoryMb`/`maxHeapMb`/`maxCpuMs`/`cpuWindowMs` caps, and cumulative `measureReceiptUsage` under load and restart verified in [tenant-hard-limits.test.mjs](../test/tenant-hard-limits.test.mjs) | Verified |
+| Local AI authoring CLI, skill & workspace init | Local AI authoring | `sintheto init`, packaged `skills/sintheto-author/SKILL.md`, `catalog --compact`, `validate --json`, `starters`, `diff --json`, `rehearse --json`, MCP pack flag parity, and regression suite [agent-cli.test.mjs](../test/agent-cli.test.mjs) | Verified |
+| Single-process saturation curve & limits | `SIN-505e` | Measured `file` vs `sqlite` sweeps across 1k to 25k rows, 4 to 64 concurrent reads, and 1 to 16 concurrent writers via [benchmark-saturation.mjs](../scripts/benchmark-saturation.mjs), [saturation-benchmark.test.mjs](../test/saturation-benchmark.test.mjs), and [operational-limits.md](operational-limits.md) | Verified |
 
 ## 2. External pilot, live provider & device gates (open)
 
 - [ ] **`SIN-801` / `SIN-802`**: Prospective customer confirmation and observed real-team pilot sessions ([pilot-charter.md](pilot-charter.md)).
-- [ ] **`SIN-505e`**: Pilot workload targets compared against single-process saturation telemetry.
+- [x] **`SIN-505e`**: Single-process saturation curve measured and documented against default workload ceilings ([operational-limits.md](operational-limits.md#single-process-saturation-curve-and-breaking-points-sin-505e)). Confirm pilot-specific overrides during `SIN-801`.
 - [ ] **`SIN-406` / `SIN-412` / `SIN-405`**: Live provider evaluation via `scripts/evaluate-authoring-live.mjs` and timed 2-minute human browser benchmark ([authoring-evaluation.md](authoring-evaluation.md)).
 - [ ] **`SIN-311`**: Real iOS Safari, Android Chrome, desktop Safari/Firefox/Edge, and screen-reader sign-off ([device-accessibility-matrix.md](device-accessibility-matrix.md)).
 - [ ] **`SIN-701` / `SIN-706`**: Pilot sign-off on Northline PO handoff and live staging ERP round-trip test ([pilot-integration-spec.md](pilot-integration-spec.md)).

@@ -4,6 +4,12 @@ All notable changes to Sintheto are documented in this file.
 
 ## Unreleased
 
+### Local AI authoring and capacity benchmarks
+- Added `sintheto init` workspace bootstrap (`src/init-cli.mjs`) generating `apps/`, `.vscode/settings.json`, `.agents/skills/sintheto-author/SKILL.md`, `AGENTS.md`, and portable `.mcp.json` / `.vscode/mcp.json` configs.
+- Packaged the official `sintheto-author` Agent Skill (`skills/sintheto-author/SKILL.md`) in the npm tarball and release verification check.
+- Added agent-friendly CLI commands (`src/agent-cli.mjs`, `src/catalog.mjs`): `validate --json`, `catalog --compact`, `starters list|show|copy`, `diff --json`, and `rehearse --json`, and brought `sintheto mcp` to full optional `--pallattu-*` pack flag parity.
+- Added single-process saturation benchmark (`scripts/benchmark-saturation.mjs`, `test/saturation-benchmark.test.mjs`) comparing `file` and `sqlite` storage across dataset scale, concurrent reads, and concurrent writes, and documented observed breaking points in `docs/operational-limits.md` (`SIN-505e`).
+
 ### Planned
 - External pilot, live AI provider benchmarks, real device/screen-reader matrix checks, and owner GA sign-off.
 

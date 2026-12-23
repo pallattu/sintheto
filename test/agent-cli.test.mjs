@@ -290,12 +290,22 @@ test('init scaffolds AI modes, modular starters, local vs npx MCP config, and va
   assert.ok(noneJson.created.includes('.vscode/settings.json'));
 });
 
-test('repository .mcp.json is portable and MCP CLI accepts new enhancement pack flags without usage errors', async () => {
-  const mcpConfig = JSON.parse(await readFile('.mcp.json', 'utf8'));
-  const raw = JSON.stringify(mcpConfig);
-  assert.doesNotMatch(raw, /\/Users\//);
-  assert.equal(mcpConfig.mcpServers.sintheto.command, 'node');
-  assert.deepEqual(mcpConfig.mcpServers.sintheto.args, ['src/cli.mjs', 'mcp', '--apps-dir', './apps']);
+test('tracked .vscode/mcp.json is portable and MCP CLI accepts new enhancement pack flags without usage errors', async () => {
+  const vscodeMcpConfig = JSON.parse(await readFile('.vscode/mcp.json', 'utf8'));
+  assert.doesNotMatch(JSON.stringify(vscodeMcpConfig), /\/Users\//);
+  assert.equal(vscodeMcpConfig.servers.sintheto.command, 'node');
+  assert.deepEqual(vscodeMcpConfig.servers.sintheto.args, ['${workspaceFolder}/src/cli.mjs', 'mcp', '--apps-dir', '${workspaceFolder}/apps']);
+
+  const localMcpRaw = await readFile('.mcp.json', 'utf8').catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (localMcpRaw !== null) {
+    const mcpConfig = JSON.parse(localMcpRaw);
+    assert.doesNotMatch(JSON.stringify(mcpConfig), /\/Users\//);
+    assert.equal(mcpConfig.mcpServers.sintheto.command, 'node');
+    assert.deepEqual(mcpConfig.mcpServers.sintheto.args, ['src/cli.mjs', 'mcp', '--apps-dir', './apps']);
+  }
 
   // Passing the newer --pallattu-* flags should pass CLI flag parsing (failing only if optional package is absent, not usage)
   for (const flag of ['--pallattu-schedule', '--pallattu-query', '--pallattu-ingest', '--pallattu-ui']) {

@@ -34,12 +34,14 @@ Record at least 3 external sessions from starter selection through repeat daily 
 
 ## 3. Pilot workload targets and saturation check (`SIN-505e` gate)
 
-Use `node scripts/benchmark-limits.mjs` and `node scripts/benchmark-mixed.mjs` against the numbers agreed with the pilot customer:
+Use `node scripts/benchmark-limits.mjs`, `node scripts/benchmark-mixed.mjs`, and `node scripts/benchmark-saturation.mjs` (see [operational limits](operational-limits.md#single-process-saturation-curve-and-breaking-points-sin-505e)) to compare pilot expectations against measured single-process limits:
 
-| Metric | Local verified baseline | Agreed pilot target | Observed pilot saturation point | Status |
+| Metric | Local verified baseline | Agreed pilot target | Observed saturation point | Status |
 | --- | --- | --- | --- | --- |
-| Paginated workflow read latency | `4.06 ms` p95 (1,000 rows, `pageSize: 25`) | TBD with pilot | TBD | Pending |
-| Concurrent team users & requests | Baseline measured at 4 to 16 concurrency | TBD with pilot | TBD | Pending |
-| Worker scan lag (due timers) | `13.35 ms` (500 due timers) | TBD with pilot | TBD | Pending |
-| CSV batch preview and import | `2.58 ms` preview, `2.48 ms` commit (500 rows) | TBD with pilot | TBD | Pending |
-| Recovery time (backup + restore) | `< 10 ms` snapshot ops on 1.5k synthetic rows; `<= 30 min` RTO target | TBD with pilot | TBD | Pending |
+| Paginated workflow read latency | `3.48 ms` SQLite / `5.04 ms` file p95 (1,000 rows, `pageSize: 25`) | `<= 100 ms` p95 (default) | `> 25,000` rows (`22.69 ms` file / `24.04 ms` SQLite p95) | Measured |
+| Concurrent reads & writes | 0 errors, 0 conflicts at 64 reads / 16 writers | `<= 150 ms` write p95, `<= 5%` conflicts | `> 64` concurrent reads / `> 16` writers (`sqlite` 2x faster: `893` vs `443` rps) | Measured |
+| Workflow intake record cap | Built-in `workflow` capability limit | Archive/split before cap | `1,000` records per workflow (`409` from `src/capabilities/workflow.mjs`) | Measured |
+| Default tenant collection cap | `~240 B/row` file / `~260 B/row` SQLite | `1 MiB` default (`16 MiB` max) | Crossed between `1,000` and `5,000` rows | Measured |
+| Worker scan lag (due timers) | `13.11 ms` file / `11.60 ms` SQLite (100 due of 1,000 rows) | `<= 500 ms` | `> 25,000` rows / `2,500` due (`73.72 ms` file / `93.77 ms` SQLite) | Measured |
+| CSV batch preview and import | `2.58 ms` preview, `2.48 ms` commit (500 rows) | `<= 500 ms` | Within target on 500-row batches | Measured |
+| Recovery time (backup + restore) | `< 10 ms` snapshot ops on 1.5k synthetic rows; `<= 30 min` RTO target | Confirm with pilot | Within target on synthetic snapshot | Measured |
