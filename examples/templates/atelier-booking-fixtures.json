@@ -1,0 +1,57 @@
+[
+  {
+    "scope": "entity",
+    "collection": "studios",
+    "rows": [
+      { "id": "d0000000-0000-4000-8000-000000000001", "values": { "name": "Daylight Cyclorama Bay", "code": "ST-01", "kind": "Photo", "hourly-rate": 95, "capacity": "8 people", "notes": "14ft white cyc wall, blackout curtains, rolling apple boxes" } },
+      { "id": "d0000000-0000-4000-8000-000000000002", "values": { "name": "Podcast Suite A", "code": "AU-01", "kind": "Audio", "hourly-rate": 50, "capacity": "4 people", "notes": "Four broadcast mics, acoustic panels, USB-C recorder" } },
+      { "id": "d0000000-0000-4000-8000-000000000003", "values": { "name": "Strobe Lighting Case", "code": "KT-04", "kind": "Lighting", "hourly-rate": 35, "capacity": "Portable kit", "notes": "Two 600W strobes, softboxes, wireless trigger, stands" } },
+      { "id": "d0000000-0000-4000-8000-000000000004", "values": { "name": "Print & Bindery Table", "code": "CR-02", "kind": "Craft", "hourly-rate": 40, "capacity": "6 people", "notes": "Guillotine cutter, book press, bone folders, cutting mats" } },
+      { "id": "d0000000-0000-4000-8000-000000000005", "values": { "name": "Cinema Camera Package", "code": "KT-07", "kind": "Video", "hourly-rate": 110, "capacity": "Portable kit", "notes": "4K body, 35mm & 85mm primes, fluid tripod, two batteries" } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "bookings",
+    "rows": [
+      { "id": "d1000000-0000-4000-8000-000000000001", "values": { "title": "Lookbook Shoot", "studio": "d0000000-0000-4000-8000-000000000001", "date": "2026-12-26", "start": "09:00", "hours": 4, "rate": 95 } },
+      { "id": "d1000000-0000-4000-8000-000000000002", "values": { "title": "Neighborhood History Podcast", "studio": "d0000000-0000-4000-8000-000000000002", "date": "2026-12-26", "start": "14:00", "hours": 2, "rate": 50 } },
+      { "id": "d1000000-0000-4000-8000-000000000003", "values": { "title": "Zine Folding Session", "studio": "d0000000-0000-4000-8000-000000000004", "date": "2026-12-27", "start": "11:00", "hours": 3, "rate": 40 } },
+      { "id": "d1000000-0000-4000-8000-000000000004", "values": { "title": "Short Film B-Roll Day", "studio": "d0000000-0000-4000-8000-000000000005", "date": "2026-12-28", "start": "08:30", "hours": 5, "rate": 110 } }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "checkouts",
+    "rows": [
+      {
+        "id": "d2000000-0000-4000-8000-000000000001",
+        "text": "Portrait lighting kit rental",
+        "state": "checked-out",
+        "values": { "studio": "d0000000-0000-4000-8000-000000000003", "borrower": "Maya Chen" },
+        "history": [{ "kind": "submitted", "to": "checked-out", "at": "2026-12-21T10:00:00.000Z" }]
+      },
+      {
+        "id": "d2000000-0000-4000-8000-000000000002",
+        "text": "Podcast morning episode",
+        "state": "return-check",
+        "values": { "studio": "d0000000-0000-4000-8000-000000000002", "borrower": "Devon Brooks" },
+        "history": [
+          { "kind": "submitted", "to": "checked-out", "at": "2026-12-21T08:00:00.000Z" },
+          { "kind": "decision", "action": "start-return", "from": "checked-out", "to": "return-check", "at": "2026-12-21T11:00:00.000Z", "reason": "Checking headphones and XLR cables." }
+        ]
+      },
+      {
+        "id": "d2000000-0000-4000-8000-000000000003",
+        "text": "Product tabletop session",
+        "state": "returned",
+        "values": { "studio": "d0000000-0000-4000-8000-000000000001", "borrower": "Rina Alvarez" },
+        "history": [
+          { "kind": "submitted", "to": "checked-out", "at": "2026-12-16T09:00:00.000Z" },
+          { "kind": "decision", "action": "start-return", "from": "checked-out", "to": "return-check", "at": "2026-12-16T14:00:00.000Z", "reason": "Swept cyc wall and packed stands." },
+          { "kind": "decision", "action": "complete-return", "from": "return-check", "to": "returned", "at": "2026-12-16T14:25:00.000Z", "reason": "Bay inspected and ready for next booking." }
+        ]
+      }
+    ]
+  }
+]

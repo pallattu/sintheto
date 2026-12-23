@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "id": "linden-academy",
+  "title": "Linden Learning Academy",
+  "presentation": "editorial",
+  "entities": [
+    {
+      "id": "courses",
+      "label": "Courses",
+      "fields": [
+        { "id": "title", "label": "Course title", "type": "text", "required": true },
+        { "id": "track", "label": "Track", "type": "text", "required": true },
+        { "id": "level", "label": "Level", "type": "text", "required": true },
+        { "id": "instructor", "label": "Instructor", "type": "text", "required": true },
+        { "id": "weeks", "label": "Duration (weeks)", "type": "number", "required": true },
+        { "id": "tuition", "label": "Tuition", "type": "number", "currency": "USD", "required": true },
+        { "id": "summary", "label": "Syllabus overview", "type": "text", "required": true }
+      ]
+    },
+    {
+      "id": "sessions",
+      "label": "Live sessions",
+      "fields": [
+        { "id": "title", "label": "Session title", "type": "text", "required": true },
+        { "id": "course", "label": "Course", "type": "reference", "target": "courses", "required": true },
+        { "id": "date", "label": "Session date", "type": "date", "required": true },
+        { "id": "start", "label": "Start time", "type": "time", "required": true },
+        { "id": "room", "label": "Studio room", "type": "text", "required": true }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "Course catalog",
+      "selections": [{ "id": "course", "entity": "courses" }],
+      "blocks": [
+        {
+          "type": "content-page",
+          "heading": "Small cohorts built around real studio work.",
+          "body": "Explore winter courses in design, writing, civic research, and software craft. Every cohort pairs live critiques with guided project milestones.",
+          "sections": [
+            { "heading": "Practical critiques", "body": "Weekly feedback sessions with working instructors keep every project grounded." },
+            { "heading": "Open scholarships", "body": "Learners can request partial tuition aid directly inside the enrollment form." },
+            { "heading": "Portfolio capstone", "body": "Every track concludes with a published artifact reviewed during Demo Day." }
+          ]
+        },
+        {
+          "type": "browse-detail",
+          "id": "course-index",
+          "entity": "courses",
+          "selection": "course",
+          "list": {
+            "heading": "Winter 2027 courses",
+            "description": "Filter by track or level and open any course to read the full syllabus.",
+            "columns": ["title", "track", "level", "instructor", "tuition"],
+            "search": ["title", "track", "instructor", "summary"],
+            "filters": ["track", "level"],
+            "sort": ["title", "tuition"],
+            "pageSize": 9,
+            "compactFilters": true,
+            "presentation": "cards"
+          },
+          "detail": {
+            "heading": "Course syllabus",
+            "fields": ["title", "track", "level", "instructor", "weeks", "tuition", "summary"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "roadmap",
+      "title": "Cohort roadmap",
+      "blocks": [
+        {
+          "type": "stepper-panel",
+          "heading": "How a cohort unfolds",
+          "activeId": "core-labs",
+          "steps": [
+            { "id": "orientation", "label": "Orientation", "description": "Meet your cohort and set project goals", "status": "completed", "page": "sessions" },
+            { "id": "core-labs", "label": "Core labs", "description": "Weekly lessons and guided exercises", "status": "current", "page": "sessions" },
+            { "id": "critique", "label": "Studio critique", "description": "Peer and mentor design reviews", "status": "upcoming", "page": "handbook" },
+            { "id": "capstone", "label": "Capstone", "description": "Publish your finished project", "status": "upcoming", "page": "enroll" }
+          ]
+        },
+        {
+          "type": "tabs-panel",
+          "heading": "Learning format",
+          "activeId": "curriculum",
+          "items": [
+            { "id": "curriculum", "label": "Curriculum", "badge": "6 weeks", "content": "Short reading briefs and one hands-on studio assignment each week." },
+            { "id": "office-hours", "label": "Office hours", "badge": "Live", "content": "Two open Q&A sessions each week covering troubleshooting and project direction." },
+            { "id": "feedback", "label": "Feedback", "badge": "Written", "content": "Every milestone receives annotated written feedback from your course lead." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "title": "Live sessions",
+      "blocks": [
+        {
+          "type": "calendar-view",
+          "heading": "Upcoming lectures & critiques",
+          "entity": "sessions",
+          "titleField": "title",
+          "dateField": "date",
+          "startField": "start",
+          "locationField": "room",
+          "view": "month"
+        }
+      ]
+    },
+    {
+      "id": "enroll",
+      "title": "Apply & enroll",
+      "blocks": [
+        {
+          "type": "text",
+          "heading": "Join the winter cohort",
+          "body": "Standard registrations confirm immediately. Requests with scholarship aid above $0 route to Admissions review with a 48-hour decision target."
+        },
+        {
+          "type": "workflow-intake",
+          "heading": "Cohort enrollment form",
+          "source": "enrollments"
+        }
+      ]
+    },
+    {
+      "id": "admissions",
+      "title": "Admissions queue",
+      "blocks": [
+        {
+          "type": "workflow",
+          "id": "enrollments",
+          "heading": "Enrollment applications",
+          "fieldLabel": "Applicant name",
+          "initial": "submitted",
+          "pageSize": 12,
+          "queueFilters": true,
+          "compactDecisions": true,
+          "queuePriority": ["admissions-review", "confirmed"],
+          "intakePage": "enroll",
+          "detailPage": "enrollment-detail",
+          "referenceFields": [
+            { "id": "course", "label": "Selected course", "target": "courses", "required": true }
+          ],
+          "textFields": [
+            { "id": "goal", "label": "Learning goal", "required": true }
+          ],
+          "numberFields": [
+            { "id": "aid-amount", "label": "Scholarship requested (USD)", "required": true, "currency": "USD" }
+          ],
+          "states": [
+            { "id": "submitted", "label": "Submitted" },
+            { "id": "admissions-review", "label": "Admissions review", "next": ["confirmed", "waitlisted"] },
+            { "id": "confirmed", "label": "Confirmed" },
+            { "id": "waitlisted", "label": "Waitlisted", "next": ["confirmed"] }
+          ],
+          "decisionActions": [
+            { "id": "approve-aid", "label": "Approve & confirm", "from": "admissions-review", "to": "confirmed", "reasonLabel": "Aid decision note" },
+            { "id": "waitlist", "label": "Move to waitlist", "from": "admissions-review", "to": "waitlisted", "reasonLabel": "Waitlist note" },
+            { "id": "admit-waitlist", "label": "Confirm seat", "from": "waitlisted", "to": "confirmed", "reasonLabel": "Seat confirmation note" }
+          ],
+          "events": {
+            "created": [
+              {
+                "type": "if",
+                "when": { "op": "gt", "field": "aid-amount", "value": 0 },
+                "then": [{ "type": "set-state", "state": "admissions-review" }],
+                "else": [{ "type": "set-state", "state": "confirmed" }]
+              }
+            ]
+          },
+          "durable": { "approvalStates": ["admissions-review"] }
+        },
+        {
+          "type": "records",
+          "heading": "Enrollment register",
+          "source": "enrollments",
+          "detailPage": "enrollment-detail",
+          "columns": ["course", "aid-amount", "goal"]
+        }
+      ]
+    },
+    {
+      "id": "handbook",
+      "title": "Student handbook",
+      "blocks": [
+        {
+          "type": "accordion-panel",
+          "heading": "Frequently asked questions",
+          "showToggleAll": true,
+          "items": [
+            { "id": "recordings", "summary": "Are live sessions recorded?", "content": "Yes, every lecture is archived inside the cohort hub within two hours so students in any time zone can catch up.", "open": true },
+            { "id": "scholarships", "summary": "Who qualifies for tuition aid?", "content": "Students, educators, and nonprofit contributors may request partial tuition support during enrollment." },
+            { "id": "pace", "summary": "How much time should I budget weekly?", "content": "Plan for roughly 4 to 6 hours per week including the live critique session and studio assignment." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "enrollment-detail",
+      "title": "Enrollment details",
+      "recordSource": "enrollments",
+      "blocks": [
+        { "type": "record", "heading": "Application", "columns": ["course", "aid-amount", "goal"] }
+      ]
+    }
+  ]
+}

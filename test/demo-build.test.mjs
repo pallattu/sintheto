@@ -22,7 +22,7 @@ test('static GitHub Pages demo builds all flagships, Studio previews, and zero b
   t.after(() => rm(outDir, { recursive: true, force: true }));
 
   const summary = await buildDemoSite(outDir);
-  assert.deepEqual(summary.apps, ['northline', 'hospital-facilities', 'service-desk', 'customer-onboarding', 'meridian-ops', 'pulse-portal', 'ministry-hub', 'resource-hub']);
+  assert.deepEqual(summary.apps, ['northline', 'hospital-facilities', 'service-desk', 'customer-onboarding', 'meridian-ops', 'pulse-portal', 'ministry-hub', 'resource-hub', 'civic-events', 'oakridge-311', 'linden-academy', 'atelier-booking']);
   assert.ok(summary.files > 40);
 
   for (const expected of [
@@ -59,6 +59,10 @@ test('static GitHub Pages demo builds all flagships, Studio previews, and zero b
     'pulse-portal/responders/index.html',
     'ministry-hub/index.html',
     'resource-hub/index.html',
+    'civic-events/index.html',
+    'oakridge-311/index.html',
+    'linden-academy/index.html',
+    'atelier-booking/index.html',
     'blueprints/northline/index.html',
     'blueprints/northline/download.json',
     'assets/docs.js',

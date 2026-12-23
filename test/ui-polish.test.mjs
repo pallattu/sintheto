@@ -8,7 +8,7 @@ import { validate } from '../src/definition.mjs';
 import { createMemoryStorage } from '../src/preview.mjs';
 import { index } from '../src/render.mjs';
 import { createAppServer } from '../src/server.mjs';
-import { loadStarter } from '../src/starter-templates.mjs';
+import { loadStarter, loadStarterCatalog } from '../src/starter-templates.mjs';
 import { builderScript } from '../src/studio-builder.mjs';
 import { mountShowcaseStudio } from '../src/studio.mjs';
 import { appCss, boardCss, commandCss, consoleCss, editorialCss, portalCss, workspaceCss } from '../src/workspace-ui.mjs';
@@ -390,4 +390,81 @@ test('Phase 2: zero-JS category tabs on homepage and Studio, and refreshed demo 
   }
   const resourceHtml = await (await fetch(origin + '/resource-hub')).text();
   assert.match(resourceHtml, /class="entity-card-grid"/);
+});
+
+test('Phase 3: four non-internal showcase demos validate, load sample/blank presets, render signature blocks, and feature 6 diverse apps', async t => {
+  const registry = createBuiltinRegistry();
+  const storage = createMemoryStorage();
+  const apps = new Map();
+  const newDemoIds = ['civic-events', 'oakridge-311', 'linden-academy', 'atelier-booking'];
+
+  for (const id of newDemoIds) {
+    const sample = await loadStarter(id, Date.now(), { preset: 'sample' });
+    const blank = await loadStarter(id, Date.now(), { preset: 'blank' });
+    const app = validate(sample.definition, registry);
+    assert.ok(sample.fixtures.some(c => c.rows.length > 0), id + ' sample preset should have records');
+    assert.ok(blank.fixtures.every(c => c.rows.length === 0), id + ' blank preset should be empty');
+    apps.set(app.id, app);
+    for (const { scope, collection, rows } of sample.fixtures) storage.save(scope, app.id, collection, rows);
+  }
+
+  const catalog = await loadStarterCatalog();
+  const featured = catalog.filter(entry => entry.featured);
+  assert.equal(featured.length, 6);
+  assert.deepEqual(
+    new Set(featured.map(entry => entry.category)),
+    new Set(['community', 'education-creative', 'internal'])
+  );
+
+  const server = createAppServer({ registry, storage, getDefinitions: () => ({ apps, errors: [] }) });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { server.close(done); server.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const get = async route => {
+    const res = await fetch(origin + route);
+    assert.equal(res.status, 200, route + ' should return 200');
+    return res.text();
+  };
+
+  // Civic Arts & Events Portal (portal shell)
+  const civicHome = await get('/civic-events');
+  assert.match(civicHome, /portal-app/);
+  assert.match(civicHome, /ops-overview-strip/);
+  assert.match(civicHome, /entity-card-grid/);
+  assert.match(civicHome, /calendar-view/);
+  assert.match(await get('/civic-events/venues'), /schedule-view/);
+  assert.match(await get('/civic-events/guide'), /accordion-panel/);
+
+  // Oakridge 311 Civic Desk (console shell)
+  const civic311Home = await get('/oakridge-311');
+  assert.match(civic311Home, /console-app/);
+  assert.match(civic311Home, /ops-overview-strip/);
+  assert.match(await get('/oakridge-311/tracker'), /query-builder-panel/);
+  assert.match(await get('/oakridge-311/districts'), /tree-view/);
+  const standardsHtml = await get('/oakridge-311/standards');
+  assert.match(standardsHtml, /split-pane-panel/);
+  assert.match(standardsHtml, /dialog-panel/);
+
+  // Linden Learning Academy (editorial shell)
+  const lindenHome = await get('/linden-academy');
+  assert.match(lindenHome, /editorial-app/);
+  assert.match(lindenHome, /entity-card-grid/);
+  const roadmapHtml = await get('/linden-academy/roadmap');
+  assert.match(roadmapHtml, /stepper-panel/);
+  assert.match(roadmapHtml, /tabs-panel/);
+  assert.match(await get('/linden-academy/sessions'), /calendar-view/);
+  assert.match(await get('/linden-academy/handbook'), /accordion-panel/);
+
+  // Atelier Studio & Gear (workspace shell + derived availability + computed pricing)
+  const atelierHome = await get('/atelier-booking');
+  assert.match(atelierHome, /workspace-app/);
+  assert.match(atelierHome, /ops-overview-strip/);
+  assert.match(atelierHome, /entity-card-grid/);
+  assert.match(atelierHome, /schedule-view/);
+  assert.match(atelierHome, /Checked out/);
+  assert.match(atelierHome, /Available/);
+  assert.match(await get('/atelier-booking/specs'), /browse-detail-pattern/);
+  assert.match(await get('/atelier-booking/inventory'), /data-ingest-panel/);
+  const bookingsEntity = apps.get('atelier-booking').entities.find(entity => entity.id === 'bookings');
+  assert.ok(bookingsEntity.computed.some(field => field.id === 'estimated-total' && field.op === 'multiply'));
 });

@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "id": "civic-events",
+  "title": "Civic Arts & Events Portal",
+  "presentation": "portal",
+  "entities": [
+    {
+      "id": "venues",
+      "label": "Community venues",
+      "fields": [
+        { "id": "name", "label": "Venue name", "type": "text", "required": true },
+        { "id": "neighborhood", "label": "Neighborhood", "type": "text", "required": true },
+        { "id": "capacity", "label": "Capacity", "type": "number", "required": true },
+        { "id": "accessibility", "label": "Accessibility notes", "type": "text", "required": true }
+      ]
+    },
+    {
+      "id": "events",
+      "label": "Public events",
+      "unique": [["venue", "date", "start"]],
+      "fields": [
+        { "id": "title", "label": "Event title", "type": "text", "required": true },
+        { "id": "category", "label": "Category", "type": "text", "required": true },
+        { "id": "venue", "label": "Venue", "type": "reference", "target": "venues", "required": true },
+        { "id": "date", "label": "Event date", "type": "date", "required": true },
+        { "id": "start", "label": "Start time", "type": "time", "required": true },
+        { "id": "hours", "label": "Duration (hours)", "type": "number", "required": true },
+        { "id": "fee", "label": "Ticket fee", "type": "number", "currency": "USD", "default": 0 },
+        { "id": "summary", "label": "Program summary", "type": "text", "required": true }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "Upcoming events",
+      "selections": [{ "id": "event", "entity": "events" }],
+      "blocks": [
+        {
+          "type": "operations-overview",
+          "eyebrow": "CIVIC ARTS & CULTURE",
+          "heading": "Discover exhibitions, concerts, and neighborhood workshops.",
+          "body": "Browse upcoming public programs, check venue schedules, or submit a community event for curator review.",
+          "entitySource": "events",
+          "layout": "strip",
+          "showBreakdown": false,
+          "links": [
+            { "page": "submit", "label": "Submit an event" },
+            { "page": "venues", "label": "Check venue schedule" },
+            { "page": "curator", "label": "Curator queue" }
+          ],
+          "metrics": [
+            { "label": "Scheduled events", "page": "home" },
+            { "label": "Venue rooms", "where": { "field": "venue", "presence": "present" }, "page": "venues" }
+          ]
+        },
+        {
+          "type": "browse-detail",
+          "id": "event-catalog",
+          "entity": "events",
+          "selection": "event",
+          "list": {
+            "heading": "Event directory",
+            "description": "Search programs by keyword or filter by category and venue.",
+            "columns": ["title", "category", "venue", "date", "fee"],
+            "search": ["title", "category", "summary"],
+            "filters": ["category", "venue"],
+            "sort": ["date", "title"],
+            "pageSize": 8,
+            "compactFilters": true,
+            "presentation": "cards"
+          },
+          "detail": {
+            "heading": "Event details",
+            "fields": ["title", "category", "venue", "date", "start", "hours", "fee", "summary"]
+          }
+        },
+        {
+          "type": "calendar-view",
+          "heading": "Monthly arts calendar",
+          "entity": "events",
+          "titleField": "title",
+          "dateField": "date",
+          "startField": "start",
+          "durationField": "hours",
+          "locationField": "venue",
+          "view": "month"
+        }
+      ]
+    },
+    {
+      "id": "venues",
+      "title": "Venue schedule",
+      "blocks": [
+        {
+          "type": "schedule-view",
+          "heading": "Venue booking timeline",
+          "entity": "events",
+          "titleField": "title",
+          "dateField": "date",
+          "startField": "start",
+          "durationField": "hours",
+          "resourceField": "venue",
+          "zoom": "day"
+        },
+        {
+          "type": "entity-list",
+          "id": "venue-directory",
+          "heading": "Community venues",
+          "entity": "venues",
+          "columns": ["name", "neighborhood", "capacity", "accessibility"],
+          "search": ["name", "neighborhood"],
+          "sort": ["capacity", "name"],
+          "presentation": "cards"
+        }
+      ]
+    },
+    {
+      "id": "submit",
+      "title": "Submit an event",
+      "blocks": [
+        {
+          "type": "text",
+          "heading": "Propose a public program",
+          "body": "Free gatherings under 100 attendees move directly to Ready to publish. Paid events or crowds of 100+ route to Curator review within 48 hours."
+        },
+        {
+          "type": "workflow-intake",
+          "heading": "Event submission form",
+          "source": "proposals"
+        }
+      ]
+    },
+    {
+      "id": "curator",
+      "title": "Curator queue",
+      "blocks": [
+        {
+          "type": "workflow",
+          "id": "proposals",
+          "heading": "Event proposals",
+          "fieldLabel": "Proposed event title",
+          "initial": "submitted",
+          "pageSize": 12,
+          "queueFilters": true,
+          "compactDecisions": true,
+          "queuePriority": ["curator-review", "ready-to-publish"],
+          "deadline": { "hours": 48, "activeStates": ["curator-review", "ready-to-publish"] },
+          "intakePage": "submit",
+          "detailPage": "proposal-detail",
+          "referenceFields": [
+            { "id": "venue", "label": "Preferred venue", "target": "venues", "required": true }
+          ],
+          "textFields": [
+            { "id": "category", "label": "Program category", "required": true, "choices": ["Music", "Exhibition", "Workshop", "Film"] },
+            { "id": "organizer", "label": "Organizer", "required": true }
+          ],
+          "numberFields": [
+            { "id": "fee", "label": "Ticket fee (USD)", "required": true, "currency": "USD" },
+            { "id": "capacity", "label": "Expected attendance", "required": true }
+          ],
+          "states": [
+            { "id": "submitted", "label": "Submitted" },
+            { "id": "ready-to-publish", "label": "Ready to publish", "next": ["published", "declined"] },
+            { "id": "curator-review", "label": "Curator review", "next": ["published", "declined"] },
+            { "id": "published", "label": "Published" },
+            { "id": "declined", "label": "Declined" }
+          ],
+          "decisionActions": [
+            { "id": "publish-ready", "label": "Publish event", "from": "ready-to-publish", "to": "published", "reasonLabel": "Listing notes" },
+            { "id": "decline-ready", "label": "Decline proposal", "from": "ready-to-publish", "to": "declined", "reasonLabel": "Feedback for organizer" },
+            { "id": "publish-curated", "label": "Approve & publish", "from": "curator-review", "to": "published", "reasonLabel": "Curator approval notes" },
+            { "id": "decline-curated", "label": "Decline proposal", "from": "curator-review", "to": "declined", "reasonLabel": "Feedback for organizer" }
+          ],
+          "events": {
+            "created": [
+              {
+                "type": "if",
+                "when": { "op": "gt", "field": "fee", "value": 0 },
+                "then": [{ "type": "set-state", "state": "curator-review" }],
+                "else": [
+                  {
+                    "type": "if",
+                    "when": { "op": "gte", "field": "capacity", "value": 100 },
+                    "then": [{ "type": "set-state", "state": "curator-review" }],
+                    "else": [{ "type": "set-state", "state": "ready-to-publish" }]
+                  }
+                ]
+              }
+            ]
+          },
+          "durable": { "approvalStates": ["curator-review"] }
+        }
+      ]
+    },
+    {
+      "id": "guide",
+      "title": "Organizer guide",
+      "blocks": [
+        {
+          "type": "content-page",
+          "heading": "Hosting at Civic Arts venues",
+          "body": "Prepare accessible programming, respect load-in times, and keep event descriptions clear for local residents.",
+          "sections": [
+            { "heading": "Free vs. ticketed programs", "body": "Free workshops and exhibitions with fewer than 100 attendees qualify for fast-track listing. Ticketed events require curator review." },
+            { "heading": "Room conflict checks", "body": "The schedule rejects duplicate venue bookings at the same date and start time." }
+          ]
+        },
+        {
+          "type": "accordion-panel",
+          "heading": "Organizer FAQs",
+          "showToggleAll": true,
+          "items": [
+            { "id": "lead-time", "summary": "How far ahead should I submit a proposal?", "content": "Submit community proposals at least two weeks before the event date so curators can confirm staging and promotion.", "open": true },
+            { "id": "accessibility", "summary": "Are all rooms wheelchair accessible?", "content": "Check each venue card in the Venue schedule tab for step-free entry, hearing loops, and seating notes." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "proposal-detail",
+      "title": "Proposal details",
+      "recordSource": "proposals",
+      "blocks": [
+        { "type": "record", "heading": "Proposal summary", "columns": ["venue", "category", "organizer", "fee", "capacity"] }
+      ]
+    }
+  ]
+}

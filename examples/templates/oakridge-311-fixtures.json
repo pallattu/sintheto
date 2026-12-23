@@ -1,0 +1,70 @@
+[
+  {
+    "scope": "entity",
+    "collection": "crews",
+    "rows": [
+      { "id": "b0000000-0000-4000-8000-000000000001", "values": { "name": "North Lighting Crew", "specialty": "Streetlights & signals" } },
+      { "id": "b0000000-0000-4000-8000-000000000002", "values": { "name": "Sidewalk Repair Unit", "specialty": "Curbs & concrete" } },
+      { "id": "b0000000-0000-4000-8000-000000000003", "values": { "name": "Parks Maintenance A", "specialty": "Trails & benches" } },
+      { "id": "b0000000-0000-4000-8000-000000000004", "values": { "name": "Sanitation Rapid Team", "specialty": "Bins & debris" } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "wards",
+    "rows": [
+      { "id": "b1000000-0000-4000-8000-000000000001", "values": { "name": "Ward 1 · Elm Terrace", "district": "Northside", "lead-crew": "b0000000-0000-4000-8000-000000000001", "contact-desk": "North Annex" } },
+      { "id": "b1000000-0000-4000-8000-000000000002", "values": { "name": "Ward 2 · Canal Market", "district": "Central", "lead-crew": "b0000000-0000-4000-8000-000000000004", "contact-desk": "City Hall Desk" } },
+      { "id": "b1000000-0000-4000-8000-000000000003", "values": { "name": "Ward 3 · Laurel Park", "district": "Eastside", "lead-crew": "b0000000-0000-4000-8000-000000000003", "contact-desk": "East Library Hub" } },
+      { "id": "b1000000-0000-4000-8000-000000000004", "values": { "name": "Ward 4 · Westgate", "district": "Westside", "lead-crew": "b0000000-0000-4000-8000-000000000002", "contact-desk": "West Community Center" } }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "reports",
+    "rows": [
+      {
+        "id": "b2000000-0000-4000-8000-000000000001",
+        "text": "Dark crosswalk lamp outside Elm School",
+        "state": "priority-triage",
+        "dueInHours": -14,
+        "values": { "ward": "b1000000-0000-4000-8000-000000000001", "crew": "b0000000-0000-4000-8000-000000000001", "category": "Streetlight", "location": "Elm Ave & 4th St" },
+        "history": [
+          { "kind": "submitted", "to": "submitted", "at": "2026-12-18T17:00:00.000Z" },
+          { "kind": "decision", "action": "escalate", "from": "submitted", "to": "priority-triage", "at": "2026-12-18T18:10:00.000Z", "reason": "School crossing requires lighting before dusk." }
+        ]
+      },
+      {
+        "id": "b2000000-0000-4000-8000-000000000002",
+        "text": "Overflowing recycling bin near canal footbridge",
+        "state": "submitted",
+        "dueInHours": 20,
+        "values": { "ward": "b1000000-0000-4000-8000-000000000002", "category": "Sanitation", "location": "Canal Walk south ramp" },
+        "history": [{ "kind": "submitted", "to": "submitted", "at": "2026-12-21T08:00:00.000Z" }]
+      },
+      {
+        "id": "b2000000-0000-4000-8000-000000000003",
+        "text": "Heaved sidewalk slab along Westgate Blvd",
+        "state": "dispatched",
+        "dueInHours": 10,
+        "values": { "ward": "b1000000-0000-4000-8000-000000000004", "crew": "b0000000-0000-4000-8000-000000000002", "category": "Sidewalk", "location": "1200 block Westgate Blvd" },
+        "history": [
+          { "kind": "submitted", "to": "submitted", "at": "2026-12-20T12:00:00.000Z" },
+          { "kind": "decision", "action": "dispatch-new", "from": "submitted", "to": "dispatched", "at": "2026-12-20T15:30:00.000Z", "reason": "Marked trip hazard and assigned grinding crew." }
+        ]
+      },
+      {
+        "id": "b2000000-0000-4000-8000-000000000004",
+        "text": "Loose bench slat by Laurel Pond trail",
+        "state": "resolved",
+        "dueInHours": 48,
+        "values": { "ward": "b1000000-0000-4000-8000-000000000003", "crew": "b0000000-0000-4000-8000-000000000003", "category": "Parks", "location": "Laurel Pond east dock" },
+        "history": [
+          { "kind": "submitted", "to": "submitted", "at": "2026-12-15T09:00:00.000Z" },
+          { "kind": "decision", "action": "dispatch-new", "from": "submitted", "to": "dispatched", "at": "2026-12-15T11:00:00.000Z", "reason": "Crew scheduled with replacement cedar slats." },
+          { "kind": "decision", "action": "resolve-dispatched", "from": "dispatched", "to": "resolved", "at": "2026-12-16T14:40:00.000Z", "reason": "Replaced slats and tightened carriage bolts." }
+        ]
+      }
+    ]
+  }
+]

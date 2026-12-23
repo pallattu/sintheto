@@ -56,7 +56,7 @@ test('one showcase serves four curated workspaces with independent fixtures and 
   assert.match(home, /<h2 id="apps" tabindex="-1">Explore the demos<\/h2>/);
   const directory = home.match(/<ul class="app-grid">([\s\S]*?)<\/ul>/)?.[1];
   const demos = [...directory.matchAll(/class="app-card" href="\/([^"]+)"/g)].map(([, id]) => id);
-  assert.deepEqual(demos, ['northline', 'hospital-facilities', 'service-desk', 'customer-onboarding', 'meridian-ops', 'pulse-portal', 'ministry-hub', 'resource-hub']);
+  assert.deepEqual(demos, ['northline', 'hospital-facilities', 'service-desk', 'customer-onboarding', 'meridian-ops', 'pulse-portal', 'ministry-hub', 'resource-hub', 'civic-events', 'oakridge-311', 'linden-academy', 'atelier-booking']);
   assert.equal((await fetch(origin + '/directory')).status, 404);
   const blueprints = [...directory.matchAll(/class="app-blueprint" href="([^"]+)"/g)].map(([, path]) => path);
   assert.equal(blueprints.length, [...directory.matchAll(/class="app-card"/g)].length);

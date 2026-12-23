@@ -1,0 +1,65 @@
+[
+  {
+    "scope": "entity",
+    "collection": "venues",
+    "rows": [
+      { "id": "a0000000-0000-4000-8000-000000000001", "values": { "name": "Riverfront Atrium", "neighborhood": "Harbor District", "capacity": 180, "accessibility": "Step-free entry, hearing loop, reserved front seating" } },
+      { "id": "a0000000-0000-4000-8000-000000000002", "values": { "name": "Cedar Print Studio", "neighborhood": "Midtown", "capacity": 35, "accessibility": "Ground-floor workshop tables, wide aisles" } },
+      { "id": "a0000000-0000-4000-8000-000000000003", "values": { "name": "Greenhouse Pavilion", "neighborhood": "Eastside Park", "capacity": 120, "accessibility": "Ramp access, quiet alcove available" } },
+      { "id": "a0000000-0000-4000-8000-000000000004", "values": { "name": "Maple Screening Room", "neighborhood": "Old Quarter", "capacity": 65, "accessibility": "Elevator access, closed-caption projector" } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "events",
+    "rows": [
+      { "id": "a1000000-0000-4000-8000-000000000001", "values": { "title": "Winter Acoustic Quartet", "category": "Music", "venue": "a0000000-0000-4000-8000-000000000001", "date": "2026-12-26", "start": "19:00", "hours": 2, "fee": 12, "summary": "Evening chamber concert featuring regional string musicians." } },
+      { "id": "a1000000-0000-4000-8000-000000000002", "values": { "title": "Block Print Postcards", "category": "Workshop", "venue": "a0000000-0000-4000-8000-000000000002", "date": "2026-12-27", "start": "13:00", "hours": 2, "fee": 0, "summary": "Hands-on linocut workshop for beginners. All paper and ink included." } },
+      { "id": "a1000000-0000-4000-8000-000000000003", "values": { "title": "Light & Glass Exhibition", "category": "Exhibition", "venue": "a0000000-0000-4000-8000-000000000003", "date": "2026-12-28", "start": "10:00", "hours": 4, "fee": 0, "summary": "Open-door sculpture show from twelve local glassmakers." } },
+      { "id": "a1000000-0000-4000-8000-000000000004", "values": { "title": "Short Docs: Neighborhood Makers", "category": "Film", "venue": "a0000000-0000-4000-8000-000000000004", "date": "2026-12-29", "start": "18:30", "hours": 2, "fee": 8, "summary": "Screening of five short documentaries followed by an open Q&A." } },
+      { "id": "a1000000-0000-4000-8000-000000000005", "values": { "title": "Family Lantern Walk", "category": "Workshop", "venue": "a0000000-0000-4000-8000-000000000003", "date": "2026-12-30", "start": "16:30", "hours": 2, "fee": 0, "summary": "Build paper lanterns and stroll the conservatory loop at dusk." } },
+      { "id": "a1000000-0000-4000-8000-000000000006", "values": { "title": "Jazz Trio Matinee", "category": "Music", "venue": "a0000000-0000-4000-8000-000000000001", "date": "2027-01-03", "start": "14:00", "hours": 2, "fee": 0, "summary": "Free afternoon jazz session welcoming guests of all ages." } }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "proposals",
+    "rows": [
+      {
+        "id": "a2000000-0000-4000-8000-000000000001",
+        "text": "Community Choir New Year Singalong",
+        "state": "curator-review",
+        "dueInHours": 22,
+        "values": { "venue": "a0000000-0000-4000-8000-000000000001", "category": "Music", "organizer": "Harbor Chorus", "fee": 0, "capacity": 160 },
+        "history": [{ "kind": "submitted", "to": "curator-review", "at": "2026-12-20T15:00:00.000Z" }]
+      },
+      {
+        "id": "a2000000-0000-4000-8000-000000000002",
+        "text": "Weekend Risograph Zine Lab",
+        "state": "ready-to-publish",
+        "dueInHours": 36,
+        "values": { "venue": "a0000000-0000-4000-8000-000000000002", "category": "Workshop", "organizer": "Midtown Press Guild", "fee": 0, "capacity": 28 },
+        "history": [{ "kind": "submitted", "to": "ready-to-publish", "at": "2026-12-21T10:15:00.000Z" }]
+      },
+      {
+        "id": "a2000000-0000-4000-8000-000000000003",
+        "text": "Indie Animation Showcase",
+        "state": "curator-review",
+        "dueInHours": -6,
+        "values": { "venue": "a0000000-0000-4000-8000-000000000004", "category": "Film", "organizer": "Frame Collective", "fee": 15, "capacity": 60 },
+        "history": [{ "kind": "submitted", "to": "curator-review", "at": "2026-12-18T11:30:00.000Z" }]
+      },
+      {
+        "id": "a2000000-0000-4000-8000-000000000004",
+        "text": "Botanical Sketch Afternoon",
+        "state": "published",
+        "dueInHours": 48,
+        "values": { "venue": "a0000000-0000-4000-8000-000000000003", "category": "Exhibition", "organizer": "Eastside Sketchers", "fee": 0, "capacity": 45 },
+        "history": [
+          { "kind": "submitted", "to": "ready-to-publish", "at": "2026-12-14T09:00:00.000Z" },
+          { "kind": "decision", "action": "publish-ready", "from": "ready-to-publish", "to": "published", "at": "2026-12-14T14:20:00.000Z", "reason": "Confirmed easel setup and daylight hours." }
+        ]
+      }
+    ]
+  }
+]

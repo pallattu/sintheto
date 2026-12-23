@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "id": "oakridge-311",
+  "title": "Oakridge 311 Civic Desk",
+  "presentation": "console",
+  "entities": [
+    {
+      "id": "crews",
+      "label": "Field crews",
+      "fields": [
+        { "id": "name", "label": "Crew name", "type": "text", "required": true },
+        { "id": "specialty", "label": "Specialty", "type": "text", "required": true }
+      ]
+    },
+    {
+      "id": "wards",
+      "label": "City wards",
+      "fields": [
+        { "id": "name", "label": "Ward name", "type": "text", "required": true },
+        { "id": "district", "label": "District", "type": "text", "required": true },
+        { "id": "lead-crew", "label": "Primary crew", "type": "reference", "target": "crews", "required": true },
+        { "id": "contact-desk", "label": "Neighborhood desk", "type": "text", "required": true }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "Civic triage",
+      "blocks": [
+        {
+          "type": "operations-overview",
+          "eyebrow": "CITY OF OAKRIDGE · 311",
+          "heading": "Track neighborhood reports to resolution.",
+          "body": "Log non-emergency street, lighting, and park issues, dispatch crews, and keep residents informed.",
+          "source": "reports",
+          "layout": "strip",
+          "showBreakdown": false,
+          "links": [
+            { "page": "report", "label": "Report an issue" },
+            { "page": "tracker", "label": "Public tracker" },
+            { "page": "districts", "label": "Wards & crews" }
+          ],
+          "metrics": [
+            { "label": "New reports", "states": ["submitted"], "page": "home" },
+            { "label": "Safety priority", "states": ["priority-triage"], "page": "home" },
+            { "label": "In progress", "states": ["dispatched"], "page": "home" },
+            { "label": "Resolved", "states": ["resolved"], "page": "tracker" }
+          ]
+        },
+        {
+          "type": "workflow",
+          "id": "reports",
+          "heading": "Active resident reports",
+          "fieldLabel": "Issue summary",
+          "initial": "submitted",
+          "pageSize": 12,
+          "queueFilters": true,
+          "compactDecisions": true,
+          "queuePriority": ["priority-triage", "submitted", "dispatched"],
+          "deadline": { "hours": 48, "activeStates": ["priority-triage", "submitted", "dispatched"], "escalationHours": 12 },
+          "intakePage": "report",
+          "detailPage": "report-detail",
+          "referenceFields": [
+            { "id": "ward", "label": "Ward", "target": "wards", "required": true },
+            { "id": "crew", "label": "Assigned crew", "target": "crews" }
+          ],
+          "assignment": { "field": "crew", "states": ["priority-triage", "submitted", "dispatched"] },
+          "textFields": [
+            { "id": "category", "label": "Issue type", "required": true, "choices": ["Streetlight", "Sidewalk", "Sanitation", "Parks"] },
+            { "id": "location", "label": "Nearest block or intersection", "required": true }
+          ],
+          "states": [
+            { "id": "submitted", "label": "Submitted", "next": ["priority-triage", "dispatched", "resolved"] },
+            { "id": "priority-triage", "label": "Safety priority", "next": ["dispatched", "resolved"] },
+            { "id": "dispatched", "label": "Crew dispatched", "next": ["resolved"] },
+            { "id": "resolved", "label": "Resolved" }
+          ],
+          "decisionActions": [
+            { "id": "escalate", "label": "Flag safety priority", "from": "submitted", "to": "priority-triage", "reasonLabel": "Safety hazard details" },
+            { "id": "dispatch-new", "label": "Dispatch crew", "from": "submitted", "to": "dispatched", "reasonLabel": "Dispatch instructions" },
+            { "id": "dispatch-priority", "label": "Dispatch crew", "from": "priority-triage", "to": "dispatched", "reasonLabel": "Priority dispatch instructions" },
+            { "id": "resolve-dispatched", "label": "Mark resolved", "from": "dispatched", "to": "resolved", "reasonLabel": "Completion summary" }
+          ],
+          "events": {
+            "transitioned": [
+              {
+                "type": "if",
+                "when": { "op": "state-is", "state": "dispatched" },
+                "then": [
+                  { "type": "require", "when": { "op": "reference-present", "field": "crew" }, "message": "Assign a field crew before dispatching this report." }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": "Report an issue",
+      "blocks": [
+        {
+          "type": "text",
+          "heading": "Submit a non-emergency request",
+          "body": "Share the nearest intersection and issue type. For immediate emergencies, call local emergency services instead of this portal."
+        },
+        {
+          "type": "workflow-intake",
+          "heading": "New 311 report",
+          "source": "reports"
+        }
+      ]
+    },
+    {
+      "id": "tracker",
+      "title": "Public tracker",
+      "blocks": [
+        {
+          "type": "records",
+          "heading": "All resident reports",
+          "source": "reports",
+          "detailPage": "report-detail",
+          "columns": ["ward", "crew", "category", "location"]
+        },
+        {
+          "type": "query-builder",
+          "id": "report-query",
+          "heading": "Search reports by rules",
+          "source": "reports",
+          "columns": ["ward", "crew", "category", "location"],
+          "detailPage": "report-detail"
+        }
+      ]
+    },
+    {
+      "id": "districts",
+      "title": "Wards & crews",
+      "blocks": [
+        {
+          "type": "tree-view",
+          "heading": "Wards grouped by district",
+          "entity": "wards",
+          "labelField": "name",
+          "groupBy": "district",
+          "badgeField": "contact-desk",
+          "expandedByDefault": true
+        },
+        {
+          "type": "entity-list",
+          "id": "ward-list",
+          "heading": "Ward directory",
+          "entity": "wards",
+          "columns": ["name", "district", "lead-crew", "contact-desk"],
+          "search": ["name", "district"],
+          "filters": ["district"]
+        }
+      ]
+    },
+    {
+      "id": "standards",
+      "title": "Service standards",
+      "blocks": [
+        {
+          "type": "split-pane",
+          "id": "sla-tiers",
+          "heading": "Public response targets",
+          "orientation": "horizontal",
+          "initialRatio": 0.5,
+          "primaryTitle": "Routine reports (48 hours)",
+          "primaryText": "Streetlights, litter bins, and routine park maintenance receive triage within 48 hours of submission.",
+          "secondaryTitle": "Safety priority (+12h escalation)",
+          "secondaryText": "Cracked walkways near schools or dark intersections are escalated to priority crews immediately."
+        },
+        {
+          "type": "dialog-panel",
+          "heading": "After-hours guidance",
+          "triggerLabel": "Open emergency notice",
+          "title": "Non-emergency scope",
+          "body": "Oakridge 311 handles public-works issues only. Downed power lines, gas odors, or medical emergencies require immediate emergency dispatch.",
+          "variant": "drawer-end",
+          "primaryAction": { "label": "Return to triage desk", "page": "home" }
+        }
+      ]
+    },
+    {
+      "id": "report-detail",
+      "title": "Report details",
+      "recordSource": "reports",
+      "blocks": [
+        { "type": "record", "heading": "Resident report", "columns": ["ward", "crew", "category", "location"] }
+      ]
+    }
+  ]
+}

@@ -561,7 +561,7 @@ test('buildDemoSite succeeds cleanly both with and without optional Pallattu pac
   });
   process.env.SINTHETO_PALLATTU_DIR = '/nonexistent-pallattu-dir';
   const summary = await buildDemoSite(outDir);
-  assert.equal(summary.apps.length, 8);
+  assert.equal(summary.apps.length, 12);
 });
 
 test('SIN-313: kanban board honors detailPage override, workflow without detailPage, and queue fallback in native and enhanced views', async t => {

@@ -290,5 +290,73 @@
       "focus": "#86196b",
       "radius": 20
     }
+  },
+  "civic-events": {
+    "typography": "humanist",
+    "tokens": {
+      "canvas": "#f7f5f0",
+      "surfaceSubtle": "#f1eee7",
+      "navigationSurface": "#ece8df",
+      "text": "#1f221d",
+      "muted": "#52574d",
+      "border": "#ddd8cd",
+      "inputBorder": "#71766b",
+      "accent": "#b44c2e",
+      "accentSurface": "#fae9e2",
+      "accentText": "#84311b",
+      "focus": "#b44c2e",
+      "radius": 18
+    }
+  },
+  "oakridge-311": {
+    "density": "compact",
+    "tokens": {
+      "canvas": "#f5f7fa",
+      "surfaceSubtle": "#f0f3f7",
+      "navigationSurface": "#edf1f6",
+      "text": "#191e27",
+      "muted": "#4e5561",
+      "border": "#dde2ea",
+      "inputBorder": "#6e7582",
+      "accent": "#1d4ed8",
+      "accentSurface": "#e5edff",
+      "accentText": "#1e3a8a",
+      "focus": "#1d4ed8",
+      "radius": 8
+    }
+  },
+  "linden-academy": {
+    "typography": "editorial",
+    "tokens": {
+      "canvas": "#f9f7f4",
+      "surfaceSubtle": "#f4f1ec",
+      "navigationSurface": "#f2eee8",
+      "text": "#241f1a",
+      "muted": "#595249",
+      "border": "#e5dfd6",
+      "inputBorder": "#7b7165",
+      "accent": "#3f3a8f",
+      "accentSurface": "#ecebfa",
+      "accentText": "#2d286b",
+      "focus": "#3f3a8f",
+      "radius": 12
+    }
+  },
+  "atelier-booking": {
+    "typography": "humanist",
+    "tokens": {
+      "canvas": "#f6f5f2",
+      "surfaceSubtle": "#efede8",
+      "navigationSurface": "#e9e7e1",
+      "text": "#1b211e",
+      "muted": "#4f5954",
+      "border": "#dad8d0",
+      "inputBorder": "#6a756f",
+      "accent": "#166534",
+      "accentSurface": "#e3f3e8",
+      "accentText": "#104726",
+      "focus": "#166534",
+      "radius": 16
+    }
   }
 }

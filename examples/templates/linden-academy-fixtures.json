@@ -1,0 +1,59 @@
+[
+  {
+    "scope": "entity",
+    "collection": "courses",
+    "rows": [
+      { "id": "c0000000-0000-4000-8000-000000000001", "values": { "title": "Editorial Typography Lab", "track": "Design", "level": "Intermediate", "instructor": "Elena Park", "weeks": 6, "tuition": 420, "summary": "Design readable long-form systems across print and responsive web layouts." } },
+      { "id": "c0000000-0000-4000-8000-000000000002", "values": { "title": "Civic Data Storytelling", "track": "Research", "level": "Beginner", "instructor": "Tomas Lind", "weeks": 5, "tuition": 360, "summary": "Turn public datasets into clear visual narratives and policy briefs." } },
+      { "id": "c0000000-0000-4000-8000-000000000003", "values": { "title": "Field Sketching & Color", "track": "Design", "level": "Beginner", "instructor": "Maya Okafor", "weeks": 4, "tuition": 290, "summary": "Build fast observational sketching habits and balanced color palettes." } },
+      { "id": "c0000000-0000-4000-8000-000000000004", "values": { "title": "Systems Thinking Workshop", "track": "Strategy", "level": "Advanced", "instructor": "David Chen", "weeks": 6, "tuition": 540, "summary": "Map feedback loops, bottlenecks, and resilient service architectures." } },
+      { "id": "c0000000-0000-4000-8000-000000000005", "values": { "title": "Documentary Audio Craft", "track": "Media", "level": "Intermediate", "instructor": "Hannah Ortiz", "weeks": 5, "tuition": 410, "summary": "Record, script, and mix short non-fiction audio stories from scratch." } },
+      { "id": "c0000000-0000-4000-8000-000000000006", "values": { "title": "Clear Technical Writing", "track": "Writing", "level": "Beginner", "instructor": "Samir Patel", "weeks": 4, "tuition": 310, "summary": "Draft concise guides, runbooks, and specs that readers actually follow." } }
+    ]
+  },
+  {
+    "scope": "entity",
+    "collection": "sessions",
+    "rows": [
+      { "id": "c1000000-0000-4000-8000-000000000001", "values": { "title": "Type Scales & Rhythm Lecture", "course": "c0000000-0000-4000-8000-000000000001", "date": "2027-01-06", "start": "18:00", "room": "Studio Hall A" } },
+      { "id": "c1000000-0000-4000-8000-000000000002", "values": { "title": "Reading Municipal CSV Datasets", "course": "c0000000-0000-4000-8000-000000000002", "date": "2027-01-07", "start": "17:30", "room": "Seminar Room 2" } },
+      { "id": "c1000000-0000-4000-8000-000000000003", "values": { "title": "Palette Mixing & Lighting", "course": "c0000000-0000-4000-8000-000000000003", "date": "2027-01-09", "start": "10:00", "room": "North Conservatory" } },
+      { "id": "c1000000-0000-4000-8000-000000000004", "values": { "title": "Field Interview Mic Check", "course": "c0000000-0000-4000-8000-000000000005", "date": "2027-01-11", "start": "18:30", "room": "Audio Booth B" } },
+      { "id": "c1000000-0000-4000-8000-000000000005", "values": { "title": "Cohort 1 Critique & Q&A", "course": "c0000000-0000-4000-8000-000000000006", "date": "2027-01-13", "start": "17:00", "room": "Studio Hall A" } }
+    ]
+  },
+  {
+    "scope": "workflow",
+    "collection": "enrollments",
+    "rows": [
+      {
+        "id": "c2000000-0000-4000-8000-000000000001",
+        "text": "Claire Bennett",
+        "state": "admissions-review",
+        "values": { "course": "c0000000-0000-4000-8000-000000000002", "aid-amount": 180, "goal": "Build clearer neighborhood budget explainers for our library board." },
+        "history": [{ "kind": "submitted", "to": "admissions-review", "at": "2026-12-20T14:00:00.000Z" }]
+      },
+      {
+        "id": "c2000000-0000-4000-8000-000000000002",
+        "text": "Omar Haddad",
+        "state": "confirmed",
+        "values": { "course": "c0000000-0000-4000-8000-000000000001", "aid-amount": 0, "goal": "Sharpen editorial grid and typography skills for magazine layouts." },
+        "history": [{ "kind": "submitted", "to": "confirmed", "at": "2026-12-19T11:20:00.000Z" }]
+      },
+      {
+        "id": "c2000000-0000-4000-8000-000000000003",
+        "text": "Priya Nair",
+        "state": "admissions-review",
+        "values": { "course": "c0000000-0000-4000-8000-000000000005", "aid-amount": 200, "goal": "Produce an oral history series documenting local craftspeople." },
+        "history": [{ "kind": "submitted", "to": "admissions-review", "at": "2026-12-21T09:45:00.000Z" }]
+      },
+      {
+        "id": "c2000000-0000-4000-8000-000000000004",
+        "text": "Ben Morales",
+        "state": "confirmed",
+        "values": { "course": "c0000000-0000-4000-8000-000000000006", "aid-amount": 0, "goal": "Improve onboarding docs for our open-source hardware kit." },
+        "history": [{ "kind": "submitted", "to": "confirmed", "at": "2026-12-18T16:10:00.000Z" }]
+      }
+    ]
+  }
+]

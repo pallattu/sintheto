@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "id": "atelier-booking",
+  "title": "Atelier Studio & Gear",
+  "presentation": "workspace",
+  "entities": [
+    {
+      "id": "studios",
+      "label": "Studios & gear kits",
+      "unique": [["code"]],
+      "fields": [
+        { "id": "name", "label": "Room or kit name", "type": "text", "required": true },
+        { "id": "code", "label": "Asset code", "type": "text", "required": true },
+        { "id": "kind", "label": "Type", "type": "text", "required": true },
+        { "id": "hourly-rate", "label": "Hourly rate", "type": "number", "currency": "USD", "required": true },
+        { "id": "capacity", "label": "Capacity", "type": "text", "required": true },
+        { "id": "notes", "label": "Included gear", "type": "text", "required": true }
+      ]
+    },
+    {
+      "id": "bookings",
+      "label": "Studio reservations",
+      "unique": [["studio", "date", "start"]],
+      "fields": [
+        { "id": "title", "label": "Session title", "type": "text", "required": true },
+        { "id": "studio", "label": "Room or kit", "type": "reference", "target": "studios", "required": true },
+        { "id": "date", "label": "Session date", "type": "date", "required": true },
+        { "id": "start", "label": "Start time", "type": "time", "required": true },
+        { "id": "hours", "label": "Hours", "type": "number", "required": true, "default": 2 },
+        { "id": "rate", "label": "Hourly rate", "type": "number", "currency": "USD", "required": true, "default": 65 }
+      ],
+      "computed": [
+        {
+          "id": "estimated-total",
+          "label": "Estimated total",
+          "op": "multiply",
+          "fields": ["hours", "rate"],
+          "currency": "USD"
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "Studio availability",
+      "blocks": [
+        {
+          "type": "operations-overview",
+          "eyebrow": "MAKERSPACE & PHOTO RENTAL",
+          "heading": "See open rooms and active gear holds.",
+          "body": "Reserve creative bays with conflict checks and track every studio checkout until equipment is returned.",
+          "source": "checkouts",
+          "layout": "strip",
+          "showBreakdown": false,
+          "links": [
+            { "page": "book", "label": "Book a session" },
+            { "page": "checkouts", "label": "Check-ins & holds" },
+            { "page": "specs", "label": "Room specs" }
+          ],
+          "metrics": [
+            { "label": "Active holds", "states": ["checked-out", "return-check"], "page": "checkouts" },
+            { "label": "In return check", "states": ["return-check"], "page": "checkouts" },
+            { "label": "Completed returns", "states": ["returned"], "page": "checkouts" }
+          ]
+        },
+        {
+          "type": "entity-list",
+          "id": "studio-wall",
+          "heading": "Studios & gear wall",
+          "entity": "studios",
+          "columns": ["name", "kind", "hourly-rate", "capacity"],
+          "search": ["name", "code", "kind"],
+          "filters": ["kind"],
+          "sort": ["hourly-rate", "name"],
+          "presentation": "cards",
+          "compactFilters": true,
+          "availability": {
+            "source": "checkouts",
+            "label": "Status",
+            "ready": "Available",
+            "held": "Checked out"
+          }
+        },
+        {
+          "type": "schedule-view",
+          "heading": "Upcoming studio schedule",
+          "entity": "bookings",
+          "titleField": "title",
+          "dateField": "date",
+          "startField": "start",
+          "durationField": "hours",
+          "resourceField": "studio",
+          "zoom": "day"
+        }
+      ]
+    },
+    {
+      "id": "book",
+      "title": "Book a session",
+      "blocks": [
+        {
+          "type": "form",
+          "id": "create-booking",
+          "heading": "Reserve a room or bay",
+          "entity": "bookings",
+          "intro": "Duplicate room bookings for the same date and start time are blocked automatically. Estimated total computes hours times hourly rate."
+        },
+        {
+          "type": "workflow-intake",
+          "heading": "Start an equipment checkout hold",
+          "source": "checkouts"
+        }
+      ]
+    },
+    {
+      "id": "checkouts",
+      "title": "Check-ins & holds",
+      "blocks": [
+        {
+          "type": "workflow",
+          "id": "checkouts",
+          "heading": "Active gear checkouts",
+          "fieldLabel": "Session / borrower note",
+          "initial": "checked-out",
+          "pageSize": 12,
+          "queueFilters": true,
+          "compactDecisions": true,
+          "intakePage": "book",
+          "detailPage": "checkout-detail",
+          "referenceFields": [
+            { "id": "studio", "label": "Room or kit", "target": "studios", "required": true }
+          ],
+          "textFields": [
+            { "id": "borrower", "label": "Member name", "required": true }
+          ],
+          "exclusiveActive": { "field": "studio", "states": ["checked-out", "return-check"] },
+          "states": [
+            { "id": "checked-out", "label": "Checked out", "next": ["return-check"] },
+            { "id": "return-check", "label": "Return check", "next": ["returned", "checked-out"] },
+            { "id": "returned", "label": "Returned" }
+          ],
+          "decisionActions": [
+            { "id": "start-return", "label": "Begin return check", "from": "checked-out", "to": "return-check", "reasonLabel": "Condition check notes" },
+            { "id": "complete-return", "label": "Confirm return", "from": "return-check", "to": "returned", "reasonLabel": "Clearance note" }
+          ],
+          "durable": { "approvalStates": ["return-check"] }
+        }
+      ]
+    },
+    {
+      "id": "specs",
+      "title": "Studio & gear specs",
+      "selections": [{ "id": "studio", "entity": "studios" }],
+      "blocks": [
+        {
+          "type": "browse-detail",
+          "id": "studio-specs",
+          "entity": "studios",
+          "selection": "studio",
+          "list": {
+            "heading": "Browse rooms & kits",
+            "columns": ["name", "code", "kind", "hourly-rate"],
+            "search": ["name", "code", "notes"],
+            "filters": ["kind"],
+            "availability": {
+              "source": "checkouts",
+              "label": "Status",
+              "ready": "Available",
+              "held": "Checked out"
+            }
+          },
+          "detail": {
+            "heading": "Included equipment & rates",
+            "fields": ["name", "code", "kind", "hourly-rate", "capacity", "notes"]
+          }
+        },
+        {
+          "type": "dialog-panel",
+          "heading": "Keycard & safety policy",
+          "triggerLabel": "Open checkout rules",
+          "title": "Before leaving the studio",
+          "body": "Power down strobe packs, coil backdrop stands, and return keycards at the front desk before the end of your reserved window.",
+          "variant": "drawer-end",
+          "primaryAction": { "label": "Go to check-ins", "page": "checkouts" }
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "title": "Catalog & import",
+      "blocks": [
+        {
+          "type": "form",
+          "id": "add-studio",
+          "heading": "Add a studio or gear kit",
+          "entity": "studios",
+          "intro": "Each room or kit needs a unique asset code."
+        },
+        {
+          "type": "data-ingest",
+          "id": "import-studios",
+          "heading": "Bulk import catalog CSV",
+          "entity": "studios",
+          "intro": "Map CSV columns to the studios schema and preview before adding records.",
+          "sampleCsv": "name,code,kind,hourly-rate,capacity,notes\nAcoustic Booth B,AB-02,Audio,45,3 people,Dual condenser mics and mixer\nCeramics Kiln Bay,CK-01,Craft,55,4 people,Electric kiln and drying shelves"
+        }
+      ]
+    },
+    {
+      "id": "checkout-detail",
+      "title": "Checkout details",
+      "recordSource": "checkouts",
+      "blocks": [
+        { "type": "record", "heading": "Checkout record", "columns": ["studio", "borrower"] }
+      ]
+    }
+  ]
+}

@@ -115,7 +115,7 @@ export const entries = [
     name: 'Church Ministry Hub',
     kind: 'data',
     category: 'community',
-    featured: true,
+    featured: false,
     version: '1.1.0',
     showcase: true,
     audience: 'Ministry coordinators and volunteer team leads',
@@ -158,7 +158,7 @@ export const entries = [
     name: 'Team resource hub',
     kind: 'content',
     category: 'education-creative',
-    featured: true,
+    featured: false,
     version: '1.1.0',
     showcase: true,
     audience: 'New hires, team leads, and operations documentation owners',
@@ -180,7 +180,7 @@ export const entries = [
     name: 'Meridian Field Operations',
     kind: 'workflow',
     category: 'internal',
-    featured: true,
+    featured: false,
     version: '1.0.0',
     showcase: true,
     audience: 'Field operations managers, fleet leads, and dispatch coordinators',
@@ -216,6 +216,90 @@ export const entries = [
     upgradeNotes: [
       { version: '1.0.0', summary: 'Top-bar Bento portal layout with midnight theme, exclusive incident holds, and release risk routing.', migration: 'Baseline starter schema.' }
     ]
+  },
+  {
+    id: 'civic-events',
+    name: 'Civic Arts & Events Portal',
+    kind: 'workflow',
+    category: 'community',
+    featured: true,
+    version: '1.0.0',
+    showcase: true,
+    audience: 'City arts coordinators, library programmers, and community event hosts',
+    job: 'Publish a public event catalog and venue schedule while routing ticketed or large gatherings through curator review.',
+    detail: 'Browse upcoming programs, check venue conflicts, and review community event submissions.',
+    file: '../examples/templates/civic-events.json',
+    fixtures: '../examples/templates/civic-events-fixtures.json',
+    connectors: [],
+    setupFields: ['Community venues and capacity limits', 'Program categories', 'Ticket fee and attendance review rules', '48-hour curator response window'],
+    fixturePresets: ['sample', 'blank'],
+    resetBehavior,
+    upgradeNotes: [
+      { version: '1.0.0', summary: 'Public portal shell combining card-grid event directory, monthly calendar, venue timeline, and conditional curator routing.', migration: 'Baseline starter schema.' }
+    ]
+  },
+  {
+    id: 'oakridge-311',
+    name: 'Oakridge 311 Civic Desk',
+    kind: 'workflow',
+    category: 'community',
+    featured: false,
+    version: '1.0.0',
+    showcase: true,
+    audience: 'Municipal 311 dispatchers, public works crews, and neighborhood liaisons',
+    job: 'Intake non-emergency resident reports, prioritize safety issues, assign field crews, and publish a searchable status tracker.',
+    detail: 'Triage street and park reports, assign crews, and track 48-hour public resolution targets.',
+    file: '../examples/templates/oakridge-311.json',
+    fixtures: '../examples/templates/oakridge-311-fixtures.json',
+    connectors: [],
+    setupFields: ['City wards and districts', 'Field crews and specialties', 'Issue categories', 'Response SLA and escalation hours (48h / +12h)'],
+    fixturePresets: ['sample', 'blank'],
+    resetBehavior,
+    upgradeNotes: [
+      { version: '1.0.0', summary: 'Compact civic console with crew assignment enforcement, rule-based public tracker, ward tree view, and SLA standards.', migration: 'Baseline starter schema.' }
+    ]
+  },
+  {
+    id: 'linden-academy',
+    name: 'Linden Learning Academy',
+    kind: 'workflow',
+    category: 'education-creative',
+    featured: true,
+    version: '1.0.0',
+    showcase: true,
+    audience: 'Cohort directors, instructors, and admissions reviewers',
+    job: 'Present an editorial course catalog, live session calendar, and cohort enrollment workflow with scholarship review routing.',
+    detail: 'Explore courses, follow the cohort roadmap, and route scholarship applications for review.',
+    file: '../examples/templates/linden-academy.json',
+    fixtures: '../examples/templates/linden-academy-fixtures.json',
+    connectors: [],
+    setupFields: ['Course catalog and tuition', 'Live session calendar', 'Cohort roadmap milestones', 'Scholarship review threshold ($0+)'],
+    fixturePresets: ['sample', 'blank'],
+    resetBehavior,
+    upgradeNotes: [
+      { version: '1.0.0', summary: 'Editorial magazine shell with card-grid syllabus browsing, cohort stepper, tabs, session calendar, and scholarship routing.', migration: 'Baseline starter schema.' }
+    ]
+  },
+  {
+    id: 'atelier-booking',
+    name: 'Atelier Studio & Gear',
+    kind: 'data',
+    category: 'education-creative',
+    featured: true,
+    version: '1.0.0',
+    showcase: true,
+    audience: 'Makerspace managers, photo studio operators, and gear library leads',
+    job: 'Show live room availability, block conflicting bookings, compute reservation totals, and track equipment checkouts to return.',
+    detail: 'Check open creative bays, reserve conflict-free sessions, and manage studio gear checkouts.',
+    file: '../examples/templates/atelier-booking.json',
+    fixtures: '../examples/templates/atelier-booking-fixtures.json',
+    connectors: [],
+    setupFields: ['Studios, gear kits, and asset codes', 'Hourly rates and capacity', 'Checkout hold states', 'CSV catalog import columns'],
+    fixturePresets: ['sample', 'blank'],
+    resetBehavior,
+    upgradeNotes: [
+      { version: '1.0.0', summary: 'Workspace shell combining card-grid availability wall, computed booking totals, schedule timeline, holds workflow, and CSV import.', migration: 'Baseline starter schema.' }
+    ]
   }
 ];
 
@@ -227,7 +311,11 @@ export const showcaseStarters = new Map([
   ['meridian-ops', 'meridian-ops'],
   ['pulse-portal', 'pulse-portal'],
   ['ministry-hub', 'church-ministry'],
-  ['resource-hub', 'resource-hub']
+  ['resource-hub', 'resource-hub'],
+  ['civic-events', 'civic-events'],
+  ['oakridge-311', 'oakridge-311'],
+  ['linden-academy', 'linden-academy'],
+  ['atelier-booking', 'atelier-booking']
 ]);
 
 export const sampleRemixStarter = id => showcaseStarters.get(id);
