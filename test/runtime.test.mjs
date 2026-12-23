@@ -553,9 +553,16 @@ test('shared entity list, detail, form, and error chrome localize from stable me
 test('built-in and flagship themes meet text, control and keyboard focus contrast thresholds', async () => {
   const { createTheme, defaultTheme } = await import('../src/theme.mjs');
   const { starterAppIds } = await import('../src/starter-templates.mjs');
+  const { readdir } = await import('node:fs/promises');
   const { default: flagships } = await import('../examples/flagship-themes.json', { with: { type: 'json' } });
   const starters = await starterAppIds();
   for (const id of starters) assert.ok(Object.hasOwn(flagships, id), 'missing starter theme: ' + id);
+  const appEntries = await readdir('apps', { withFileTypes: true });
+  for (const entry of appEntries) {
+    const appId = entry.isDirectory() ? entry.name : (entry.name.endsWith('.json') ? entry.name.slice(0, -5) : null);
+    // requests intentionally stays on the default violet theme for the host-theme regression check
+    if (appId && appId !== 'requests') assert.ok(Object.hasOwn(flagships, appId), 'missing apps/ theme: ' + appId);
+  }
   const accents = Object.values(flagships).map(spec => spec.tokens.accent.toLowerCase());
   assert.equal(new Set(accents).size, accents.length, 'starter accents must be distinct');
   assert.ok(!accents.includes(defaultTheme.tokens.accent.toLowerCase()), 'starter accents must stay distinct from default violet');

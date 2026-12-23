@@ -160,5 +160,117 @@
       "focus": "#7a5311",
       "radius": 14
     }
+  },
+  "website": {
+    "typography": "editorial",
+    "tokens": {
+      "canvas": "#fcf8f8",
+      "navigationSurface": "#f5ebeb",
+      "text": "#2a1717",
+      "muted": "#5c4242",
+      "border": "#e5d1d1",
+      "inputBorder": "#7f5c5c",
+      "accent": "#7f1d1d",
+      "accentSurface": "#f8e2e2",
+      "accentText": "#631414",
+      "focus": "#7f1d1d",
+      "radius": 10
+    }
+  },
+  "review": {
+    "density": "compact",
+    "tokens": {
+      "canvas": "#f5f7f0",
+      "navigationSurface": "#e8ede0",
+      "text": "#1f2a14",
+      "muted": "#4b593c",
+      "border": "#d4dcc7",
+      "inputBorder": "#61724e",
+      "accent": "#3f6212",
+      "accentSurface": "#e7f1d7",
+      "accentText": "#2f4a0c",
+      "focus": "#3f6212",
+      "radius": 8
+    }
+  },
+  "directory": {
+    "typography": "humanist",
+    "tokens": {
+      "canvas": "#f7f3fa",
+      "navigationSurface": "#ede5f4",
+      "text": "#261636",
+      "muted": "#554268",
+      "border": "#ddd0e8",
+      "inputBorder": "#725b88",
+      "accent": "#701a75",
+      "accentSurface": "#f4e1f5",
+      "accentText": "#551259",
+      "focus": "#701a75",
+      "radius": 16
+    }
+  },
+  "onboarding": {
+    "typography": "humanist",
+    "tokens": {
+      "canvas": "#fcf6ef",
+      "navigationSurface": "#f5e8d8",
+      "text": "#332210",
+      "muted": "#664e34",
+      "border": "#e8d5be",
+      "inputBorder": "#866745",
+      "accent": "#9a3412",
+      "accentSurface": "#fae5da",
+      "accentText": "#76260b",
+      "focus": "#9a3412",
+      "radius": 18
+    }
+  },
+  "expenses": {
+    "density": "compact",
+    "tokens": {
+      "canvas": "#f0f7f4",
+      "navigationSurface": "#dff0e9",
+      "text": "#0f2c22",
+      "muted": "#3a5c50",
+      "border": "#c6e0d6",
+      "inputBorder": "#4f7768",
+      "accent": "#046c4e",
+      "accentSurface": "#d9f2ea",
+      "accentText": "#03543d",
+      "focus": "#046c4e",
+      "radius": 10
+    }
+  },
+  "inventory": {
+    "density": "compact",
+    "tokens": {
+      "canvas": "#f2f5f9",
+      "navigationSurface": "#e3eaf2",
+      "text": "#132238",
+      "muted": "#40536b",
+      "border": "#cbd5e1",
+      "inputBorder": "#546b86",
+      "accent": "#1e3a5f",
+      "accentSurface": "#e0e9f4",
+      "accentText": "#152b47",
+      "focus": "#1e3a5f",
+      "radius": 6
+    }
+  },
+  "volunteers": {
+    "typography": "humanist",
+    "tokens": {
+      "canvas": "#fdf4f6",
+      "navigationSurface": "#f7e5ea",
+      "text": "#33141f",
+      "muted": "#66404d",
+      "border": "#e8ccd5",
+      "inputBorder": "#8a5c6c",
+      "accent": "#9f1239",
+      "accentSurface": "#fbe2e9",
+      "accentText": "#7a0c2b",
+      "focus": "#9f1239",
+      "radius": 20
+    }
   }
 }
