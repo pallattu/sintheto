@@ -73,11 +73,11 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .app-body .workflow-entry label:not([class*="pui-"]){margin-bottom:.3rem}
 .app-body form.workflow-entry{align-items:start}
 .workflow-entry>button{align-self:end}
-.app-body .workflow-entry [aria-invalid="true"]{border-color:#bd5669}
-.workflow-field-error{display:block;margin-top:.3rem;color:var(--sin-text);font-size:.82rem;font-weight:650}
+.app-body .workflow-entry [aria-invalid="true"]{border-color:var(--sin-danger-text)}
+.workflow-field-error{display:block;margin-top:.3rem;color:var(--sin-danger-text);font-size:.82rem;font-weight:650}
 .app-body .workflow-confirmation{flex:1 0 100%;margin:0 0 .35rem;padding:.55rem .8rem;border-inline-start:.25rem solid var(--sin-success-text);border-radius:.35rem;color:var(--sin-text);background:var(--sin-success-surface);font-weight:650}
 .app-page-heading>.workflow-confirmation{margin-top:.8rem}
-.app-body .workflow-form-error{padding:.7rem .85rem;border:1px solid #bd5669;border-radius:.65rem;color:var(--sin-text);background:var(--sin-canvas)}
+.app-body .workflow-form-error{padding:.7rem .85rem;border:1px solid var(--sin-danger-text);border-radius:.65rem;color:var(--sin-danger-text);background:var(--sin-danger-surface)}
 .app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form)>button,.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) button[type="submit"]{justify-self:start;background:var(--sin-accent);color:var(--sin-on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(15,23,42,.12);transition:background-color .14s ease,box-shadow .14s ease}
 .app-body .workflow-entry{margin:0 0 1.25rem}
 .workflow-entry+.empty-state,.entity-entry+.empty-state{margin-top:1rem}

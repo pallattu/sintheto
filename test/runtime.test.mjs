@@ -566,6 +566,9 @@ test('built-in and flagship themes meet text, control and keyboard focus contras
   const accents = Object.values(flagships).map(spec => spec.tokens.accent.toLowerCase());
   assert.equal(new Set(accents).size, accents.length, 'starter accents must be distinct');
   assert.ok(!accents.includes(defaultTheme.tokens.accent.toLowerCase()), 'starter accents must stay distinct from default violet');
+  const { appCss } = await import('../src/workspace-ui.mjs');
+  assert.doesNotMatch(appCss, /#bd5669/i);
+  assert.match(appCss, /\.workflow-form-error\{[^}]*color:var\(--sin-danger-text\);background:var\(--sin-danger-surface\)/);
   const luminance = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
     .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
     .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);

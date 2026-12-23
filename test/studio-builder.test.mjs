@@ -99,6 +99,8 @@ test('Visual Studio Builder serves three-pane workspace, starter payloads, and d
   assert.match(html, /\.preview-chart/);
   assert.match(html, /\.btn-primary\{background:var\(--sin-accent\);border-color:var\(--sin-accent\);color:var\(--sin-on-accent\)\}/);
   assert.match(html, /--sin-on-accent:#101525/);
+  assert.doesNotMatch(html, /#6138d1|#7d5ce6|#be8869/i);
+  assert.match(bootstrap.themePresets.default.accent, /^#5234bc$/);
   assert.match(js, /THEME_PRESETS/);
   assert.match(js, /renderSvgChart/);
   assert.match(js, /renderBlockPreview/);

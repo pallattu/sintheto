@@ -432,7 +432,7 @@ const css = `
   .primary{background:var(--sin-accent);border-color:var(--sin-accent);color:var(--sin-on-accent)}
   button:hover,.button:hover{box-shadow:inset 0 0 0 1px currentColor}
   .note{margin:.3rem 0 .7rem;font-size:.9rem;color:var(--sin-muted)}
-  .error{padding:.75rem;border:1px solid #be8869;border-radius:.6rem;background:#fff3e9;color:#662d18}
+  .error{padding:.75rem;border:1px solid color-mix(in srgb,var(--sin-danger-text) 45%,transparent);border-radius:.6rem;background:var(--sin-danger-surface);color:var(--sin-danger-text)}
   .error p{margin:.25rem 0 .45rem;overflow-wrap:anywhere}
   form:target{outline:2px solid var(--sin-focus);outline-offset:4px;border-radius:.4rem;scroll-margin-block:1rem}
   @media(max-width:32rem){.page-list li{flex-wrap:wrap}.tabs a{padding:.45rem .55rem}.bar .wrap{min-height:3.6rem}}
