@@ -1,4 +1,4 @@
-import { canAnyReview, canReview, canSubmit, filterWorkflowRecords, validateWorkflowAccess } from '../access.mjs';
+import { canAnyReview, canReview, canSubmit, filterWorkflowRecords, hasRecentAuth, validateWorkflowAccess } from '../access.mjs';
 import { pagePath, walkBlocks } from '../application.mjs';
 import { randomUUID } from 'node:crypto';
 import { workflowTextLimit, workflowTitleLimit } from '../form-limits.mjs';
@@ -402,6 +402,9 @@ export const workflowCapability = {
           message: 'This decision was not saved. Review the current record before trying again.' };
       }
       if (data.has(assigneeInput)) {
+        if (block.access?.requireRecentAuthSeconds && !hasRecentAuth(actor, block.access.requireRecentAuthSeconds, now())) {
+          return { status: 403, code: 'step-up-required', message: 'Recent re-authentication is required for this decision.' };
+        }
         const outcome = prepareAssignment(block, row, data, { entities, readEntity });
         if (outcome.error) return outcome.error;
         if (!outcome.values) return {};
@@ -418,6 +421,10 @@ export const workflowCapability = {
       if (data.get('current') !== row.state || !current?.next?.includes(next) ||
           (!named && block.decisionActions?.some(action => action.from === row.state && action.to === next))) {
         return { status: 409, messageId: 'validation.transitionUnavailable', message: 'This transition is no longer available. Review the current status.' };
+      }
+      const requiredAuthAge = named?.requireRecentAuthSeconds ?? block.access?.requireRecentAuthSeconds;
+      if (requiredAuthAge && !hasRecentAuth(actor, requiredAuthAge, now())) {
+        return { status: 403, code: 'step-up-required', message: 'Recent re-authentication is required for this decision.' };
       }
       if (row.run?.timer?.status === 'waiting' && row.run.timer.next === next) {
         return { status: 409, messageId: 'validation.timerScheduled', message: 'This transition is scheduled by the timer.' };

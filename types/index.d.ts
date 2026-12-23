@@ -402,6 +402,7 @@ export interface AppServerBaseOptions {
   workerTimeoutMs?: number;
   writeAudit?: (event: ActionAuditEvent) => unknown;
   auditMode?: 'best-effort' | 'strict';
+  strictCsp?: boolean;
   onDiagnostic?: (event: Readonly<DiagnosticEvent>) => unknown;
   onWorkflowTransition?: (event: {
     appId: string;

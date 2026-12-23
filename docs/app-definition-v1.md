@@ -424,3 +424,8 @@ See [app-v1.schema.json](app-v1.schema.json) for field-level constraints and [co
   - `globalRoles` (optional): subset of `readRoles` exempt from `scopeField` filtering.
 - Entity fields may declare `sensitivity` (`public`, `internal`, `confidential`, or `restricted`) and `readRoles` (subset of app and entity read roles). Unreadable fields are redacted server-side from HTML views, search/filter/sort controls, detail panels, and CSV exports (including computed fields that depend on a restricted input), and preserved untouched when an authorized editor without access to those fields updates other fields on the record.
 - Revision tokens are computed over the actor's readable view plus the record's rotating `revision` UUID so hidden field values never leak into HTML form tokens.
+
+## Strict CSP and step-up authentication (`SIN-534`)
+
+- HTML responses from `createAppServer` emit a per-request cryptographic CSP nonce (`style-src-elem 'nonce-...'` and `script-src 'self' 'nonce-...'` when scripts are mounted). Setting `strictCsp: true` moves body and component theme tokens plus dynamic bar/swatch styles into the nonced `<style>` tag and emits `style-src 'nonce-...'; style-src-attr 'none'`, eliminating `'unsafe-inline'`.
+- Protected workflows and individual `decisionActions` support optional `requireRecentAuthSeconds` (integer from `1` to `86400`), enforced against the authenticated actor's `authTime` (Unix seconds). Missing or stale `authTime` returns HTTP `403` with `code: 'step-up-required'`.

@@ -48,9 +48,15 @@ export function validateAppAccess(app) {
 }
 export function validateWorkflowAccess(block, at) {
   if (!Object.hasOwn(block, 'access')) return;
-  shape(block.access, ['submitRoles', 'reviewRoles', 'scopeField', 'globalReviewRoles', 'stateReviewRoles'], at + '.access');
+  shape(block.access, ['submitRoles', 'reviewRoles', 'scopeField', 'globalReviewRoles', 'stateReviewRoles', 'requireRecentAuthSeconds'], at + '.access');
   roleList(block.access.submitRoles, at + '.access.submitRoles');
   roleList(block.access.reviewRoles, at + '.access.reviewRoles');
+  if (Object.hasOwn(block.access, 'requireRecentAuthSeconds')) {
+    const secs = block.access.requireRecentAuthSeconds;
+    if (!Number.isSafeInteger(secs) || secs < 1 || secs > 86_400) {
+      fail(at + '.access.requireRecentAuthSeconds: must be an integer from 1 to 86400');
+    }
+  }
   if (Object.hasOwn(block.access, 'scopeField')) {
     id(block.access.scopeField, at + '.access.scopeField');
     if (!Array.isArray(block.textFields) || !block.textFields.some(f => f?.id === block.access.scopeField)) {
@@ -89,6 +95,12 @@ export function validateAccessLinks(block, app, at) {
   }
 }
 export const hasRole = (actor, roles) => Boolean(actor && roles.some(role => actor.roles.includes(role)));
+export function hasRecentAuth(actor, maxAgeSeconds, nowMs = Date.now()) {
+  if (!maxAgeSeconds) return true;
+  if (!actor || typeof actor.authTime !== 'number' || !Number.isFinite(actor.authTime)) return false;
+  const nowSec = Math.floor(nowMs / 1000);
+  return actor.authTime <= nowSec + 60 && (nowSec - actor.authTime) <= maxAgeSeconds;
+}
 export const canReadApp = (app, actor) => !app.access || hasRole(actor, app.access.readRoles);
 export const canWriteApp = (app, actor) => !app.access || hasRole(actor, app.access.writeRoles);
 export const canSubmit = (block, actor) => !block.access || hasRole(actor, block.access.submitRoles);

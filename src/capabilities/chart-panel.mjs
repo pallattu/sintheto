@@ -110,7 +110,7 @@ function itemColor(item, idx) {
   return (item.tone && toneColors[item.tone]) || seriesColors[idx % seriesColors.length];
 }
 
-export function renderChartMarkup(series, spec, locale) {
+export function renderChartMarkup(series, spec, locale, registerStyle) {
   if (!series.length) return '<p class="empty-state">' + esc(locale.msg('workflow.noRecords')) + '</p>';
   const kind = spec.kind ?? 'bar';
   const max = Math.max(1, ...series.map(item => item.value));
@@ -156,11 +156,15 @@ export function renderChartMarkup(series, spec, locale) {
     }).join('');
     svg = '<svg class="sin-chart-svg" viewBox="0 0 320 120" role="img" aria-label="' + esc(locale.t(spec.heading ?? spec.title ?? 'Chart')) + '">' + bars + '</svg>';
   }
-  const legend = '<ul class="sin-chart-legend">' + series.map((item, idx) =>
-    '<li><span class="sin-chart-swatch" style="background:' + itemColor(item, idx) + '" aria-hidden="true"></span>' +
-    '<span class="sin-chart-label">' + esc(item.label) + '</span>' +
-    '<span class="sin-chart-val">' + esc(formatSeriesValue(item.value, spec, locale)) + '</span></li>'
-  ).join('') + '</ul>';
+  const legend = '<ul class="sin-chart-legend">' + series.map((item, idx) => {
+    const bgDecl = 'background:' + itemColor(item, idx);
+    const swatchAttr = registerStyle
+      ? ' class="sin-chart-swatch ' + registerStyle(bgDecl) + '"'
+      : ' class="sin-chart-swatch" style="' + bgDecl + '"';
+    return '<li><span' + swatchAttr + ' aria-hidden="true"></span>' +
+      '<span class="sin-chart-label">' + esc(item.label) + '</span>' +
+      '<span class="sin-chart-val">' + esc(formatSeriesValue(item.value, spec, locale)) + '</span></li>';
+  }).join('') + '</ul>';
   return '<div class="chart-fallback" data-chart-fallback data-kind="' + esc(kind) + '">' + svg + legend + '</div>';
 }
 
@@ -184,6 +188,6 @@ export const chartPanelCapability = {
     return '<section class="chart-panel" data-sintheto-chart-panel="' + esc(JSON.stringify(config)) + '">' +
       '<h2>' + esc(locale.t(block.heading)) + '</h2>' +
       '<div class="pallattu-chart-mount" data-chart-mount hidden></div>' +
-      renderChartMarkup(series, block, locale) + '</section>';
+      renderChartMarkup(series, block, locale, context.registerStyle) + '</section>';
   }
 };

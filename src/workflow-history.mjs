@@ -11,10 +11,17 @@ export function validateDecisionActions(block, at) {
   const edges = new Set();
   for (const [index, action] of block.decisionActions.entries()) {
     const path = where + '[' + index + ']';
-    shape(action, ['id', 'label', 'from', 'to', 'reasonLabel'], path);
+    shape(action, ['id', 'label', 'from', 'to', 'reasonLabel', 'requireRecentAuthSeconds'], path);
     id(action.id, path + '.id');
     text(action.label, path + '.label');
     if (Object.hasOwn(action, 'reasonLabel')) text(action.reasonLabel, path + '.reasonLabel');
+    if (Object.hasOwn(action, 'requireRecentAuthSeconds')) {
+      const secs = action.requireRecentAuthSeconds;
+      if (!Number.isSafeInteger(secs) || secs < 1 || secs > 86_400) {
+        fail(path + '.requireRecentAuthSeconds: must be an integer from 1 to 86400');
+      }
+      if (!block.access) fail(path + '.requireRecentAuthSeconds: requires workflow access policy');
+    }
     if (!block.states.find(state => state.id === action.from)?.next?.includes(action.to)) {
       fail(where + ': each action must name a declared transition', { path, code: 'decision-transition' });
     }

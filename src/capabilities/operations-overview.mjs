@@ -39,16 +39,25 @@ function breakdownMarkup(block, rows, context) {
   const total = segments.reduce((sum, item) => sum + item.count, 0);
   if (!segments.length || !total) return '';
   const title = msg('overview.statusMix');
-  const bars = segments.map(item =>
-    '<span class="ops-bar-segment"' + (item.tone ? ' data-tone="' + item.tone + '"' : '') +
-    ' style="flex:' + item.count + ' 1 0%" title="' + esc(item.label + ': ' + number(item.count)) + '"></span>'
-  ).join('');
+  const bars = segments.map(item => {
+    const flexDecl = 'flex:' + item.count + ' 1 0%';
+    const flexAttr = context.registerStyle
+      ? ' class="ops-bar-segment ' + context.registerStyle(flexDecl) + '"'
+      : ' class="ops-bar-segment"';
+    const inlineAttr = context.registerStyle ? '' : ' style="' + flexDecl + '"';
+    return '<span' + flexAttr + (item.tone ? ' data-tone="' + item.tone + '"' : '') +
+      inlineAttr + ' title="' + esc(item.label + ': ' + number(item.count)) + '"></span>';
+  }).join('');
   const legend = segments.map(item => {
     const pct = Math.round((item.count / total) * 100);
+    const widthDecl = 'width:' + pct + '%';
+    const fillAttr = context.registerStyle
+      ? ' class="ops-legend-fill ' + context.registerStyle(widthDecl) + '"'
+      : ' class="ops-legend-fill" style="' + widthDecl + '"';
     return '<li' + (item.tone ? ' data-tone="' + item.tone + '"' : '') + '>' +
       '<span class="ops-legend-meta"><span class="ops-legend-dot" aria-hidden="true"></span>' +
       '<span class="ops-legend-label">' + esc(item.label) + '</span></span>' +
-      '<span class="ops-legend-track" aria-hidden="true"><span class="ops-legend-fill" style="width:' + pct + '%"></span></span>' +
+      '<span class="ops-legend-track" aria-hidden="true"><span' + fillAttr + '></span></span>' +
       '<span class="ops-legend-nums"><strong class="ops-legend-count">' + esc(number(item.count)) + '</strong>' +
       '<span class="ops-legend-pct">' + esc(number(pct)) + '%</span></span></li>';
   }).join('');
@@ -79,8 +88,12 @@ function categoryBreakdownMarkup(block, rows, context) {
     const barPct = Math.max(2, rawPct);
     const primary = sumMetric ? formatCurrency(item.amount, sumMetric.currency, lang) : number(item.count);
     const secondary = sumMetric ? number(item.count) : number(rawPct) + '%';
+    const widthDecl = 'width:' + barPct + '%';
+    const fillAttr = context.registerStyle
+      ? ' class="ops-legend-fill ' + context.registerStyle(widthDecl) + '"'
+      : ' class="ops-legend-fill" style="' + widthDecl + '"';
     return '<li><span class="ops-cat-label">' + esc(item.label) + '</span>' +
-      '<span class="ops-legend-track" aria-hidden="true"><span class="ops-legend-fill" style="width:' + barPct + '%"></span></span>' +
+      '<span class="ops-legend-track" aria-hidden="true"><span' + fillAttr + '></span></span>' +
       '<span class="ops-cat-nums"><strong>' + esc(primary) + '</strong><span>' + esc(secondary) + '</span></span></li>';
   }).join('');
   return '<div class="ops-breakdown ops-category-breakdown" role="region" aria-label="' + esc(title) + '">' +

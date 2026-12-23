@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createActionConfirmations } from './action-confirmation.mjs';
 import { canExportEntity, canReadApp, canWriteApp, checkedActor, filterEntityRecords, filterWorkflowRecords, redactEntityRecord } from './access.mjs';
 import { createServer } from 'node:http';
@@ -84,7 +84,14 @@ const problemTitles = new Map([
   [413, 'Form too large'], [429, 'Workspace busy'], [500, 'Request could not be completed'],
   [504, 'Request timed out'], [507, 'Workspace limit reached']
 ]);
-function sendProblem(res, status, message, extra, locale, recovery, reference) {
+function buildCsp({ nonce, strict = false, allowSelfStyles = false, allowSelfScripts = false, frameAncestors = "'none'" }) {
+  const styleDirective = strict
+    ? "style-src 'nonce-" + nonce + "'" + (allowSelfStyles ? " 'self'" : '') + "; style-src-attr 'none'"
+    : "style-src-elem 'nonce-" + nonce + "'" + (allowSelfStyles ? " 'self'" : '') + "; style-src-attr 'unsafe-inline'";
+  const scriptDirective = allowSelfScripts ? "; script-src 'self' 'nonce-" + nonce + "'" : '';
+  return "default-src 'none'; " + styleDirective + "; form-action 'self'; frame-ancestors " + frameAncestors + "; base-uri 'none'" + scriptDirective;
+}
+function sendProblem(res, status, message, extra, locale, recovery, reference, renderOptions = {}) {
   if (res.headersSent || res.writableEnded) return;
   const active = locale ?? localize({});
   const title = problemTitles.get(status) ?? 'Request not accepted';
@@ -93,7 +100,7 @@ function sendProblem(res, status, message, extra, locale, recovery, reference) {
     '<p class="problem-code">HTTP ' + status + '</p><h1 id="problem-heading">' + esc(title) + '</h1><p>' + esc(message) + '</p>' +
     (note ? '<p>' + esc(note) + '</p>' : '') +
     (reference ? '<p>Support reference: <code>' + esc(reference) + '</code></p>' : '') + '<a href="' + esc(href) + '">' + esc(label) +
-    '</a></section>', [], theme, active), extra);
+    '</a></section>', [], theme, active, undefined, '', renderOptions), extra);
 }
 function redirect(res, location, extra) {
   if (res.headersSent || res.writableEnded) return;
@@ -294,11 +301,12 @@ export function attachAppRuntime(server, options) {
     previewReview, reviewPath = previewPath, appPrefix = '', publicOrigin, studioRoutes, mountStudio, sharedBlueprints = [],
     authenticate, requireIdentity = false, maxRequests = Infinity, rateLimit = null,
     requestTimeoutMs: rawRequestTimeoutMs = Infinity, workerTimeoutMs: rawWorkerTimeoutMs = Infinity,
-    writeAudit, auditMode = 'best-effort', onDiagnostic, onWorkflowTransition, operatorHandler
+    writeAudit, auditMode = 'best-effort', strictCsp = false, onDiagnostic, onWorkflowTransition, operatorHandler
   } = options;
   if (auditMode !== 'best-effort' && auditMode !== 'strict') {
     throw new TypeError("auditMode must be 'best-effort' or 'strict'.");
   }
+  if (typeof strictCsp !== 'boolean') throw new TypeError('strictCsp must be a boolean.');
   const requestTimeoutMs = validateTimeout(rawRequestTimeoutMs, 'requestTimeoutMs');
   const workerTimeoutMs = validateTimeout(rawWorkerTimeoutMs, 'workerTimeoutMs');
   const normalizedPublicOrigin = parsePublicOrigin(publicOrigin);
@@ -352,6 +360,17 @@ export function attachAppRuntime(server, options) {
   let pending = 0;
   const handleRequest = async (req, res) => {
     let observedApp, observedAction, safeGet, actionReturn, checkChange;
+    const cspNonce = randomBytes(16).toString('base64');
+    const htmlCspHeaders = {
+      'content-security-policy': buildCsp({
+        nonce: cspNonce,
+        strict: strictCsp,
+        allowSelfStyles: assets.size > 0,
+        allowSelfScripts: assets.size > 0,
+        frameAncestors: previewReview ? "'self'" : "'none'"
+      })
+    };
+    const renderOptions = { nonce: cspNonce, strictCsp };
     const rawCorrelation = req.headers['x-correlation-id'];
     const correlationId = typeof rawCorrelation === 'string' && /^[a-zA-Z0-9._-]{4,64}$/.test(rawCorrelation.trim())
       ? rawCorrelation.trim()
@@ -359,7 +378,7 @@ export function attachAppRuntime(server, options) {
     res.setHeader('x-correlation-id', correlationId);
     if (hstsHeader) res.setHeader('strict-transport-security', hstsHeader);
     const problem = (res, status, message, recovery) => sendProblem(
-      res, status, message, previewReview ? appHeaders : {}, undefined, recovery, status >= 500 ? correlationId : undefined
+      res, status, message, htmlCspHeaders, undefined, recovery, status >= 500 ? correlationId : undefined, renderOptions
     );
     if (onDiagnostic) {
       const started = performance.now();
@@ -488,7 +507,7 @@ export function attachAppRuntime(server, options) {
       if (req.method === 'GET' && !segments.length) {
         const visible = new Map([...definitions.apps].filter(([, app]) => canReadApp(app, actor)));
         const blueprints = new Map([...visible.values()].filter(shared).map(app => [app.id, blueprintsPath + '/' + app.id]));
-        return respond(res, 200, index({ ...definitions, apps: visible, blueprints, appThemes, studioHref: showcaseStudio ? studioPath : undefined }));
+        return respond(res, 200, index({ ...definitions, apps: visible, blueprints, appThemes, studioHref: showcaseStudio ? studioPath : undefined }, renderOptions), htmlCspHeaders);
       }
       if (url.pathname.startsWith(blueprintsPath + '/')) {
         const match = req.method === 'GET' && matchBlueprintRoute(url.pathname, blueprintsPath);
@@ -541,13 +560,13 @@ export function attachAppRuntime(server, options) {
       };
       const renderPage = (status, page, record, formIssue) => {
         const locale = localize(app, req.headers['accept-language']);
-        const languageHeaders = { ...appHeaders, 'content-language': locale.lang, vary: 'Accept-Language' };
+        const languageHeaders = { ...htmlCspHeaders, 'content-language': locale.lang, vary: 'Accept-Language' };
         const confirmation = req.method === 'GET' && status === 200 ? confirmations.take({
           cookie: req.headers.cookie, url: url.pathname + url.search, actor,
           canSee: (block, id) => readRecords(block).some(row => row.id === id)
         }) : undefined;
         const context = { ...entityAccess, query: url.searchParams, formIssue, confirmation, renderedAt: now() };
-        return respond(res, status, render(app, page, appRegistry, readRecords, record, context, pageTheme, locale, presentation), languageHeaders);
+        return respond(res, status, render(app, page, appRegistry, readRecords, record, context, pageTheme, locale, presentation, renderOptions), languageHeaders);
       };
       if (req.method === 'GET') {
         if (actionSegments.length === 1 && actionSegments[0] === 'export.csv') {
@@ -653,7 +672,7 @@ export function attachAppRuntime(server, options) {
           return renderPage(result.status, page, undefined, { blockId, recordId: actionSegments[0] === 'import' ? undefined : actionSegments[0], error: result });
         }
         const locale = localize(app, req.headers['accept-language']);
-        return sendProblem(res, result.status, locale.error(result), { ...(previewReview ? appHeaders : {}), 'content-language': locale.lang, vary: 'Accept-Language' }, locale, actionReturn);
+        return sendProblem(res, result.status, locale.error(result), { ...htmlCspHeaders, 'content-language': locale.lang, vary: 'Accept-Language' }, locale, actionReturn, undefined, renderOptions);
       }
       if (block.type === 'workflow' && result?.transition && typeof onWorkflowTransition === 'function') {
         await raceSignal(onWorkflowTransition({

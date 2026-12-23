@@ -71,7 +71,9 @@ test('unavailable record recovery does not distinguish missing and inaccessible 
   assert.equal(hidden.status, 404);
   assert.equal(missing.status, 404);
   const html = await hidden.text();
-  assert.equal(html, await missing.text());
+  const missingHtml = await missing.text();
+  const stripNonce = text => text.replace(/ nonce="[^"]+"/g, ' nonce="REDACTED"');
+  assert.equal(stripNonce(html), stripNonce(missingHtml));
   assert.match(html, /href="\/admin-operations\/queue">Open the queue<\/a>/);
   const queue = await fetch(origin + '/admin-operations/queue', { headers: { 'x-fixture-actor': 'requester' } });
   assert.equal(queue.status, 200);

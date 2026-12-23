@@ -60,7 +60,7 @@ test('optional charts and dashboards serve local modules and only receive approv
   assert.deepEqual(chart.data, counts);
 
   const deckPage = await fetch(origin + '/operations-overview');
-  assert.match(deckPage.headers.get('content-security-policy'), /style-src 'self' 'unsafe-inline'/);
+  assert.match(deckPage.headers.get('content-security-policy'), /style-src-elem 'nonce-[^']+' 'self'; style-src-attr 'unsafe-inline'/);
   const deck = payload(await deckPage.text(), 'deck');
   assert.deepEqual(deck.datasets, [{ id: 'request-counts', rows: counts }]);
   assert.deepEqual(deck.config.widgets.map(widget => widget.type), ['chart', 'table']);

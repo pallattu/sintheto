@@ -1092,3 +1092,129 @@ test('SIN-533: entity-level and field-level access control enforces scope, redac
   assert.match(adminCsv.body, /Grace Hopper,engineering,185000,370000/);
   assert.match(adminCsv.body, /Linus,finance,210000,420000/);
 });
+
+test('SIN-534: per-request CSP nonces, strictCsp mode, and workflow step-up authentication', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'sintheto-sec-534-'));
+  const dataDir = await mkdtemp(join(tmpdir(), 'sintheto-sec-534-data-'));
+  t.after(() => Promise.all([
+    rm(dir, { recursive: true, force: true }),
+    rm(dataDir, { recursive: true, force: true })
+  ]));
+
+  const registry = createBuiltinRegistry();
+  const appDef = {
+    version: 1,
+    id: 'treasury',
+    title: 'Treasury',
+    access: {
+      readRoles: ['requester', 'approver'],
+      writeRoles: ['requester', 'approver']
+    },
+    blocks: [{
+      type: 'workflow',
+      id: 'wires',
+      heading: 'Wires',
+      fieldLabel: 'Wire',
+      initial: 'pending',
+      states: [
+        { id: 'pending', label: 'Pending', next: ['approved', 'returned'] },
+        { id: 'approved', label: 'Approved' },
+        { id: 'returned', label: 'Returned' }
+      ],
+      access: {
+        submitRoles: ['requester'],
+        reviewRoles: ['approver']
+      },
+      decisionActions: [
+        { id: 'release', label: 'Release wire', from: 'pending', to: 'approved', requireRecentAuthSeconds: 300 },
+        { id: 'return', label: 'Return wire', from: 'pending', to: 'returned' }
+      ]
+    }]
+  };
+
+  assert.throws(() => validate({
+    ...appDef,
+    blocks: [{ ...appDef.blocks[0], access: { ...appDef.blocks[0].access, requireRecentAuthSeconds: 0 } }]
+  }, registry), /requireRecentAuthSeconds/);
+
+  await writeFile(join(dir, 'treasury.json'), JSON.stringify(appDef));
+  const nowSec = Math.floor(Date.now() / 1000);
+  const actors = {
+    req: { id: 'alice', roles: ['requester'] },
+    staleApprover: { id: 'bob', roles: ['approver'], authTime: nowSec - 900 },
+    noAuthTimeApprover: { id: 'carol', roles: ['approver'] },
+    freshApprover: { id: 'dave', roles: ['approver'], authTime: nowSec - 15 }
+  };
+
+  // Default CSP emits rotating nonces with style-src-elem
+  const defaultServer = createAppServer({
+    directory: dir,
+    dataDirectory: dataDir,
+    registry,
+    requireIdentity: true,
+    authenticate: req => actors[req.headers['x-actor']] ?? null
+  });
+  await once(defaultServer.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(resolve => { defaultServer.close(resolve); defaultServer.closeAllConnections(); }));
+  const defaultPort = defaultServer.address().port;
+
+  const first = await rawRequest(defaultPort, '/treasury', { headers: { 'x-actor': 'req' } });
+  const second = await rawRequest(defaultPort, '/treasury', { headers: { 'x-actor': 'req' } });
+  assert.equal(first.status, 200);
+  const nonce1 = /style-src-elem 'nonce-([^']+)'/.exec(first.headers['content-security-policy'])?.[1];
+  const nonce2 = /style-src-elem 'nonce-([^']+)'/.exec(second.headers['content-security-policy'])?.[1];
+  assert.ok(nonce1 && nonce2 && nonce1 !== nonce2);
+  assert.equal(Buffer.from(nonce1, 'base64').length, 16);
+  assert.ok(first.body.includes('<style nonce="' + nonce1 + '">'));
+
+  // Strict CSP removes 'unsafe-inline' and all inline style attributes
+  const strictServer = createAppServer({
+    directory: dir,
+    dataDirectory: dataDir,
+    registry,
+    strictCsp: true,
+    requireIdentity: true,
+    authenticate: req => actors[req.headers['x-actor']] ?? null
+  });
+  await once(strictServer.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(resolve => { strictServer.close(resolve); strictServer.closeAllConnections(); }));
+  const strictPort = strictServer.address().port;
+
+  const strictRes = await rawRequest(strictPort, '/treasury', { headers: { 'x-actor': 'req' } });
+  assert.equal(strictRes.status, 200);
+  const strictCspHeader = strictRes.headers['content-security-policy'];
+  assert.match(strictCspHeader, /style-src 'nonce-[^']+'; style-src-attr 'none'/);
+  assert.doesNotMatch(strictCspHeader, /unsafe-inline/);
+  assert.doesNotMatch(strictRes.body, /\sstyle="/);
+
+  // Submit a wire and test step-up enforcement
+  const origin = 'http://127.0.0.1:' + strictPort;
+  const submit = await rawRequest(strictPort, '/treasury/wires', {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/x-www-form-urlencoded', 'x-actor': 'req' },
+    body: new URLSearchParams({ text: 'Wire 42' }).toString()
+  });
+  assert.equal(submit.status, 303);
+
+  const queueHtml = (await rawRequest(strictPort, '/treasury', { headers: { 'x-actor': 'freshApprover' } })).body;
+  const recordId = /action="\/treasury\/wires\/([a-f0-9-]+)"/.exec(queueHtml)?.[1];
+  const revision = /name="_sintheto_revision" value="([a-f0-9]+)"/.exec(queueHtml)?.[1];
+  assert.ok(recordId && revision);
+
+  const decide = (actorKey, decision) => rawRequest(strictPort, '/treasury/wires/' + recordId, {
+    method: 'POST',
+    headers: { origin, 'content-type': 'application/x-www-form-urlencoded', 'x-actor': actorKey },
+    body: new URLSearchParams({ _sintheto_revision: revision, current: 'pending', decision }).toString()
+  });
+
+  const missingAuth = await decide('noAuthTimeApprover', 'release');
+  assert.equal(missingAuth.status, 403);
+  assert.match(missingAuth.body, /Recent re-authentication is required/);
+
+  const staleAuth = await decide('staleApprover', 'release');
+  assert.equal(staleAuth.status, 403);
+  assert.match(staleAuth.body, /Recent re-authentication is required/);
+
+  const freshAuth = await decide('freshApprover', 'release');
+  assert.equal(freshAuth.status, 303);
+});

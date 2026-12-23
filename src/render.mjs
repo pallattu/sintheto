@@ -31,29 +31,49 @@ const shellStyles = {
   console: consoleCss,
   command: commandCss
 };
-export function page(title, content, scripts = [], theme = defaultTheme, locale = localize({}), shell, navigation = '') {
+export function page(title, content, scripts = [], theme = defaultTheme, locale = localize({}), shell, navigation = '', options = {}) {
   const { msg } = locale;
+  const { nonce, strictCsp = false, extraCss = '' } = options;
+  const nonceAttr = nonce ? ' nonce="' + esc(nonce) + '"' : '';
   const layout = shellClasses[shell] ?? '';
-  const stylesheet = appCss + (shellStyles[shell] ?? '');
+  const bodyTokenRule = strictCsp
+    ? 'body.app-body{color-scheme:' + theme.scheme + ';' + tokenCss(theme.tokens) + '}'
+    : '';
+  const stylesheet = appCss + (shellStyles[shell] ?? '') + bodyTokenRule + extraCss;
+  const bodyStyleAttr = strictCsp ? '' : ' style="color-scheme:' + theme.scheme + ';' + tokenCss(theme.tokens) + '"';
   const fallbackTarget = navigation ? '' : ' id="main-content" tabindex="-1"';
   return '<!doctype html><html lang="' + esc(locale.lang) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) +
-    '</title><style>' + stylesheet + '</style></head><body class="app-body' + layout + '" data-typography="' + theme.typography +
-    '" data-density="' + theme.density + '" style="color-scheme:' + theme.scheme + ';' + tokenCss(theme.tokens) +
-    '" data-scheme="' + theme.scheme + '"><a class="skip-link" href="#main-content">' + esc(msg('chrome.skipToContent')) + '</a>' + navigation +
-    '<main' + fallbackTarget + '>' + content + '</main>' + scripts.map(path => '<script type="module" src="' + esc(path) + '"></script>').join('') + '</body></html>';
+    '</title><style' + nonceAttr + '>' + stylesheet + '</style></head><body class="app-body' + layout + '" data-typography="' + theme.typography +
+    '" data-density="' + theme.density + '"' + bodyStyleAttr +
+    ' data-scheme="' + theme.scheme + '"><a class="skip-link" href="#main-content">' + esc(msg('chrome.skipToContent')) + '</a>' + navigation +
+    '<main' + fallbackTarget + '>' + content + '</main>' + scripts.map(path => '<script type="module" src="' + esc(path) + '"' + nonceAttr + '></script>').join('') + '</body></html>';
 }
-export function index(definitions) {
+export function index(definitions, options = {}) {
+  const nonceAttr = options.nonce ? ' nonce="' + esc(options.nonce) + '"' : '';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="description" content="Build apps from blueprints and run them with one shared Sintheto runtime.">' +
-    '<title>Sintheto | App workspace</title><style>' + homeCss + '</style></head>' +
+    '<title>Sintheto | App workspace</title><style' + nonceAttr + '>' + homeCss + '</style></head>' +
     '<body class="home">' + homeContent(definitions, esc) + '</body></html>';
 }
-export function render(app, current, registry, readRecords, record, entityAccess, theme = defaultTheme, locale = localize(app), presentation = defaultPresentation) {
+export function render(app, current, registry, readRecords, record, entityAccess, theme = defaultTheme, locale = localize(app), presentation = defaultPresentation, renderOptions = {}) {
+  const { nonce, strictCsp = false } = renderOptions;
   const { t, msg } = locale;
   const { formIssue, confirmation, appPrefix = '', ...dataAccess } = entityAccess ?? {};
   const detailConfirmation = record?.id && record.id === confirmation?.recordId && current.recordSource === confirmation.blockId;
   const renderedAt = entityAccess?.renderedAt ?? Date.now();
+  const extraCssRules = [];
+  const styleClasses = new Map();
+  const componentTokenClasses = new Map();
+  const registerStyle = strictCsp ? decls => {
+    let cls = styleClasses.get(decls);
+    if (!cls) {
+      cls = 'sin-s' + styleClasses.size;
+      styleClasses.set(decls, cls);
+      extraCssRules.push('.' + cls + '{' + decls + '}');
+    }
+    return cls;
+  } : undefined;
   const workflows = new Map();
   const fieldCurrencies = new Map();
   for (const appPage of appPages(app)) {
@@ -69,7 +89,7 @@ export function render(app, current, registry, readRecords, record, entityAccess
     }
   }
   const context = {
-    locale, presentation,
+    locale, presentation, strictCsp, registerStyle,
     workflowStates: id => workflows.get(id)?.states ?? [],
     workflowDefinition: id => workflows.get(id),
     workflowFieldCurrency: (workflowId, fieldId) => fieldCurrencies.get(workflowId)?.get(fieldId) ?? null,
@@ -86,7 +106,17 @@ export function render(app, current, registry, readRecords, record, entityAccess
         block.type === 'workflow-intake' && block.source === formIssue.blockId);
       const markup = registry.get(block.type).render(block, target ? { ...context, formIssue } : context);
       const tokens = theme.componentTokens(block.type);
-      return tokens ? '<div class="theme-component" style="' + tokenCss(tokens) + '">' + markup + '</div>' : markup;
+      if (!tokens) return markup;
+      if (strictCsp) {
+        let cls = componentTokenClasses.get(block.type);
+        if (!cls) {
+          cls = 'sin-tc-' + block.type;
+          componentTokenClasses.set(block.type, cls);
+          extraCssRules.push('.' + cls + '{' + tokenCss(tokens) + '}');
+        }
+        return '<div class="theme-component ' + cls + '">' + markup + '</div>';
+      }
+      return '<div class="theme-component" style="' + tokenCss(tokens) + '">' + markup + '</div>';
     }).join('')
   };
   function pageBadge(appPage) {
@@ -145,5 +175,7 @@ export function render(app, current, registry, readRecords, record, entityAccess
     (detailConfirmation ? confirmationDescription : '') + '>' + esc(t(current.title)) + '</h1>' +
     (detailConfirmation ? confirmationMarkup(t(confirmation.message)) : '') +
     '</header><div class="app-panels">' + context.renderBlocks(current.blocks) + '</div>';
-  return page(t(current.title), content, [...scripts], theme, locale, app.presentation, navigation);
+  return page(t(current.title), content, [...scripts], theme, locale, app.presentation, navigation, {
+    nonce, strictCsp, extraCss: extraCssRules.join('')
+  });
 }

@@ -10,7 +10,7 @@ import {
 
 const widgetTypes = new Set(['chart', 'table', 'kpi']);
 
-function renderFallbackWidget(widget, series, locale) {
+function renderFallbackWidget(widget, series, locale, registerStyle) {
   const title = '<h3>' + esc(locale.t(widget.title)) + '</h3>';
   if (widget.type === 'kpi') {
     const total = series.reduce((sum, item) => sum + item.value, 0);
@@ -28,7 +28,7 @@ function renderFallbackWidget(widget, series, locale) {
       : '<p class="empty-state">' + esc(locale.msg('workflow.noRecords')) + '</p>';
     return '<div class="deck-widget">' + title + table + '</div>';
   }
-  return '<div class="deck-widget">' + title + renderChartMarkup(series, widget, locale) + '</div>';
+  return '<div class="deck-widget">' + title + renderChartMarkup(series, widget, locale, registerStyle) + '</div>';
 }
 
 function buildDeckWidgetConfig(widget, idx, locale) {
@@ -99,7 +99,7 @@ export const deckPanelCapability = {
       config: { id: block.id, title: locale.t(block.heading), widgets: widgetRuns.map(run => run.config) },
       datasets: widgetRuns.map(run => run.dataset)
     };
-    const fallbackWidgets = widgetRuns.map(run => renderFallbackWidget(run.widget, run.series, locale)).join('');
+    const fallbackWidgets = widgetRuns.map(run => renderFallbackWidget(run.widget, run.series, locale, context.registerStyle)).join('');
     return '<section class="deck-panel" data-sintheto-deck-panel="' + esc(JSON.stringify(payload)) + '">' +
       '<h2>' + esc(locale.t(block.heading)) + '</h2>' +
       '<div class="pallattu-deck-mount" data-deck-mount hidden></div>' +
