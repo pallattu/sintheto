@@ -1108,7 +1108,10 @@
           "$ref": "#/$defs/id"
         },
         "presentation": {
-          "const": "adaptive"
+          "enum": [
+            "adaptive",
+            "cards"
+          ]
         },
         "description": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S" },
         "compactFilters": {
@@ -1656,6 +1659,12 @@
             "compactFilters": {
               "type": "boolean"
             },
+            "presentation": {
+              "enum": [
+                "adaptive",
+                "cards"
+              ]
+            },
             "availability": {
               "$ref": "#/$defs/entityAvailability"
             }
@@ -1860,6 +1869,12 @@
         },
         "showBreakdown": {
           "type": "boolean"
+        },
+        "layout": {
+          "enum": [
+            "hero",
+            "strip"
+          ]
         }
       },
       "required": [

@@ -86,9 +86,10 @@ export const entityListCapability = {
       id(block.selection, at + '.selection');
       if (block.editable) fail(at + ': a selection-bound list delegates details and cannot edit');
     }
-    if (Object.hasOwn(block, 'presentation') && block.presentation !== 'adaptive') fail(at + ': unsupported list presentation');
+    if (Object.hasOwn(block, 'presentation') && !['adaptive', 'cards'].includes(block.presentation)) fail(at + ': unsupported list presentation');
     if (block.compactFilters !== undefined && typeof block.compactFilters !== 'boolean') fail(at + ': compactFilters must be true or false');
     if (block.presentation === 'adaptive' && block.editable) fail(at + ': adaptive lists cannot edit');
+    if (block.presentation === 'cards' && block.editable) fail(at + ': card lists cannot edit');
     if (block.lifecycle !== undefined && typeof block.lifecycle !== 'boolean') fail(at + ': lifecycle must be true or false');
     if (block.portability !== undefined && typeof block.portability !== 'boolean') fail(at + ': portability must be true or false');
     if (block.lifecycle && !block.editable) fail(at + ': lifecycle requires editable: true');
@@ -211,14 +212,29 @@ export const entityListCapability = {
       linkLabel: msg('entity.viewRecord', { label: (columns[0] ? row.values[columns[0].id] : undefined) ?? row.id })
     }));
     const headers = [...columns.map(field => t(field.label)), ...(status ? [t(status.label)] : [])];
-    const table = visibleRows.length ? (context.presentation ?? defaultPresentation).render('entityTableV1', makeDefaultTable(msg('entity.details')),
+    const isCards = block.presentation === 'cards';
+    const table = !isCards && visibleRows.length ? (context.presentation ?? defaultPresentation).render('entityTableV1', makeDefaultTable(msg('entity.details')),
       Object.freeze({ caption: heading, headers: Object.freeze(headers),
         rows: Object.freeze(visibleRows) }), tableHelpers) : '';
-    const mobile = visibleRows.length ?
+    const mobile = !isCards && visibleRows.length ?
       '<ul class="entity-mobile-cards" aria-label="' + esc(heading) + '">' + visibleRows.map(row =>
         '<li' + (row.selected ? ' data-selected' : '') + '><dl>' + headers.map((label, i) =>
           '<dt>' + esc(label) + '</dt><dd>' + esc(row.cells[i]) + '</dd>').join('') +
         '</dl>' + renderRecordLink(row) + '</li>').join('') + '</ul>' : '';
+    const cardGrid = isCards && visibleRows.length ?
+      '<ul class="entity-card-grid" aria-label="' + esc(heading) + '">' + visibleRows.map(row => {
+        const statusCell = status ? row.cells.at(-1) : '';
+        const statusHeld = status && statusCell === t(status.held);
+        const factsEnd = status ? row.cells.length - 1 : row.cells.length;
+        const facts = row.cells.slice(1, factsEnd).map((val, idx) =>
+          '<div><dt>' + esc(headers[idx + 1]) + '</dt><dd>' + esc(val || '—') + '</dd></div>'
+        ).join('');
+        const pill = status ? '<span class="record-state"' + (statusHeld ? ' data-tone="warning"' : ' data-tone="success"') + '>' + esc(statusCell) + '</span>' : '';
+        return '<li' + (row.selected ? ' data-selected' : '') + '>' +
+          '<div class="entity-card-head"><h3 class="entity-card-title">' + esc(row.cells[0] ?? '') + '</h3>' + pill + '</div>' +
+          (facts ? '<dl class="entity-card-facts">' + facts + '</dl>' : '') +
+          '<div class="entity-card-footer">' + renderRecordLink(row) + '</div></li>';
+      }).join('') + '</ul>' : '';
     const issue = context.formIssue?.blockId === block.id ? context.formIssue : undefined;
     const requestedRecord = issue?.recordId ?? limit('record', 60);
     const found = !block.selection && requestedRecord ? createEntityOperations(context).lookup(entity.id, requestedRecord) : null;
@@ -311,8 +327,10 @@ export const entityListCapability = {
       '<form class="entity-controls' + (block.compactFilters && selectors ? ' entity-controls-compact' : '') +
       '" method="get" action="' + esc(route) + '">' + retained + controls + '</form>' : '') +
       '<p>' + esc(msg(results.total === 1 ? 'entity.matchingRecord' : 'entity.matchingRecords', { count: number(results.total) })) + '</p>' +
-      (table ? '<div class="entity-table entity-adaptive-table">' + table + '</div>' : '<p class="empty-state">' + esc(msg('entity.noMatchingRecords')) + '</p>') +
-      mobile + pager + detail + portabilityPanel + '</section>';
+      (isCards
+        ? (cardGrid || '<p class="empty-state">' + esc(msg('entity.noMatchingRecords')) + '</p>')
+        : (table ? '<div class="entity-table entity-adaptive-table">' + table + '</div>' : '<p class="empty-state">' + esc(msg('entity.noMatchingRecords')) + '</p>') + mobile) +
+      pager + detail + portabilityPanel + '</section>';
   },
   action(block, context) {
     if (!block.editable) return { status: 404, message: 'Route not found.' };

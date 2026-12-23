@@ -153,13 +153,13 @@ export function appendEntityListFields(card, target, fields, { allowEditable = t
       else delete target.compactFilters;
     });
   }));
+  card.appendChild(makeSelectRow('Presentation', [['', 'Default table'], ['adaptive', 'Adaptive cards on phone'], ['cards', 'Card grid']], target.presentation || '', val => {
+    commitMutation(() => {
+      if (val) target.presentation = val;
+      else delete target.presentation;
+    });
+  }));
   if (allowEditable) {
-    card.appendChild(makeSelectRow('Presentation', [['', 'Default table'], ['adaptive', 'Adaptive cards on phone']], target.presentation || '', val => {
-      commitMutation(() => {
-        if (val) target.presentation = val;
-        else delete target.presentation;
-      });
-    }));
     card.appendChild(makeCheckRow('Allow inline editing', Boolean(target.editable), checked => {
       commitMutation(() => {
         if (checked) target.editable = true;
@@ -599,6 +599,12 @@ export function renderInspector() {
         commitMutation(() => {
           if (checked) delete selectedBlock.showBreakdown;
           else selectedBlock.showBreakdown = false;
+        });
+      }));
+      card.appendChild(makeSelectRow('Layout', [['hero', 'Hero overview'], ['strip', 'Compact KPI strip']], selectedBlock.layout || 'hero', val => {
+        commitMutation(() => {
+          if (val === 'strip') selectedBlock.layout = 'strip';
+          else delete selectedBlock.layout;
         });
       }));
 

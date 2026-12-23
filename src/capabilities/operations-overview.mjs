@@ -188,11 +188,14 @@ function metricHref(block, metric, context) {
 
 export const operationsOverview = {
   validate(block, at) {
-    shape(block, ['type', 'eyebrow', 'heading', 'body', 'source', 'entitySource', 'links', 'metrics', 'showBreakdown'], at);
+    shape(block, ['type', 'eyebrow', 'heading', 'body', 'source', 'entitySource', 'links', 'metrics', 'showBreakdown', 'layout'], at);
     text(block.eyebrow, at + '.eyebrow'); text(block.heading, at + '.heading');
     text(block.body, at + '.body', 1000);
     if (Object.hasOwn(block, 'showBreakdown') && typeof block.showBreakdown !== 'boolean') {
       fail(at + ': showBreakdown must be true or false');
+    }
+    if (Object.hasOwn(block, 'layout') && !['hero', 'strip'].includes(block.layout)) {
+      fail(at + ': layout must be hero or strip');
     }
     const workflow = Object.hasOwn(block, 'source');
     if (workflow === Object.hasOwn(block, 'entitySource')) fail(at + ': choose exactly one overview source');
@@ -285,7 +288,8 @@ export const operationsOverview = {
     const insights = attention && sidePanels
       ? '<div class="ops-insights">' + attention + '<div class="ops-insights-side">' + sidePanels + '</div></div>'
       : (attention + sidePanels);
-    return '<div class="ops-overview"><header class="ops-hero"><div class="ops-hero-copy"><p class="ops-eyebrow">' + esc(t(block.eyebrow)) + '</p><h2>' +
+    const overviewClass = block.layout === 'strip' ? 'ops-overview ops-overview-strip' : 'ops-overview';
+    return '<div class="' + overviewClass + '"><header class="ops-hero"><div class="ops-hero-copy"><p class="ops-eyebrow">' + esc(t(block.eyebrow)) + '</p><h2>' +
       esc(t(block.heading)) + '</h2><p>' + esc(t(block.body)) + '</p></div><div class="ops-actions">' + links +
       '</div></header><dl class="ops-metrics">' + metrics + '</dl>' + insights + '</div>';
   }

@@ -11,7 +11,7 @@ import { createAppServer } from '../src/server.mjs';
 import { loadStarter } from '../src/starter-templates.mjs';
 import { builderScript } from '../src/studio-builder.mjs';
 import { mountShowcaseStudio } from '../src/studio.mjs';
-import { appCss, boardCss, commandCss, consoleCss, portalCss } from '../src/workspace-ui.mjs';
+import { appCss, boardCss, commandCss, consoleCss, editorialCss, portalCss, workspaceCss } from '../src/workspace-ui.mjs';
 
 test('Item 1: category breakdowns show percent instead of duplicate counts, deadlines avoid repeated Due prefix, timeline formats timestamps and arrows, kanban omits dashes', async t => {
   const registry = createBuiltinRegistry();
@@ -253,4 +253,92 @@ test('Item 3: unified host chrome across surfaces and Visual Builder IDE layout'
   assert.match(builderHtml, /\.builder-center\{order:-1\}/);
   assert.match(builderScript, /viewMode: 'canvas'/);
   assert.doesNotMatch(builderScript, /blueprint\.title \+ ' \/ ' \+ activePage\.title/);
+});
+
+test('Phase 1: overview strip layout, entity card-grid presentation, and distinct shell geometries', async t => {
+  const registry = createBuiltinRegistry();
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-strip',
+    title: 'Bad Strip',
+    pages: [{
+      id: 'home',
+      title: 'Home',
+      blocks: [
+        { type: 'operations-overview', eyebrow: 'OPS', heading: 'H', body: 'B', source: 'wf', layout: 'banner', links: [{ page: 'home', label: 'Go' }], metrics: [{ label: 'All' }] },
+        { type: 'workflow', id: 'wf', heading: 'WF', fieldLabel: 'T', initial: 'open', states: [{ id: 'open', label: 'Open' }] }
+      ]
+    }]
+  }, registry), /layout must be hero or strip/);
+
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-cards',
+    title: 'Bad Cards',
+    entities: [{ id: 'items', label: 'Items', fields: [{ id: 'name', label: 'Name', type: 'text', required: true }] }],
+    blocks: [{ type: 'entity-list', id: 'list', heading: 'Items', entity: 'items', columns: ['name'], presentation: 'cards', editable: true }]
+  }, registry), /card lists cannot edit/);
+
+  const app = validate({
+    version: 1,
+    id: 'variety-check',
+    title: 'Variety Check',
+    entities: [{
+      id: 'courses',
+      label: 'Courses',
+      fields: [
+        { id: 'title', label: 'Course', type: 'text', required: true },
+        { id: 'track', label: 'Track', type: 'text', required: true },
+        { id: 'level', label: 'Level', type: 'text', required: true }
+      ]
+    }],
+    pages: [{
+      id: 'home',
+      title: 'Catalog',
+      selections: [{ id: 'course', entity: 'courses' }],
+      blocks: [
+        {
+          type: 'operations-overview',
+          eyebrow: 'CATALOG',
+          heading: 'Open enrollment',
+          body: 'Browse active courses.',
+          entitySource: 'courses',
+          layout: 'strip',
+          showBreakdown: false,
+          links: [{ page: 'home', label: 'Refresh' }],
+          metrics: [{ label: 'Courses' }]
+        },
+        {
+          type: 'browse-detail',
+          id: 'course-cards',
+          entity: 'courses',
+          selection: 'course',
+          list: { heading: 'Courses', columns: ['title', 'track', 'level'], presentation: 'cards' },
+          detail: { heading: 'Course details', fields: ['title', 'track', 'level'] }
+        }
+      ]
+    }]
+  }, registry);
+
+  const storage = createMemoryStorage();
+  storage.save('entity', app.id, 'courses', [
+    { id: '11111111-1111-4111-8111-111111111111', values: { title: 'Typography Foundations', track: 'Design', level: 'Beginner' } }
+  ]);
+  const server = createAppServer({ registry, storage, getDefinitions: () => ({ apps: new Map([[app.id, app]]), errors: [] }) });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => server.close(done)));
+  const html = await (await fetch('http://127.0.0.1:' + server.address().port + '/variety-check')).text();
+
+  assert.match(html, /class="ops-overview ops-overview-strip"/);
+  assert.match(html, /class="entity-card-grid"/);
+  assert.match(html, /Typography Foundations/);
+  assert.doesNotMatch(html, /class="entity-table entity-adaptive-table"/);
+
+  assert.match(workspaceCss, /\.ops-overview:not\(\.ops-overview-strip\) \.ops-metrics\{gap:1px/);
+  assert.match(commandCss, /@media\(min-width:901px\)\{\s*\.command-app\{display:grid;grid-template-columns:15\.5rem/);
+  assert.match(editorialCss, /flex-direction:column;align-items:center/);
+  assert.match(boardCss, /radial-gradient/);
+  assert.match(boardCss, /inline-size:100%;max-width:none/);
+  assert.match(consoleCss, /--app-panel-gap:\.75rem/);
 });

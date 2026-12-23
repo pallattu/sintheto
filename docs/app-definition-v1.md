@@ -267,6 +267,11 @@ matching filtered workflow queue, held availability board, or unassigned entity
 list. Set optional `"showBreakdown": false` when dedicated charts or deck
 panels on the same page already show the status or category distributions,
 so the overview keeps only its hero, KPI tiles, and needs-attention list.
+Set optional `"layout": "strip"` to collapse the overview into a compact
+one-row KPI and action bar above boards, queues, or calendars (defaults to
+`"hero"`). Read-only `entity-list` and `browse-detail` list configurations
+also accept `"presentation": "cards"` to render responsive desktop and
+mobile card grids instead of tables.
 See [Work surfaces and states](work-surfaces.md).
 
 An `entity-form` or `form` block can declare `copyChildren` to copy related
