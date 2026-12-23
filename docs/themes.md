@@ -15,7 +15,7 @@ A theme file accepts `base` (`light` or `midnight`, default `light`), global `to
 
 | Tokens | Use |
 | --- | --- |
-| `canvas`, `surface` | App background and panel/control backgrounds; `canvas` is global only. |
+| `canvas`, `surface`, `surfaceSubtle` | App background, panel/control backgrounds, and nested subtle surfaces inside cards; `canvas` is global only. |
 | `navigationSurface` | App navigation background, which defaults to `surface`. This is a global token. |
 | `text`, `muted`, `accent` | Main, secondary, and interactive text. |
 | `onAccent` | Text and icon color rendered directly on `accent`-filled buttons, monograms, and active navigation pills. |

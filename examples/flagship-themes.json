@@ -3,6 +3,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f5f7fa",
+      "surfaceSubtle": "#f0f3f7",
       "navigationSurface": "#edf1f6",
       "text": "#191e27",
       "muted": "#4e5561",
@@ -19,6 +20,7 @@
     "typography": "humanist",
     "tokens": {
       "canvas": "#f4f7f8",
+      "surfaceSubtle": "#eff4f5",
       "navigationSurface": "#ebf1f3",
       "text": "#162126",
       "muted": "#4a575e",
@@ -35,6 +37,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f8f6f3",
+      "surfaceSubtle": "#f3f0eb",
       "navigationSurface": "#f1ede8",
       "text": "#221e1a",
       "muted": "#58514a",
@@ -51,6 +54,7 @@
     "typography": "humanist",
     "tokens": {
       "canvas": "#f9f7f4",
+      "surfaceSubtle": "#f4f1ec",
       "navigationSurface": "#f2eee8",
       "text": "#241f1a",
       "muted": "#595249",
@@ -67,6 +71,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f4f7f8",
+      "surfaceSubtle": "#eff4f5",
       "navigationSurface": "#ebf1f3",
       "text": "#162126",
       "muted": "#4a575e",
@@ -83,6 +88,7 @@
     "typography": "humanist",
     "tokens": {
       "canvas": "#f8f6f3",
+      "surfaceSubtle": "#f3f0eb",
       "navigationSurface": "#f1ede8",
       "text": "#221e1a",
       "muted": "#58514a",
@@ -99,6 +105,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f6f7f9",
+      "surfaceSubtle": "#f1f2f5",
       "navigationSurface": "#eef0f4",
       "text": "#181d25",
       "muted": "#4d5562",
@@ -115,6 +122,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f5f7fa",
+      "surfaceSubtle": "#f0f3f7",
       "navigationSurface": "#edf1f6",
       "text": "#191e27",
       "muted": "#4e5561",
@@ -133,10 +141,11 @@
     "tokens": {
       "canvas": "#0e1319",
       "surface": "#161d26",
+      "surfaceSubtle": "#1c2633",
       "navigationSurface": "#121820",
       "text": "#eef3f8",
       "muted": "#a9b7c6",
-      "border": "#283442",
+      "border": "#263342",
       "inputBorder": "#7a8da0",
       "accent": "#38d9a9",
       "onAccent": "#07251d",
@@ -150,6 +159,7 @@
     "typography": "editorial",
     "tokens": {
       "canvas": "#f9f7f4",
+      "surfaceSubtle": "#f4f1ec",
       "navigationSurface": "#f2eee8",
       "text": "#241f1a",
       "muted": "#595249",
@@ -166,6 +176,7 @@
     "typography": "editorial",
     "tokens": {
       "canvas": "#f8f6f3",
+      "surfaceSubtle": "#f3f0eb",
       "navigationSurface": "#f1ede8",
       "text": "#221e1a",
       "muted": "#58514a",
@@ -182,6 +193,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f6f7f9",
+      "surfaceSubtle": "#f1f2f5",
       "navigationSurface": "#eef0f4",
       "text": "#181d25",
       "muted": "#4d5562",
@@ -198,6 +210,7 @@
     "typography": "humanist",
     "tokens": {
       "canvas": "#f8f6f3",
+      "surfaceSubtle": "#f3f0eb",
       "navigationSurface": "#f1ede8",
       "text": "#221e1a",
       "muted": "#58514a",
@@ -214,6 +227,7 @@
     "typography": "humanist",
     "tokens": {
       "canvas": "#f9f7f4",
+      "surfaceSubtle": "#f4f1ec",
       "navigationSurface": "#f2eee8",
       "text": "#241f1a",
       "muted": "#595249",
@@ -230,6 +244,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f4f7f8",
+      "surfaceSubtle": "#eff4f5",
       "navigationSurface": "#ebf1f3",
       "text": "#162126",
       "muted": "#4a575e",
@@ -246,6 +261,7 @@
     "density": "compact",
     "tokens": {
       "canvas": "#f5f7fa",
+      "surfaceSubtle": "#f0f3f7",
       "navigationSurface": "#edf1f6",
       "text": "#191e27",
       "muted": "#4e5561",
@@ -262,6 +278,7 @@
     "typography": "humanist",
     "tokens": {
       "canvas": "#f8f6f3",
+      "surfaceSubtle": "#f3f0eb",
       "navigationSurface": "#f1ede8",
       "text": "#221e1a",
       "muted": "#58514a",

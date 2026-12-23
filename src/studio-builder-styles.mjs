@@ -41,7 +41,7 @@ export const BUILDER_THEME_PRESETS = {
   midnight: {
     dark: true,
     canvas: '#101525', surface: '#192237', text: '#f2f4ff', muted: '#c0cbe2',
-    border: '#344363', inputBorder: '#7c90b5', accent: '#b6a8ff', onAccent: '#101525',
+    border: '#2d3a54', inputBorder: '#7c90b5', accent: '#b6a8ff', onAccent: '#101525',
     accentSurface: '#2e2554', accentText: '#f2eeff', font: 'system-ui,-apple-system,sans-serif'
   }
 };

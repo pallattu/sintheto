@@ -1,7 +1,7 @@
 export const uiFont = 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
 
 export const lightPalette = Object.freeze({
-  canvas: '#f8f7fb', surface: '#ffffff', text: '#211b34', muted: '#595568',
+  canvas: '#f8f7fb', surface: '#ffffff', surfaceSubtle: '#f3f1f8', text: '#211b34', muted: '#595568',
   border: '#e7e3ef', inputBorder: '#8e829e', accent: '#5234bc', onAccent: '#ffffff',
   accentSurface: '#f1ebfc', accentText: '#412594', focus: '#5234bc',
   successSurface: '#e3f4ea', successText: '#14532d',
@@ -11,8 +11,8 @@ export const lightPalette = Object.freeze({
 });
 
 export const darkPalette = Object.freeze({
-  canvas: '#101525', surface: '#192237', text: '#f2f4ff', muted: '#c0cbe2',
-  border: '#344363', inputBorder: '#7c90b5', accent: '#b6a8ff', onAccent: '#101525',
+  canvas: '#101525', surface: '#192237', surfaceSubtle: '#1f2a42', text: '#f2f4ff', muted: '#c0cbe2',
+  border: '#2d3a54', inputBorder: '#7c90b5', accent: '#b6a8ff', onAccent: '#101525',
   accentSurface: '#2e2554', accentText: '#f2eeff', focus: '#d4caff',
   successSurface: '#133829', successText: '#86efac',
   warningSurface: '#3f2b0d', warningText: '#fcd34d',

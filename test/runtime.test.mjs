@@ -587,12 +587,15 @@ test('built-in and flagship themes meet text, control and keyboard focus contras
       return (colors[0] + 0.05) / (colors[1] + 0.05);
     };
     for (const [text, bg] of [
-      ['text', 'canvas'], ['text', 'surface'], ['text', 'accentSurface'],
-      ['muted', 'surface'], ['muted', 'canvas'], ['accent', 'surface'], ['accent', 'canvas'],
+      ['text', 'canvas'], ['text', 'surface'], ['text', 'surfaceSubtle'], ['text', 'accentSurface'],
+      ['muted', 'surface'], ['muted', 'surfaceSubtle'], ['muted', 'canvas'], ['accent', 'surface'], ['accent', 'canvas'],
       ['onAccent', 'accent'],
       ['accentText', 'accentSurface'], ['accentText', 'surface'], ['accentText', 'canvas'],
       ['successText', 'successSurface'], ['warningText', 'warningSurface'], ['dangerText', 'dangerSurface']
     ]) assert.ok(ratio(text, bg) >= 4.5, name + ': ' + text + ' vs ' + bg);
+    if (name === 'midnight') {
+      assert.ok(ratio('border', 'surface') <= 1.6, 'midnight structural border stays subtle');
+    }
     for (const color of ['focus', 'inputBorder']) {
       for (const bg of ['canvas', 'surface', 'accentSurface']) assert.ok(ratio(color, bg) >= 3, name + ': ' + color + ' vs ' + bg);
     }
