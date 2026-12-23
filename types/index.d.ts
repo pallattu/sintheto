@@ -1999,3 +1999,13 @@ export declare function createConversationalAuthoringSession(options: {
   registry: CapabilityRegistry;
   propose?: ((request: unknown, context: unknown) => unknown | Promise<unknown>) | null;
 }): Record<string, unknown>;
+export declare function createNotificationDispatcher(options: {
+  storage?: StorageProvider | null;
+  send: (message: Record<string, unknown>) => unknown;
+  now?: () => number;
+}): {
+  notifySubmission: (input: Record<string, unknown>) => Promise<Array<Record<string, unknown>>>;
+  notifyDecision: (input: Record<string, unknown>) => Promise<Array<Record<string, unknown>>>;
+  scanOverdueReminders: (input: Record<string, unknown>) => Promise<Array<Record<string, unknown>>>;
+  sentCount: () => number;
+};

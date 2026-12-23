@@ -36,3 +36,4 @@ export {
   validatePackManifest
 } from './pack-registry.mjs';
 export { analyzeBriefAmbiguities, createConversationalAuthoringSession } from './conversational-authoring.mjs';
+export { createNotificationDispatcher } from './notifications.mjs';
