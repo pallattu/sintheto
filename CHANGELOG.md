@@ -4,8 +4,24 @@ All notable changes to Sintheto are documented in this file.
 
 ## Unreleased
 
-### Planned (v0.5+)
-- Conversational authoring sessions, pilot production workflows, SQLite storage adapter, operator dashboard, usage metrics, pack versioning, compatibility policy, and upgrade rehearsals.
+### Planned
+- External pilot, live AI provider benchmarks, real device/screen-reader matrix checks, and owner GA sign-off.
+
+## 0.5.0 (2026-12-23)
+
+### Authoring and pilot workflow controls
+- Added multi-turn conversational authoring sessions (`src/conversational-authoring.mjs`: `analyzeBriefAmbiguities`, `createConversationalAuthoringSession`) with `gt`/`gte` threshold clarification, diffed follow-ups, rehearsal, and disconnected execution (`SIN-420`).
+- Added department-scoped actor boundaries, state/global review roles, and non-terminal `intakeRouting` (`SIN-028`).
+- Added reusable deduplicated notifications and 48-hour overdue deadline reminders (`src/notifications.mjs`, `SIN-029`).
+- Added durable workflow-to-ERP approval delivery bridge (`src/workflow-effects.mjs`, `SIN-712`) and operator delivery trace/reconciliation controller (`src/delivery-operator.mjs`, `SIN-713`).
+- Added isolated pilot backup/restore with SHA-256 verification and audit continuity (`src/pilot-recovery.mjs`, `SIN-030`) and cross-workflow reuse verification on Hospital Facilities and Meridian Ops (`SIN-031`).
+
+### Production operations and CLI
+- Added lazy-loaded built-in `node:sqlite` WAL storage adapter and bidirectional file migration (`src/storage-sqlite.mjs`, `SIN-516`).
+- Documented and fault-tested multi-user transaction guarantees across coordinated file and SQLite storage (`docs/transaction-guarantees.md`, `SIN-517`).
+- Added role-gated operator dashboard (`src/operator-dashboard.mjs`, `SIN-518`), connection ownership/rotation/expiry controls (`src/connections.mjs`, `SIN-519`), and privacy-safe usage metrics (`src/usage-metrics.mjs`, `SIN-520`).
+- Added lockfile-backed capability pack lifecycle (`src/pack-lifecycle.mjs`, `SIN-107`), stable blueprint compatibility policy with historical v1 fixtures (`docs/blueprint-compatibility-policy.md`, `SIN-108`), and end-to-end upgrade/migration rehearsal (`src/upgrade-rehearsal.mjs`, `SIN-521`).
+- Wired `--sqlite`, `--operator-dashboard`, `--operator-token`, `packs pin-install`/`pinned`/`upgrade`/`rollback`, and `rehearse-upgrade` into the `sintheto` CLI and `createAppServer({ operatorHandler })`.
 
 ## 0.4.0 (2026-12-22)
 

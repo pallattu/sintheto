@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,6 +47,8 @@ function startServe(args) {
   };
 }
 
+const pkgVersion = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version;
+
 function makePackManifest(version, permissions = ['records:read']) {
   return {
     manifestVersion: 1,
@@ -54,7 +57,7 @@ function makePackManifest(version, permissions = ['records:read']) {
     name: 'CLI Status Pack',
     summary: 'Pack used to test CLI lockfile lifecycle.',
     kind: 'capability-pack',
-    runtimeVersion: '0.4.0',
+    runtimeVersion: pkgVersion,
     tags: ['cli'],
     author: 'Sintheto',
     license: 'MIT',
