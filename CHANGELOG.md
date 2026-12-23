@@ -4,6 +4,11 @@ All notable changes to Sintheto are documented in this file.
 
 ## Unreleased
 
+### Visual Studio Builder (v0.4)
+- Planned Visual Builder client modularization, visual relationship/rules/roles editors, inline repairs, preview fixtures, tablet viewport, blueprint diffing, persisted history, and release controls.
+
+## 0.3.0 (2026-12-22)
+
 ### Reliability and coordinated transactions
 - Fenced version commit slots, atomic exclusive collection locks (`linkSync`), lock-ownership checks across coordinated mutations, and expired-lease rejection in `src/storage-coordinated.mjs` (`SIN-514`).
 - Defaulted `createAppServer({ dataDirectory })` to coordinated storage with HTTP `409` contention detection on writes and exclusive worker lease gating across processes (`SIN-515`).
