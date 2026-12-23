@@ -83,7 +83,7 @@ test('SIN-522: operator dashboard enforces Host, timeout, security headers, fail
   });
   assert.equal(statusRes.status, 200);
   assert.equal(statusRes.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(statusRes.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(statusRes.headers.get('referrer-policy'), 'same-origin');
   assert.equal(statusRes.headers.get('cross-origin-opener-policy'), 'same-origin');
   assert.equal(statusRes.headers.get('cross-origin-resource-policy'), 'same-origin');
   assert.match(statusRes.headers.get('content-security-policy'), /frame-ancestors 'none'/);
@@ -501,7 +501,7 @@ test('SIN-528: HTTP server enforces slowloris timeouts, security headers, HSTS, 
   // Security headers + HSTS when publicOrigin is https://
   const res1 = await fetch(origin + '/requests', { headers: { 'x-test-actor': 'alice' } });
   assert.equal(res1.status, 200);
-  assert.equal(res1.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(res1.headers.get('referrer-policy'), 'same-origin');
   assert.equal(res1.headers.get('permissions-policy'), 'camera=(), microphone=(), geolocation=()');
   assert.equal(res1.headers.get('cross-origin-opener-policy'), 'same-origin');
   assert.equal(res1.headers.get('cross-origin-resource-policy'), 'same-origin');
