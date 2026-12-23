@@ -240,7 +240,7 @@ test('preview CLI applies starter themes only for shipped starter files', async 
 
   const starterUrl = await launch('examples/templates/resource-hub.json');
   assert.match(await (await fetch(starterUrl + '/__sintheto/preview')).text(), /--sin-accent:#5234bc/);
-  assert.match(await (await fetch(starterUrl + '/resource-hub')).text(), /data-typography="editorial"[^>]+--sin-accent:#7a5311/);
+  assert.match(await (await fetch(starterUrl + '/resource-hub')).text(), /data-typography="editorial"[^>]+--sin-accent:#6b3e26/);
 
   const customUrl = await launch(customPath);
   assert.match(await (await fetch(customUrl + '/resource-hub')).text(), /data-typography="system"[^>]+--sin-accent:#5234bc/);

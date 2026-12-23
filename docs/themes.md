@@ -23,7 +23,7 @@ A theme file accepts `base` (`light` or `midnight`, default `light`), global `to
 | `accentSurface`, `accentText` | Selected rows and emphasis backgrounds, plus button text. |
 | `radius` | Panel corner radius, an integer from 0 to 32 CSS pixels. |
 
-Colors must use six-digit hex. Unknown or malformed values stop startup. Custom palettes should be checked for contrast against their actual backgrounds. Tokens style Sintheto's app shell and built-in markup, not the workspace homepage or internal styles owned by optional UI packs. Registered components can opt into the same contract using the `--sin-*` CSS variables (e.g. `--sin-accent-surface`).
+Colors must use six-digit hex. Unknown or malformed values stop startup. Custom palettes should be checked for contrast against their actual backgrounds. The bundled themes in `examples/flagship-themes.json` use low-chroma neutral surfaces and keep primary brand accents visually distinct from success, warning, and danger status colors. Tokens style Sintheto's app shell and built-in markup, not the workspace homepage or internal styles owned by optional UI packs. Registered components can opt into the same contract using the `--sin-*` CSS variables (e.g. `--sin-accent-surface`).
 
 Automated tests (`test/runtime.test.mjs`) and Chromium checks at `1280x720` and `390x844` verify that both flagships (`northline` and `hospital-facilities`) keep readable contrast, visible focus rings, zero horizontal overflow, and identical workflows under both the `midnight` dark preset and custom brand tokens while Studio retains its violet host surface.
 

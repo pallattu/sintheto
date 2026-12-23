@@ -247,7 +247,7 @@ test('one showcase serves four curated workspaces with independent fixtures and 
   const studioPage = await get(studio);
   assert.match(studioPage, /href="\/">Back to showcase/);
   assert.match(studioPage, /Featured walkthroughs[\s\S]*Purchase approvals[\s\S]*More operational and reference starters[\s\S]*Asset register/);
-  assert.match(studioPage, /class="starter-art" aria-label="Template preview" style="background:#e6eaff;color:#18243a/);
+  assert.match(studioPage, /class="starter-art" aria-label="Template preview" style="background:#e9ecff;color:#191e27/);
   assert.match(studioPage, /class="starter-mini-metrics">[\s\S]*?<strong[^>]*>24<\/strong><span>Requests in register<\/span>/);
   assert.match(studioPage, /href="\/__sintheto\/studio\/starter-preview\/purchase-approvals">Preview starter/);
   assert.match(await get(studio + '/blueprints/purchase-approvals'), /If Estimated cost is at least \$5,000/);
@@ -280,7 +280,7 @@ test('one showcase serves four curated workspaces with independent fixtures and 
   assert.doesNotMatch(onboardingPreview, /Alder second site/);
   assert.equal(await post(studio + '/template', { template: 'resource-hub', revision: '2' }), 303);
   assert.match(await get(studio), /--sin-accent:#5234bc/);
-  assert.match(await get(studio + '/apps/resource-hub'), /class="app-body editorial-app" data-typography="editorial"[^>]+--sin-accent:#7a5311/);
+  assert.match(await get(studio + '/apps/resource-hub'), /class="app-body editorial-app" data-typography="editorial"[^>]+--sin-accent:#6b3e26/);
 
   await close();
   const fresh = await startShowcase(t, root);

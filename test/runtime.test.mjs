@@ -598,6 +598,20 @@ test('built-in and flagship themes meet text, control and keyboard focus contras
       assert.ok(ratio('muted', 'navigationSurface') >= 4.5, name + ': link text vs navigation');
       assert.ok(ratio('focus', 'navigationSurface') >= 3, name + ': focus vs navigation');
     }
+    if (name !== 'light' && name !== 'midnight' && name !== 'customBrand' && spec.base !== 'midnight') {
+      const chroma = color => {
+        const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
+          .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        return Math.hypot(1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+          0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
+      };
+      for (const token of ['canvas', 'surface', 'navigationSurface', 'text', 'muted', 'border', 'inputBorder']) {
+        if (tokens[token]) assert.ok(chroma(tokens[token]) <= 0.025, name + ': neutral chroma too high on ' + token);
+      }
+    }
   }
 });
 

@@ -28,7 +28,7 @@ test('resource hub starter provides searchable policies, onboarding task complet
 
   assert.equal((await post(studio + '/template', { template: 'resource-hub', revision: 0 })).status, 303);
   const home = await get(app);
-  assert.match(home, /class="app-body editorial-app" data-typography="editorial"[^>]+--sin-accent:#7a5311/);
+  assert.match(home, /class="app-body editorial-app" data-typography="editorial"[^>]+--sin-accent:#6b3e26/);
   assert.match(home, /6 matching records/);
   assert.match(home, /Expense and travel policy/);
 

@@ -158,7 +158,7 @@ test('Studio starter apps are selectable, interactive, editable, and export only
 
   assert.equal((await use('asset-register', 2)).status, 303);
   const assets = await get('/asset-register?equipment.availability=held');
-  assert.match(assets, /data-density="compact"[^>]+--sin-accent:#25603b/);
+  assert.match(assets, /data-density="compact"[^>]+--sin-accent:#155e63/);
   assert.match(assets, /Portable inspection camera[\s\S]*<td>In maintenance<\/td>/);
   assert.doesNotMatch(assets, /Thermal label printer/);
   const detail = assets.match(/href="(\/asset-register\?[^"]+selection%3Aasset[^"]+)"/)[1].replaceAll('&amp;', '&');
@@ -177,7 +177,7 @@ test('Studio starter apps are selectable, interactive, editable, and export only
 
   assert.equal((await use('resource-hub', 3)).status, 303);
   const resourceHome = await get('/resource-hub');
-  assert.match(resourceHome, /class="app-body editorial-app" data-typography="editorial"[^>]+--sin-accent:#7a5311/);
+  assert.match(resourceHome, /class="app-body editorial-app" data-typography="editorial"[^>]+--sin-accent:#6b3e26/);
   assert.match(await get('/resource-hub/first-week'), /Days 2–3/);
   assert.match(await get('/resource-hub/agreements'), /Write down decisions/);
   const edited = await post(studio + '/edit', { revision: '4', title: 'Dispatch handbook', design: 'workspace',

@@ -8,41 +8,41 @@ export const BUILDER_THEME_PRESETS = {
     accentSurface: '#f2ecfc', accentText: '#492aa6', font: 'system-ui,-apple-system,sans-serif'
   },
   northline: {
-    canvas: '#eef2f8', surface: '#ffffff', text: '#18243a', muted: '#45546b',
-    border: '#d3ddec', inputBorder: '#64748b', accent: '#4338ca', onAccent: '#ffffff',
-    accentSurface: '#e6eaff', accentText: '#312e81', font: 'system-ui,-apple-system,sans-serif'
+    canvas: '#f5f7fa', surface: '#ffffff', text: '#191e27', muted: '#4e5561',
+    border: '#dde2ea', inputBorder: '#6e7582', accent: '#4338ca', onAccent: '#ffffff',
+    accentSurface: '#e9ecff', accentText: '#312e81', font: 'system-ui,-apple-system,sans-serif'
   },
   facilities: {
-    canvas: '#f0f7f7', surface: '#ffffff', text: '#102c31', muted: '#3e5c60',
-    border: '#c9dfe1', inputBorder: '#5c7e85', accent: '#006b68', onAccent: '#ffffff',
-    accentSurface: '#dcf2ee', accentText: '#07524e', font: 'Avenir Next,Segoe UI,sans-serif'
+    canvas: '#f4f7f8', surface: '#ffffff', text: '#162126', muted: '#4a575e',
+    border: '#dae2e5', inputBorder: '#687880', accent: '#006b68', onAccent: '#ffffff',
+    accentSurface: '#e2f3f1', accentText: '#05504d', font: 'Avenir Next,Segoe UI,sans-serif'
   },
   'service-desk': {
-    canvas: '#f5f2ed', surface: '#ffffff', text: '#213047', muted: '#49596e',
-    border: '#e0d9cf', inputBorder: '#66758a', accent: '#1456a0', onAccent: '#ffffff',
-    accentSurface: '#e3edf8', accentText: '#164777', font: 'system-ui,-apple-system,sans-serif'
+    canvas: '#f8f6f3', surface: '#ffffff', text: '#221e1a', muted: '#58514a',
+    border: '#e4dfd7', inputBorder: '#7a7167', accent: '#1456a0', onAccent: '#ffffff',
+    accentSurface: '#e6effa', accentText: '#10427a', font: 'system-ui,-apple-system,sans-serif'
   },
   editorial: {
-    canvas: '#faf8f2', surface: '#ffffff', text: '#2b2418', muted: '#5c5240',
-    border: '#e2dac8', inputBorder: '#7d7057', accent: '#7a5311', onAccent: '#ffffff',
-    accentSurface: '#f4ead4', accentText: '#5d3e0a', font: 'Iowan Old Style,Palatino Linotype,Georgia,serif'
+    canvas: '#f9f7f4', surface: '#ffffff', text: '#241f1a', muted: '#595249',
+    border: '#e5dfd6', inputBorder: '#7b7165', accent: '#6b3e26', onAccent: '#ffffff',
+    accentSurface: '#f4eae4', accentText: '#522e1b', font: 'Iowan Old Style,Palatino Linotype,Georgia,serif'
   },
   meridian: {
-    canvas: '#f1f6f9', surface: '#ffffff', text: '#112432', muted: '#3d5566',
-    border: '#c9dae4', inputBorder: '#546e80', accent: '#0b5c7a', onAccent: '#ffffff',
-    accentSurface: '#dfeff6', accentText: '#07455c', font: 'system-ui,-apple-system,sans-serif'
+    canvas: '#f5f7fa', surface: '#ffffff', text: '#191e27', muted: '#4e5561',
+    border: '#dde2ea', inputBorder: '#6e7582', accent: '#0b5c7a', onAccent: '#ffffff',
+    accentSurface: '#e3f0f6', accentText: '#07455c', font: 'system-ui,-apple-system,sans-serif'
   },
   pulse: {
     dark: true,
-    canvas: '#0c1219', surface: '#141e2a', text: '#eef5fb', muted: '#a9bfd1',
-    border: '#2a3b4e', inputBorder: '#7896b0', accent: '#38d9a9', onAccent: '#07251d',
+    canvas: '#0e1319', surface: '#161d26', text: '#eef3f8', muted: '#a9b7c6',
+    border: '#283442', inputBorder: '#7a8da0', accent: '#38d9a9', onAccent: '#07251d',
     accentSurface: '#12382f', accentText: '#96f2d7', font: 'system-ui,-apple-system,sans-serif'
   },
   midnight: {
     dark: true,
-    canvas: '#121626', surface: '#1a2138', text: '#f1f4ff', muted: '#b5c0dc',
-    border: '#344162', inputBorder: '#6c7fa3', accent: '#b6a8ff', onAccent: '#101525',
-    accentSurface: '#2c2452', accentText: '#dcd2ff', font: 'system-ui,-apple-system,sans-serif'
+    canvas: '#101525', surface: '#192237', text: '#f2f4ff', muted: '#c0cbe2',
+    border: '#344363', inputBorder: '#7c90b5', accent: '#b6a8ff', onAccent: '#101525',
+    accentSurface: '#2e2554', accentText: '#f2eeff', font: 'system-ui,-apple-system,sans-serif'
   }
 };
 
