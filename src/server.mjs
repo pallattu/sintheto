@@ -241,8 +241,11 @@ export function attachAppRuntime(server, options) {
     previewReview, reviewPath = previewPath, appPrefix = '', publicOrigin, studioRoutes, mountStudio, sharedBlueprints = [],
     authenticate, requireIdentity = false, maxRequests = Infinity,
     requestTimeoutMs: rawRequestTimeoutMs = Infinity, workerTimeoutMs: rawWorkerTimeoutMs = Infinity,
-    writeAudit, onDiagnostic, onWorkflowTransition, operatorHandler
+    writeAudit, auditMode = 'best-effort', onDiagnostic, onWorkflowTransition, operatorHandler
   } = options;
+  if (auditMode !== 'best-effort' && auditMode !== 'strict') {
+    throw new TypeError("auditMode must be 'best-effort' or 'strict'.");
+  }
   const requestTimeoutMs = validateTimeout(rawRequestTimeoutMs, 'requestTimeoutMs');
   const workerTimeoutMs = validateTimeout(rawWorkerTimeoutMs, 'workerTimeoutMs');
   const normalizedPublicOrigin = parsePublicOrigin(publicOrigin);
@@ -586,6 +589,7 @@ export function attachAppRuntime(server, options) {
         } catch (auditError) {
           if (timedOut || (controller.signal.aborted && auditError?.name === 'AbortError')) throw auditError;
           console.error('Sintheto: could not write action audit event.');
+          if (auditMode === 'strict') throw auditError;
         }
       }
       const anchor = result?.focus ? '#' + encodeURIComponent(result.focus) : '';

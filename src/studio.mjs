@@ -1327,8 +1327,20 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
       const action = String(payload?.action || '');
       const storage = dataDirectory ? createCoordinatedStorage(dataDirectory) : undefined;
       const operatorFn = typeof resolveOperator === 'function' ? () => resolveOperator(req) : undefined;
-      const recordAudit = (event, detail) => {
-        if (typeof audit?.record === 'function') audit.record({ event, ...detail, at: new Date().toISOString() });
+      const recordAudit = (eventType, detail = {}) => {
+        if (typeof audit?.record !== 'function') return;
+        const actorName = detail.actor ?? detail.approver ?? detail.by ?? operatorFn?.()?.username ?? null;
+        audit.record({
+          eventType,
+          event: eventType,
+          actor: actorName,
+          appId: detail.appId ?? null,
+          releaseId: detail.releaseId ?? detail.targetRelease ?? null,
+          action: detail.action ?? eventType,
+          correlationId: detail.reviewId ?? detail.releaseId ?? detail.targetRelease ?? null,
+          ...detail,
+          at: new Date().toISOString()
+        });
       };
       const withTempDraftDir = async (def, fn) => {
         const validated = validate(def, workspace.registry);

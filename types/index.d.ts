@@ -397,6 +397,7 @@ export interface AppServerBaseOptions {
   requestTimeoutMs?: number;
   workerTimeoutMs?: number;
   writeAudit?: (event: ActionAuditEvent) => unknown;
+  auditMode?: 'best-effort' | 'strict';
   onDiagnostic?: (event: Readonly<DiagnosticEvent>) => unknown;
   onWorkflowTransition?: (event: {
     appId: string;
@@ -1290,6 +1291,8 @@ export interface ProductionAuditPruneResult {
 export interface ProductionAudit {
   record(event: ProductionAuditInput): ProductionAuditEntry;
   verifyChain(): AuditChainVerification;
+  exportCheckpoint(): Readonly<Record<string, unknown>>;
+  verifyCheckpoint(checkpoint: Record<string, unknown>): { ok: boolean; reason: string };
   readEntries(filter?: ProductionAuditFilter): ProductionAuditEntry[];
   pruneExpired(options?: { retentionDays?: number; now?: () => number }): ProductionAuditPruneResult;
 }

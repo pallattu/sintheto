@@ -14,6 +14,8 @@ import { createConnectionStore } from '../src/connections.mjs';
 import { capturePilotBackup, restorePilotBackup } from '../src/pilot-recovery.mjs';
 import { createSqliteStorage } from '../src/storage-sqlite.mjs';
 import { createFileStorage } from '../src/storage.mjs';
+import { createStudioServer } from '../src/studio.mjs';
+import { builderReleasePath } from '../src/application.mjs';
 import { createServer } from 'node:http';
 
 function rawRequest(port, path, { method = 'GET', headers = {}, body = '' } = {}) {
@@ -359,4 +361,82 @@ test('SIN-525: connection secret store fails closed without secretKey, binds AAD
   await v2Only.testConnection(scopeA, { probe: async () => ({ status: 200 }) });
   assert.equal(v2Only.resolveForExecution(scopeA).headers.authorization, 'Bearer secret-alpha-1');
   assert.equal(audit.verifyChain().ok, true);
+});
+
+test('SIN-526: audit detects truncation/forged checkpoints, Studio records eventType, and strict auditMode fails closed', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin526-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+
+  const auditDir = join(scratch, 'audit');
+  const audit = createProductionAudit({ directory: auditDir, signingSecret: 'audit-hmac-secret' });
+  audit.record({ eventType: 'release.stage', actor: 'op-a', appId: 'northline', releaseId: 'r1' });
+  audit.record({ eventType: 'release.approve', actor: 'op-b', appId: 'northline', releaseId: 'r1' });
+  const cp = audit.exportCheckpoint();
+  assert.equal(audit.verifyChain().ok, true);
+  assert.equal(audit.verifyCheckpoint(cp).ok, true);
+  assert.equal(audit.verifyCheckpoint({ ...cp, lastHash: 'f'.repeat(64) }).ok, false);
+
+  // Tail truncation detected via signed metadata
+  const logPath = join(auditDir, 'production.audit.jsonl');
+  const lines = (await readFile(logPath, 'utf8')).trim().split('\n');
+  await writeFile(logPath, lines[0] + '\n');
+  const truncated = audit.verifyChain();
+  assert.equal(truncated.ok, false);
+  assert.match(truncated.reason, /truncation|mismatch/i);
+
+  // Tampered metadata signature detected
+  await writeFile(logPath, lines.join('\n') + '\n');
+  const metaPath = join(auditDir, 'production.audit.meta.json');
+  const meta = JSON.parse(await readFile(metaPath, 'utf8'));
+  meta.entryCount = 999;
+  await writeFile(metaPath, JSON.stringify(meta) + '\n');
+  assert.equal(audit.verifyChain().ok, false);
+
+  // Studio Builder release records real eventType/actor/releaseId
+  const studioAudit = createProductionAudit({ directory: join(scratch, 'studio-audit') });
+  const releaseDir = join(scratch, 'releases');
+  const dataDir = join(scratch, 'data');
+  await mkdir(dataDir, { recursive: true });
+  const studio = createStudioServer({
+    draftDirectory: join(scratch, 'drafts'),
+    releaseDirectory: releaseDir,
+    dataDirectory: dataDir,
+    audit: studioAudit,
+    resolveOperator: () => ({ uid: 3001, username: 'alice-ops' })
+  });
+  await once(studio.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { studio.close(done); studio.closeAllConnections(); }));
+  const studioOrigin = 'http://127.0.0.1:' + studio.address().port;
+  const appDef = { version: 1, id: 'simple-rel', title: 'Simple', blocks: [{ type: 'text', heading: 'Hi', body: 'Hello' }] };
+  const stageRes = await fetch(studioOrigin + builderReleasePath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: studioOrigin },
+    body: JSON.stringify({ action: 'stage', definition: appDef })
+  });
+  assert.equal(stageRes.status, 200);
+  const logged = studioAudit.readEntries({ eventType: 'release.stage' });
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].actor, 'alice-ops');
+  assert.ok(logged[0].releaseId);
+
+  // strict auditMode fails closed with HTTP 500 when writeAudit throws
+  const appsDir = join(scratch, 'apps');
+  await mkdir(appsDir, { recursive: true });
+  await writeFile(join(appsDir, 'req.json'), await readFile('apps/requests.json', 'utf8'));
+  const strictServer = createAppServer({
+    directory: appsDir,
+    dataDirectory: join(scratch, 'strict-data'),
+    auditMode: 'strict',
+    writeAudit: async () => { throw new Error('audit sink offline'); }
+  });
+  await once(strictServer.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { strictServer.close(done); strictServer.closeAllConnections(); }));
+  const strictOrigin = 'http://127.0.0.1:' + strictServer.address().port;
+  const postRes = await fetch(strictOrigin + '/requests/equipment', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin: strictOrigin },
+    body: new URLSearchParams({ text: 'Need keyboard' }),
+    redirect: 'manual'
+  });
+  assert.equal(postRes.status, 500);
 });
