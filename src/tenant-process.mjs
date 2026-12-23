@@ -1,6 +1,6 @@
 import { fork } from 'node:child_process';
 import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { id } from './validation.mjs';
@@ -15,15 +15,45 @@ function integer(value, label, min, max) {
   }
 }
 
+function resolvePermissionPaths(paths, label) {
+  if (!Array.isArray(paths)) throw new TypeError(label + ' must be an array of paths');
+  const resolved = [];
+  for (const entry of paths) {
+    if (typeof entry !== 'string' || !entry.trim() || entry.includes('\0')) {
+      throw new TypeError(label + ' entries must be non-empty paths without NUL bytes');
+    }
+    const candidate = resolve(entry);
+    try { resolved.push(realpathSync(candidate)); }
+    catch (error) {
+      if (error.code === 'ENOENT') resolved.push(candidate);
+      else throw error;
+    }
+  }
+  return resolved;
+}
+
+function ensureTenantDir(path) {
+  try { mkdirSync(path, { mode: 0o700 }); }
+  catch (error) { if (error.code !== 'EEXIST') throw error; }
+  if (!lstatSync(path).isDirectory()) {
+    throw new Error('Tenant paths must be directories, not symbolic links: ' + path);
+  }
+  return realpathSync(path);
+}
+
 // Trusted hosts supply a module, not an app blueprint. Keep the watchdog
 // outside the process that handles tenant requests and background work.
 export function startTenantProcess({
   root, tenantId, hostModule, port = 0, startupMs = 10_000, heartbeatMs = 2_000,
-  maxMemoryMb, maxHeapMb, maxCpuMs, cpuWindowMs, runtimeWorker, runtimeChannel, env = {}
+  maxMemoryMb, maxHeapMb, maxCpuMs, cpuWindowMs, runtimeWorker, runtimeChannel,
+  sandbox = true, extraReadPaths = [], extraWritePaths = [], env = {}
 }) {
   id(tenantId, 'tenant ID');
   if (typeof root !== 'string' || !root.trim()) throw new TypeError('A host-controlled tenant root is required');
   if (typeof hostModule !== 'string' || !hostModule.trim()) throw new TypeError('A trusted host module path is required');
+  if (typeof sandbox !== 'boolean') throw new TypeError('sandbox must be a boolean');
+  const resolvedExtraReadPaths = resolvePermissionPaths(extraReadPaths, 'extraReadPaths');
+  const resolvedExtraWritePaths = resolvePermissionPaths(extraWritePaths, 'extraWritePaths');
   if (runtimeChannel !== undefined && (typeof runtimeChannel !== 'string' || !channelPattern.test(runtimeChannel))) {
     throw new TypeError('runtimeChannel must be 1 to 64 letters, digits, dots, underscores, or hyphens');
   }
@@ -58,9 +88,23 @@ export function startTenantProcess({
   const canonicalRoot = realpathSync(root);
   const key = join(canonicalRoot, tenantId);
   if (active.has(key)) throw new Error('A tenant process already owns this path in this supervisor');
+  const tenantDir = ensureTenantDir(key);
+  const hostModuleRealPath = realpathSync(hostModule);
+  const workerRealPath = realpathSync(workerTarget instanceof URL ? fileURLToPath(workerTarget) : workerTarget);
   const heapLimitMb = maxHeapMb ?? maxMemoryMb;
-  const child = fork(workerTarget, [pathToFileURL(hostModule).href, canonicalRoot, tenantId, String(port)], {
-    execArgv: heapLimitMb !== undefined ? ['--max-old-space-size=' + heapLimitMb] : [],
+  const execArgv = [];
+  if (heapLimitMb !== undefined) execArgv.push('--max-old-space-size=' + heapLimitMb);
+  if (sandbox) {
+    const packageRoot = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
+    const workerDir = dirname(workerRealPath);
+    const readPaths = [...new Set([packageRoot, workerDir, hostModuleRealPath, tenantDir, ...resolvedExtraReadPaths])];
+    const writePaths = [...new Set([tenantDir, ...resolvedExtraWritePaths])];
+    execArgv.push('--permission');
+    for (const p of readPaths) execArgv.push('--allow-fs-read=' + p);
+    for (const p of writePaths) execArgv.push('--allow-fs-write=' + p);
+  }
+  const child = fork(workerRealPath, [pathToFileURL(hostModuleRealPath).href, canonicalRoot, tenantId, String(port)], {
+    execArgv,
     env,
     stdio: ['ignore', 'ignore', 'pipe', 'ipc']
   });

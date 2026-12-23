@@ -84,12 +84,15 @@ files, including after a restart. Inspect or archive retained files with the
 runtime stopped; receipts must not be pruned while a job might replay
 them. There is no automatic eviction or job redrive.
 
-Run only one writer process per tenant storage directory. Quota checks
-and publication run synchronously within that writer; they do not guard
-against simultaneous processes, external filesystem writes, or disk
-usage outside the receipt directory. Use a filesystem quota for a hard
-deployment-wide disk limit. These limits do not terminate stuck plug-ins
-or provide CPU/memory isolation or a hosted sandbox.
+Run only one uncoordinated writer process per tenant storage directory.
+`createTenantServer` defaults to `createCoordinatedStorage`, which uses
+atomic lock files (`.locks/`) and optimistic version files (`.versions/`)
+for safe concurrent edits and exclusive worker leases across restarts.
+Quota checks and publication still do not guard against external
+filesystem writes or disk usage outside the receipt directory. Use a
+filesystem quota for a hard deployment-wide disk limit. These limits do
+not terminate stuck plug-ins or provide CPU/memory isolation or a hosted
+sandbox.
 
 ## Optional process watchdog
 
@@ -145,11 +148,42 @@ single supervisor prevents two child writers for the same tenant path;
 deployments must still prevent duplicate supervisors or a separate embedded
 writer from using that path.
 
-The watchdog enforces Node process-level memory, CPU, and per-operation
-deadlines within a single supervisor, and terminates child processes if
-the parent exits cleanly. It is not an OS privilege or seccomp sandbox,
-and a synchronous loop may consume resources between heartbeat checks
-until the watchdog acts, nor can a forced stop undo an external side
-effect. Use deployment-level container or OS controls for non-shared
-privilege boundaries, hard disk quotas, and multi-tenant hosting with
-untrusted plug-ins.
+The watchdog enables the Node 22 permission model (`--permission`) by
+default (`sandbox: true`). The supervisor pre-creates the tenant
+directory before spawning the worker and grants:
+
+- `--allow-fs-read` only for the Sintheto package root, the worker
+  module directory, the exact resolved `hostModule` file path, the
+  tenant's own directory, and any explicit `extraReadPaths`.
+- `--allow-fs-write` only for the tenant's own directory and any
+  explicit `extraWritePaths`.
+- No `--allow-child-process` and no `--allow-worker` permissions, so
+  child process spawning and worker thread creation fail with
+  `ERR_ACCESS_DENIED`.
+
+Set `sandbox: false` only when a trusted host module requires broader
+process privileges that cannot be expressed via `extraReadPaths` or
+`extraWritePaths`. Because `hostModule` is allowed by exact file path
+rather than parent directory, placing `hostModule` inside the tenant
+root does not grant read access to sibling tenant directories.
+
+The Node permission model is defense in depth, not a replacement for
+operating-system isolation. For multi-tenant production deployments,
+combine `startTenantProcess` with OS and container controls:
+
+- Run each tenant process under a distinct non-root UID/GID with `0700`
+  tenant directories and a read-only application root filesystem.
+- Apply cgroups v2 memory (`MemoryMax`), CPU (`CPUQuota`), and PID
+  (`TasksMax`) limits in addition to `maxMemoryMb`, `maxHeapMb`, and
+  `maxCpuMs`.
+- Apply a strict seccomp profile (or container runtime such as gVisor or
+  Firecracker) to block unneeded syscalls and privilege escalation.
+- Restrict outbound network egress per tenant with firewall or service
+  mesh policies so compromised connectors cannot reach internal control
+  planes or other tenants.
+
+The watchdog enforces Node process-level memory, CPU, permission, and
+per-operation deadlines within a single supervisor, and terminates child
+processes if the parent exits cleanly. A synchronous loop may consume
+resources between heartbeat checks until the watchdog acts, and a forced
+stop cannot undo an external side effect.

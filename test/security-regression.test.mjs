@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request as httpRequest } from 'node:http';
 import { constants as cryptoConstants, createHash, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -25,6 +25,7 @@ import { computePackTreeDigest, signPack, verifyPackSignature } from '../src/pac
 import { loadShareablePack } from '../src/pack-registry.mjs';
 import { createPackInstallManager } from '../src/pack-lifecycle.mjs';
 import { approveRelease, releaseDefinitions, stageRelease } from '../src/releases.mjs';
+import { startTenantProcess } from '../src/tenant-process.mjs';
 import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
 import { createServer } from 'node:http';
 
@@ -787,4 +788,138 @@ test('SIN-531: Ed25519 release signing enforces distinct operator keys and verif
     trustedOperatorKeys,
     requireSignedApprovals: true
   })(), /signature verification/i);
+});
+
+test('SIN-532: startTenantProcess sandboxes workers with Node --permission and defaults to coordinated storage', async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'sintheto-sec-532-')));
+  const children = [];
+  t.after(async () => {
+    await Promise.all(children.map(child => child.stop()));
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const siblingDir = join(root, 'beta');
+  const siblingSecret = join(siblingDir, 'secret.txt');
+  const escapeFile = join(root, 'escape.txt');
+  const extraDir = await realpath(await mkdtemp(join(tmpdir(), 'sintheto-sec-532-extra-')));
+  t.after(() => rm(extraDir, { recursive: true, force: true }));
+  const extraFile = join(extraDir, 'shared.txt');
+  await mkdir(siblingDir, { recursive: true });
+  await writeFile(siblingSecret, 'sibling-secret');
+  await writeFile(extraFile, 'allowed-extra');
+
+  const hostModule = join(root, 'host.mjs');
+  await writeFile(hostModule, `
+    import { readFileSync, writeFileSync } from 'node:fs';
+    import { spawnSync } from 'node:child_process';
+    import { Worker } from 'node:worker_threads';
+    import { join } from 'node:path';
+
+    function capture(fn) {
+      try { return { ok: true, value: fn() }; }
+      catch (error) { return { ok: false, code: error.code ?? error.name }; }
+    }
+
+    export default () => ({
+      authenticate(req, tenantId) {
+        if (req.headers.cookie === 'fixture=' + tenantId) {
+          return { tenantId, actor: { id: 'op', roles: ['member'] } };
+        }
+        return null;
+      },
+      configure() {
+        const report = {
+          hasPermission: Boolean(process.permission),
+          siblingRead: capture(() => readFileSync(process.env.SIBLING_SECRET, 'utf8')),
+          outsideWrite: capture(() => writeFileSync(process.env.ESCAPE_FILE, 'nope')),
+          extraRead: capture(() => readFileSync(process.env.EXTRA_FILE, 'utf8')),
+          childProcess: capture(() => spawnSync(process.execPath, ['-e', '1'])),
+          workerThread: capture(() => new Worker('1', { eval: true }))
+        };
+        writeFileSync(join(process.env.TENANT_DIR, 'probe.json'), JSON.stringify(report));
+        return {};
+      }
+    });
+  `);
+
+  assert.throws(() => startTenantProcess({
+    root, tenantId: 'alpha', hostModule, sandbox: 'yes'
+  }), /sandbox must be a boolean/);
+  assert.throws(() => startTenantProcess({
+    root, tenantId: 'alpha', hostModule, extraReadPaths: ['valid', 'bad\0path']
+  }), /NUL/);
+
+  const alphaDir = join(root, 'alpha');
+  const alpha = startTenantProcess({
+    root,
+    tenantId: 'alpha',
+    hostModule,
+    heartbeatMs: 500,
+    extraReadPaths: [extraFile],
+    env: {
+      TENANT_DIR: alphaDir,
+      SIBLING_SECRET: siblingSecret,
+      ESCAPE_FILE: escapeFile,
+      EXTRA_FILE: extraFile
+    }
+  });
+  children.push(alpha);
+
+  const info = await alpha.ready;
+  const appDef = {
+    version: 1,
+    id: 'desk',
+    title: 'Desk',
+    blocks: [{
+      type: 'workflow',
+      id: 'requests',
+      heading: 'Requests',
+      fieldLabel: 'Request',
+      initial: 'submitted',
+      states: [{ id: 'submitted', label: 'Submitted' }]
+    }]
+  };
+  await writeFile(join(alphaDir, 'apps', 'desk.json'), JSON.stringify(appDef));
+  const res = await fetch(info.url + '/desk', { headers: { cookie: 'fixture=alpha' } });
+  assert.equal(res.status, 200);
+  await res.text();
+
+  const probe = JSON.parse(await readFile(join(alphaDir, 'probe.json'), 'utf8'));
+  assert.equal(probe.hasPermission, true);
+  assert.deepEqual(probe.siblingRead, { ok: false, code: 'ERR_ACCESS_DENIED' });
+  assert.deepEqual(probe.outsideWrite, { ok: false, code: 'ERR_ACCESS_DENIED' });
+  assert.deepEqual(probe.extraRead, { ok: true, value: 'allowed-extra' });
+  assert.deepEqual(probe.childProcess, { ok: false, code: 'ERR_ACCESS_DENIED' });
+  assert.deepEqual(probe.workerThread, { ok: false, code: 'ERR_ACCESS_DENIED' });
+
+  const recordEntries = await readdir(join(alphaDir, 'records'));
+  assert.ok(recordEntries.includes('.locks'));
+  assert.ok(recordEntries.includes('.versions'));
+
+  const submitRes = await fetch(info.url + '/desk/requests', {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { cookie: 'fixture=alpha', origin: info.url },
+    body: new URLSearchParams({ text: 'Sandboxed request' })
+  });
+  assert.equal(submitRes.status, 303);
+  await alpha.stop();
+
+  const unsandboxed = startTenantProcess({
+    root,
+    tenantId: 'gamma',
+    hostModule,
+    sandbox: false,
+    heartbeatMs: 500,
+    env: {
+      TENANT_DIR: join(root, 'gamma'),
+      SIBLING_SECRET: siblingSecret,
+      ESCAPE_FILE: join(root, 'gamma-escape.txt'),
+      EXTRA_FILE: extraFile
+    }
+  });
+  children.push(unsandboxed);
+  await unsandboxed.ready;
+  const gammaProbe = JSON.parse(await readFile(join(root, 'gamma', 'probe.json'), 'utf8'));
+  assert.equal(gammaProbe.hasPermission, false);
 });

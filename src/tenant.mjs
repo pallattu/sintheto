@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { createBuiltinRegistry } from './capabilities/builtins.mjs';
 import { createAppServer } from './server.mjs';
 import { loadApps } from './definition.mjs';
-import { createFileStorage } from './storage.mjs';
+import { createCoordinatedStorage } from './storage-coordinated.mjs';
 import { id } from './validation.mjs';
 
 function ownedDirectory(path) {
@@ -53,6 +53,22 @@ function positiveLimit(value, name, max) {
   return boundedLimit(value, name, 1, max);
 }
 
+function ensureTenantDirectory(rootPath, tenantId) {
+  const tenantPath = join(rootPath, tenantId);
+  // Check the tenant directory directly first so Node --permission workers
+  // that only hold rights to tenantPath never touch the parent rootPath.
+  try {
+    if (!lstatSync(tenantPath).isDirectory()) {
+      throw new Error('Tenant paths must be directories, not symbolic links: ' + tenantPath);
+    }
+    return tenantPath;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  mkdirSync(rootPath, { recursive: true, mode: 0o700 });
+  return ownedDirectory(tenantPath);
+}
+
 /**
  * Embed one runtime per host-provisioned tenant. The host controls the storage
  * root, listener, capability setup, and verified membership resolver.
@@ -63,8 +79,7 @@ export function createTenantServer({ root, tenantId, authenticate, configure }) 
   if (typeof authenticate !== 'function') throw new TypeError('A host tenant membership resolver is required');
   if (configure !== undefined && typeof configure !== 'function') throw new TypeError('Tenant configure must be a function');
   const rootPath = resolve(root);
-  mkdirSync(rootPath, { recursive: true, mode: 0o700 });
-  const tenantPath = ownedDirectory(join(rootPath, tenantId));
+  const tenantPath = ensureTenantDirectory(rootPath, tenantId);
   const directory = ownedDirectory(join(tenantPath, 'apps'));
   const dataDirectory = ownedDirectory(join(tenantPath, 'records'));
   for (const child of ['entities', 'receipts']) ownedDirectory(join(dataDirectory, child));
@@ -81,7 +96,11 @@ export function createTenantServer({ root, tenantId, authenticate, configure }) 
   const requestTimeoutMs = boundedLimit(limits.requestTimeoutMs ?? 15_000, 'requestTimeoutMs', 50, 300_000);
   const workerTimeoutMs = boundedLimit(limits.workerTimeoutMs ?? 15_000, 'workerTimeoutMs', 50, 300_000);
   const registryForApp = scopedRegistries(registry, connectorGrants);
-  const storage = createFileStorage(dataDirectory, { maxRows, maxBytes, maxReceipts, maxReceiptBytes });
+  const storage = createCoordinatedStorage(dataDirectory, {
+    maxRows, maxBytes, maxReceipts, maxReceiptBytes,
+    ...(workflow?.leaseMs !== undefined ? { leaseMs: workflow.leaseMs } : {}),
+    ...(workflow?.now ? { now: workflow.now } : {})
+  });
   return createAppServer({
     directory, registry, assets, renderers, theme, registryForApp, maxRequests, storage,
     workflow, onDiagnostic, requestTimeoutMs, workerTimeoutMs,

@@ -366,7 +366,7 @@ test('cumulative receipt limits hold under concurrent foreground/background load
         return null;
       },
       configure: () => ({
-        workflow: { pollMs: 40 },
+        workflow: { pollMs: 40, leaseMs: 300 },
         limits: tenantId === 'alpha' ? { receipts: 3, receiptBytes: 1200 } : {}
       })
     });

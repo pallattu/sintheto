@@ -653,6 +653,9 @@ export interface StartTenantProcessOptions {
   cpuWindowMs?: number;
   runtimeWorker?: string | URL;
   runtimeChannel?: string;
+  sandbox?: boolean;
+  extraReadPaths?: string[];
+  extraWritePaths?: string[];
   env?: Record<string, string | undefined>;
 }
 
