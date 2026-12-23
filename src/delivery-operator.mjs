@@ -234,6 +234,7 @@ export function createOperatorDeliveryController({
   }
 
   function loadAuditEntries() {
+    if (audit && typeof audit.readEntries === 'function') return audit.readEntries();
     if (audit && typeof audit.listEntries === 'function') return audit.listEntries();
     if (audit && typeof audit.list === 'function') return audit.list();
     return [];

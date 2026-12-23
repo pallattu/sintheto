@@ -59,6 +59,7 @@ export function createNotificationDispatcher({ storage = null, send, now = () =>
     };
     await send(message);
     recordSent({
+      id: key,
       key,
       appId,
       workflowId,
