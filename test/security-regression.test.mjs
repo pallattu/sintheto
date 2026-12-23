@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request as httpRequest } from 'node:http';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -10,6 +11,9 @@ import { createOperatorDashboardHandler } from '../src/operator-dashboard.mjs';
 import { createProductionAudit } from '../src/audit.mjs';
 import { assertSafeOutboundUrl, isBlockedIp, readBoundedResponse, safeFetch } from '../src/safe-fetch.mjs';
 import { createConnectionStore } from '../src/connections.mjs';
+import { capturePilotBackup, restorePilotBackup } from '../src/pilot-recovery.mjs';
+import { createSqliteStorage } from '../src/storage-sqlite.mjs';
+import { createFileStorage } from '../src/storage.mjs';
 import { createServer } from 'node:http';
 
 function rawRequest(port, path, { method = 'GET', headers = {}, body = '' } = {}) {
@@ -231,4 +235,71 @@ test('SIN-523: safeFetch blocks SSRF IPs, DNS rebinding, redirects, oversized bo
   assert.equal(testRes.ok, false);
   assert.equal(testRes.status, 'invalid');
   assert.equal(targetHit, false);
+});
+
+test('SIN-524: pilot backup blocks path traversal/symlinks, supports HMAC+AES-GCM, and SQLite restore validates integrity', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin524-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+
+  const dataDir = join(scratch, 'data');
+  const storage = createFileStorage(dataDir);
+  storage.save('entity', 'demo', 'items', [{ id: 'item-1', values: { name: 'Alpha' } }]);
+
+  // Plain backup + tampered traversal manifest
+  const plainDir = join(scratch, 'backup-plain');
+  capturePilotBackup({ backupDir: plainDir, dataDir });
+  const outsideFile = join(scratch, 'secret.txt');
+  await writeFile(outsideFile, 'outside-secret');
+  const manifest = JSON.parse(await readFile(join(plainDir, 'manifest.json'), 'utf8'));
+  const { manifestDigest: _ignored, ...body } = manifest;
+  body.artifacts.storage.file = '../secret.txt';
+  body.artifacts.storage.sha256 = createHash('sha256').update('outside-secret').digest('hex');
+  const forged = { ...body, manifestDigest: createHash('sha256').update(JSON.stringify(body)).digest('hex') };
+  await writeFile(join(plainDir, 'manifest.json'), JSON.stringify(forged, null, 2));
+  assert.throws(() => restorePilotBackup({ backupDir: plainDir, targetDir: join(scratch, 'out-traversal') }), /escapes|outside|invalid/i);
+
+  // Symlink artifact rejected
+  const symDir = join(scratch, 'backup-sym');
+  capturePilotBackup({ backupDir: symDir, dataDir });
+  const symManifest = JSON.parse(await readFile(join(symDir, 'manifest.json'), 'utf8'));
+  await rm(join(symDir, 'storage.snapshot.json'));
+  await symlink(outsideFile, join(symDir, 'storage.snapshot.json'));
+  assert.throws(() => restorePilotBackup({ backupDir: symDir, targetDir: join(scratch, 'out-sym') }), /symbolic link/i);
+  assert.ok(symManifest.manifestDigest);
+
+  // requireSigned rejects unsigned backups
+  const unsignedDir = join(scratch, 'backup-unsigned');
+  capturePilotBackup({ backupDir: unsignedDir, dataDir });
+  assert.throws(() => restorePilotBackup({
+    backupDir: unsignedDir, targetDir: join(scratch, 'out-unsigned'), requireSigned: true
+  }), /Unsigned/i);
+
+  // Signed + encrypted backup round-trips cleanly and rejects wrong keys
+  const encDir = join(scratch, 'backup-enc');
+  capturePilotBackup({
+    backupDir: encDir, dataDir, hmacKey: 'backup-hmac-key', encryptionKey: 'backup-enc-key'
+  });
+  const encDisk = await readFile(join(encDir, 'storage.snapshot.json'), 'utf8');
+  assert.ok(!encDisk.includes('Alpha'));
+  assert.throws(() => restorePilotBackup({
+    backupDir: encDir, targetDir: join(scratch, 'out-bad-hmac'), hmacKey: 'wrong-hmac', encryptionKey: 'backup-enc-key'
+  }), /signature/i);
+  assert.throws(() => restorePilotBackup({
+    backupDir: encDir, targetDir: join(scratch, 'out-bad-enc'), hmacKey: 'backup-hmac-key', encryptionKey: 'wrong-enc'
+  }));
+  const restored = restorePilotBackup({
+    backupDir: encDir, targetDir: join(scratch, 'out-ok'), hmacKey: 'backup-hmac-key', encryptionKey: 'backup-enc-key', requireSigned: true
+  });
+  const restoredStorage = createFileStorage(restored.dataDir);
+  assert.equal(restoredStorage.read('entity', 'demo', 'items')[0].values.name, 'Alpha');
+
+  // SQLite restoreFrom rejects corrupt file without clobbering live database
+  const dbPath = join(scratch, 'live.sqlite');
+  const db = createSqliteStorage(dbPath);
+  t.after(() => db.close());
+  db.save('entity', 'demo', 'items', [{ id: 'keep-1', values: { name: 'Intact' } }]);
+  const corruptPath = join(scratch, 'corrupt.sqlite');
+  await writeFile(corruptPath, 'not a sqlite database');
+  assert.throws(() => db.restoreFrom(corruptPath), /SQLite backup/i);
+  assert.equal(db.read('entity', 'demo', 'items')[0].id, 'keep-1');
 });

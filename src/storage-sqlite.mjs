@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { createCoordinatedStorage, StorageConflictError, WorkerLeaseError } from './storage-coordinated.mjs';
@@ -308,8 +308,13 @@ export function createSqliteStorage(
     },
 
     backupTo(destFilePath) {
-      if (!destFilePath || typeof destFilePath !== 'string') throw new TypeError('backupTo requires a destFilePath');
+      if (!destFilePath || typeof destFilePath !== 'string' || destFilePath.includes('\0')) {
+        throw new TypeError('backupTo requires a valid destFilePath');
+      }
       const target = resolve(destFilePath);
+      if (existsSync(target) && lstatSync(target).isSymbolicLink()) {
+        fail('SQLite backup destination cannot be a symbolic link.');
+      }
       mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
       if (existsSync(target)) unlinkSync(target);
       const escaped = target.replace(/'/g, "''");
@@ -318,9 +323,36 @@ export function createSqliteStorage(
     },
 
     restoreFrom(srcFilePath) {
-      if (!srcFilePath || typeof srcFilePath !== 'string') throw new TypeError('restoreFrom requires a srcFilePath');
+      if (!srcFilePath || typeof srcFilePath !== 'string' || srcFilePath.includes('\0')) {
+        throw new TypeError('restoreFrom requires a valid srcFilePath');
+      }
       const source = resolve(srcFilePath);
       if (!existsSync(source)) fail('SQLite backup file not found: ' + source);
+      const info = lstatSync(source);
+      if (info.isSymbolicLink() || !info.isFile()) {
+        fail('SQLite backup file must be a regular file, not a symbolic link.');
+      }
+      let checkDb;
+      try {
+        checkDb = new DatabaseSync(source, { readOnly: true });
+        const integrity = checkDb.prepare('PRAGMA integrity_check').get();
+        if (integrity?.integrity_check !== 'ok') {
+          fail('SQLite backup failed integrity check.');
+        }
+        const tables = new Set(
+          checkDb.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(row => row.name)
+        );
+        for (const required of ['collections', 'worker_leases', 'receipts']) {
+          if (!tables.has(required)) {
+            fail('SQLite backup is missing required table: ' + required);
+          }
+        }
+      } catch (error) {
+        if (error instanceof Error && /^SQLite backup/.test(error.message)) throw error;
+        fail('SQLite backup file is corrupt or invalid: ' + error.message);
+      } finally {
+        try { checkDb?.close(); } catch { /* ignore close errors */ }
+      }
       db.close();
       for (const suffix of ['', '-wal', '-shm']) {
         rmSync(dbPath + suffix, { force: true });
