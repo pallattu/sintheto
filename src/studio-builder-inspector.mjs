@@ -1402,7 +1402,7 @@ export function renderWorkflowsPanel() {
         wf.numberFields.splice(idx, 1);
         if (!wf.numberFields.length) delete wf.numberFields;
         if (wf.events?.created) {
-          wf.events.created = wf.events.created.filter(r => r.if?.field !== nf.id);
+          wf.events.created = wf.events.created.filter(r => r.when?.field !== nf.id);
           if (!wf.events.created.length) delete wf.events.created;
           if (!Object.keys(wf.events).length) delete wf.events;
         }
@@ -1443,84 +1443,16 @@ export function renderWorkflowsPanel() {
   addNumWrap.append(numInput, addNumBtn);
   numCard.appendChild(addNumWrap);
 
-  const createdRules = wf.events?.created ?? [];
-  if (createdRules.length) {
-    numCard.appendChild(makeDivider());
-    numCard.appendChild(makeSectionHead('On create routing rules (' + createdRules.length + ')'));
-    createdRules.forEach((rule, idx) => {
-      if (!rule?.if) return;
-      const box = document.createElement('div');
-      box.className = 'rule-row';
-      const targetState = rule.then?.[0]?.state ?? '?';
-      box.appendChild(makeSectionHead(
-        rule.if.field + ' ' + rule.if.op + ' ' + rule.if.value + ' -> ' + targetState,
-        'Remove',
-        () => commitMutation(() => {
-          wf.events.created.splice(idx, 1);
-          if (!wf.events.created.length) delete wf.events.created;
-          if (!Object.keys(wf.events).length) delete wf.events;
-        })
-      ));
-      numCard.appendChild(box);
+  if (typeof renderWorkflowRulesEditor === 'function') {
+    renderWorkflowRulesEditor(numCard, wf, blueprint.entities ?? [], {
+      commitMutation,
+      setStatus,
+      makeFieldRow,
+      makeTextInputRow,
+      makeSelectRow,
+      makeDivider,
+      makeSectionHead
     });
-  }
-
-  if (numFields.length && (wf.states ?? []).length > 1) {
-    const ruleBox = document.createElement('div');
-    ruleBox.className = 'sub-card';
-    const rField = document.createElement('select');
-    rField.id = 'new-rule-field';
-    for (const nf of numFields) {
-      const opt = document.createElement('option');
-      opt.value = nf.id;
-      opt.textContent = nf.label;
-      rField.appendChild(opt);
-    }
-    const rOp = document.createElement('select');
-    rOp.id = 'new-rule-op';
-    for (const [op, txt] of [['gte', 'At least (>=)'], ['gt', 'Greater than (>)'], ['lte', 'At most (<=)'], ['lt', 'Less than (<)'], ['eq', 'Equals (=)']]) {
-      const opt = document.createElement('option');
-      opt.value = op;
-      opt.textContent = txt;
-      rOp.appendChild(opt);
-    }
-    const rVal = document.createElement('input');
-    rVal.id = 'new-rule-val';
-    rVal.type = 'number';
-    rVal.value = '500';
-    const rTarget = document.createElement('select');
-    rTarget.id = 'new-rule-target';
-    for (const st of wf.states) {
-      const opt = document.createElement('option');
-      opt.value = st.id;
-      opt.textContent = st.label + ' (' + st.id + ')';
-      rTarget.appendChild(opt);
-    }
-    const addRuleBtn = document.createElement('button');
-    addRuleBtn.type = 'button';
-    addRuleBtn.className = 'btn btn-primary btn-sm';
-    addRuleBtn.textContent = '+ Add routing rule';
-    addRuleBtn.addEventListener('click', () => {
-      const numVal = Number(rVal.value);
-      if (!Number.isFinite(numVal)) return;
-      commitMutation(() => {
-        wf.events ??= {};
-        wf.events.created ??= [];
-        wf.events.created.push({
-          if: { field: rField.value, op: rOp.value, value: numVal },
-          then: [{ action: 'set-state', state: rTarget.value }]
-        });
-      });
-      setStatus('Added routing rule.');
-    });
-    ruleBox.append(
-      makeFieldRow('If field', rField),
-      makeFieldRow('Condition', rOp),
-      makeFieldRow('Threshold number', rVal),
-      makeFieldRow('Set initial state', rTarget),
-      addRuleBtn
-    );
-    numCard.appendChild(ruleBox);
   }
   workflowsPanelEl.appendChild(numCard);
 }

@@ -10,7 +10,7 @@ Use Northline Spend Desk as the first quality benchmark. Prove the same capabili
 
 ## Current focus
 
-Start with **SIN-910** (v0.4 Visual Builder). Release `v0.3.0`, **SIN-919**, and **SIN-909** are complete (`npm test` `247/247`). All v0.3 Reliability and release quality tickets are complete and verified across the test suite. Customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside v0.4.
+Start with **SIN-911** (v0.4 Visual Builder). Release `v0.3.0`, **SIN-919**, **SIN-909**, and **SIN-910** are complete (`npm test` `248/248`). All v0.3 Reliability and release quality tickets are complete and verified across the test suite. Customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside v0.4.
 
 ## How to work through this file
 
@@ -60,7 +60,7 @@ Suggested next-cycle allocation is 40% reliability, 30% Visual Builder, 20% flag
 Build on SIN-901 through SIN-907 and the existing Studio draft, preview and release services. Keep all saved changes declarative.
 
 - [x] **SIN-909 Design entity relationships visually.** Show reference fields and their targets in a diagram. Create, change and remove a relationship, then verify dependent forms and lists still validate or identify the exact broken binding. *(Added [studio-builder-relations.mjs](src/studio-builder-relations.mjs) with SVG relationship diagram, inline create/retarget/remove controls, and broken-binding diagnostics with Jump buttons; wired into the Data panel, `validateDraft`, and `studio-builder-styles.mjs`; tested in [studio-builder-relations.test.mjs](test/studio-builder-relations.test.mjs) including HTTP `/validate` checks.)*
-- [ ] **SIN-910 Edit business rules visually.** Extend the existing workflow controls to edit conditions, branches, validation messages and actions. Rehearse both sides of Northline's threshold and preserve rules through save and reopen.
+- [x] **SIN-910 Edit business rules visually.** Extend the existing workflow controls to edit conditions, branches, validation messages and actions. Rehearse both sides of Northline's threshold and preserve rules through save and reopen. *(Added [studio-builder-rules.mjs](src/studio-builder-rules.mjs) matching the exact `workflow-rules.mjs` schema (`type`/`when`/`then`/`else`/`message`), fixed the legacy invalid rule writer in `studio-builder-inspector.mjs`, added inline rule rehearsal UI, and tested Northline `$4,999.99`/`$5,000.00` routing and Studio save/reopen round-trip in [studio-builder-rules.test.mjs](test/studio-builder-rules.test.mjs).)*
 - [ ] **SIN-911 Design roles and permissions.** Configure app access, submission and review roles. Preview as each role and verify the server rejects unauthorized decisions and self-approval.
 - [ ] **SIN-912 Improve page composition.** Move blocks across pages and nested layouts with drag-and-drop or keyboard controls. Preserve bindings, selection and undo. Explain invalid drop targets before changing the draft.
 - [ ] **SIN-913 Show validation and repairs inline.** Connect runtime diagnostics to inspector fields. Jump to the invalid control, review a suggested fix, undo it and validate again without losing unrelated edits.
