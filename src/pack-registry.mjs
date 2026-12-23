@@ -8,6 +8,7 @@ import { createBuiltinRegistry } from './capabilities/builtins.mjs';
 import { diagnoseCompatibility } from './compatibility.mjs';
 import { validate } from './definition.mjs';
 import { fingerprint } from './fingerprint.mjs';
+import { computePackTreeDigest, verifyPackSignature } from './pack-signing.mjs';
 import { isSemverCompatible, parseSemver } from './semver.mjs';
 import { assertBlueprintSize, fail, id, list, shape, text } from './validation.mjs';
 
@@ -240,11 +241,20 @@ export async function loadShareablePack(packDir, {
   registry = createBuiltinRegistry(),
   allowExtensions = false,
   grantPermissions = [],
-  validateBlueprints = true
+  validateBlueprints = true,
+  trustedPublicKeys = null,
+  requireSigned = false
 } = {}) {
   const canonicalRoot = await realpath(resolve(packDir));
   const rawManifest = await readSafeJson(join(canonicalRoot, 'pack.json'), canonicalRoot, maxManifestBytes, 'pack.json');
   const manifest = validatePackManifest(rawManifest, 'pack.json');
+  const tree = computePackTreeDigest(canonicalRoot);
+  if (requireSigned || (trustedPublicKeys && manifest.extension)) {
+    const sigCheck = verifyPackSignature(canonicalRoot, { trustedPublicKeys });
+    if (!sigCheck.ok) {
+      throw new Error('Pack "' + manifest.id + '" failed signature verification: ' + sigCheck.reason);
+    }
+  }
   const warnings = [];
   const runtimeCompatible = manifest.runtimeVersion
     ? isSemverCompatible(manifest.runtimeVersion, pkgVersion)
@@ -302,6 +312,7 @@ export async function loadShareablePack(packDir, {
     manifest,
     rootDir: canonicalRoot,
     digest,
+    contentDigest: tree.digest,
     runtimeCompatible,
     extensionLoaded,
     extensionPack,
@@ -387,13 +398,15 @@ export async function discoverPackRegistry(packsDir = bundledPacksDir, {
 export async function installShareablePack(packOrDir, {
   registry,
   allowExtensions = false,
-  grantPermissions = []
+  grantPermissions = [],
+  trustedPublicKeys = null,
+  requireSigned = false
 } = {}) {
   if (!registry || typeof registry.installPack !== 'function' || typeof registry.get !== 'function') {
     throw new TypeError('installShareablePack requires a capability registry.');
   }
   const pack = typeof packOrDir === 'string'
-    ? await loadShareablePack(packOrDir, { registry, allowExtensions, grantPermissions, validateBlueprints: false })
+    ? await loadShareablePack(packOrDir, { registry, allowExtensions, grantPermissions, validateBlueprints: false, trustedPublicKeys, requireSigned })
     : packOrDir;
   if (!pack || !pack.manifest) {
     throw new TypeError('installShareablePack requires a pack directory path or loaded pack.');
@@ -404,9 +417,15 @@ export async function installShareablePack(packOrDir, {
     if (!allowExtensions) {
       throw new Error('Pack "' + pack.manifest.id + '" includes an executable extension. Pass allowExtensions: true to install it.');
     }
+    if (requireSigned || trustedPublicKeys) {
+      const sigCheck = verifyPackSignature(pack.rootDir, { trustedPublicKeys });
+      if (!sigCheck.ok) {
+        throw new Error('Pack "' + pack.manifest.id + '" failed signature verification: ' + sigCheck.reason);
+      }
+    }
     const resolvedPack = pack.extensionPack
       ? pack
-      : await loadShareablePack(pack.rootDir, { registry, allowExtensions: true, grantPermissions, validateBlueprints: false });
+      : await loadShareablePack(pack.rootDir, { registry, allowExtensions: true, grantPermissions, validateBlueprints: false, trustedPublicKeys, requireSigned });
     registry.installPack(resolvedPack.extensionPack, grantPermissions);
     installedExtension = true;
   }

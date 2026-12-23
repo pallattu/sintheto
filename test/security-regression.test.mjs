@@ -21,6 +21,9 @@ import { checkedActor } from '../src/access.mjs';
 import { createOidcHostAuth, verifySignedIdToken } from '../src/idp.mjs';
 import { createHostSessions, createSqliteHostSessions } from '../src/session.mjs';
 import { createWorkspaceAdmin } from '../src/workspace-admin.mjs';
+import { computePackTreeDigest, signPack, verifyPackSignature } from '../src/pack-signing.mjs';
+import { loadShareablePack } from '../src/pack-registry.mjs';
+import { createPackInstallManager } from '../src/pack-lifecycle.mjs';
 import { createServer } from 'node:http';
 
 function rawRequest(port, path, { method = 'GET', headers = {}, body = '' } = {}) {
@@ -637,4 +640,79 @@ test('SIN-529: OIDC enforces PS256/EdDSA/azp/iat/maxAuthAge/per-client limits; S
   const admin = createWorkspaceAdmin({ directory: join(scratch, 'ws-admin'), sessions: s2 });
   admin.createWorkspace({ workspaceId: 'ws-safe', name: 'Safe WS', adminUserId: 'alice', adminEmail: 'alice@example.test' });
   assert.equal(admin.authenticateRequest({ headers: { cookie: s2.issue({ actor: { id: 'constructor', roles: ['member'] }, tenantId: 'ws-safe' }).split(';')[0] } }, 'ws-safe'), null);
+});
+
+test('SIN-530: pack tree digest and Ed25519 signing catch .mjs tampering before import()', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin530-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+
+  const packDir = join(scratch, 'signed-pack');
+  await mkdir(packDir, { recursive: true });
+  const { version: runtimeVersion } = JSON.parse(await readFile('package.json', 'utf8'));
+  await writeFile(join(packDir, 'pack.json'), JSON.stringify({
+    manifestVersion: 1,
+    id: 'signed-demo',
+    version: '1.0.0',
+    name: 'Signed Demo',
+    summary: 'Signed capability pack test.',
+    kind: 'capability-pack',
+    runtimeVersion,
+    capabilities: { provides: ['signed-widget'], requires: ['text'] },
+    extension: { module: 'ext.mjs', exportName: 'pack' }
+  }));
+  await writeFile(join(packDir, 'ext.mjs'), `
+    export const pack = {
+      id: 'signed-demo',
+      version: '1.0.0',
+      capabilities: {
+        'signed-widget': {
+          version: '1.0.0',
+          validate() {},
+          render() { return '<p>ok</p>'; }
+        }
+      }
+    };
+  `);
+
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const trustedPublicKeys = { 'pub-1': publicKey };
+
+  // Unsigned pack rejected when requireSigned is enabled
+  await assert.rejects(() => loadShareablePack(packDir, {
+    allowExtensions: true,
+    trustedPublicKeys,
+    requireSigned: true
+  }), /signature verification/i);
+
+  // Sign pack and install cleanly
+  const tree1 = computePackTreeDigest(packDir);
+  signPack(packDir, { keyId: 'pub-1', privateKey, signer: 'release-bot', writeFile: true });
+  assert.equal(verifyPackSignature(packDir, { trustedPublicKeys }).ok, true);
+
+  const loaded = await loadShareablePack(packDir, {
+    allowExtensions: true,
+    trustedPublicKeys,
+    requireSigned: true
+  });
+  assert.equal(loaded.contentDigest, tree1.digest);
+  assert.equal(loaded.extensionLoaded, true);
+
+  const manager = createPackInstallManager({
+    directory: join(scratch, 'lock'),
+    runtimeVersion,
+    trustedPublicKeys,
+    requireSigned: true
+  });
+  const installed = manager.install(packDir, { actor: 'ops' });
+  assert.equal(installed.contentDigest, tree1.digest);
+  assert.equal(manager.verifyInstalledPack('signed-demo', packDir).ok, true);
+
+  // Tampering with .mjs after install is detected by verifyInstalledPack and blocks loadShareablePack
+  await writeFile(join(packDir, 'ext.mjs'), 'throw new Error("SHOULD_NOT_EXECUTE");');
+  assert.equal(manager.verifyInstalledPack('signed-demo', packDir).ok, false);
+  await assert.rejects(() => loadShareablePack(packDir, {
+    allowExtensions: true,
+    trustedPublicKeys,
+    requireSigned: true
+  }), /signature verification|treeDigest/i);
 });

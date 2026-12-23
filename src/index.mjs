@@ -44,5 +44,6 @@ export { createSqliteStorage, migrateFileStorageToSqlite, migrateSqliteToFileSto
 export { collectOperatorSnapshot, createOperatorDashboardHandler } from './operator-dashboard.mjs';
 export { createUsageTracker } from './usage-metrics.mjs';
 export { createPackInstallManager } from './pack-lifecycle.mjs';
+export { computePackTreeDigest, signPack, verifyPackSignature } from './pack-signing.mjs';
 export { rehearseUpgrade } from './upgrade-rehearsal.mjs';
 export { assertSafeOutboundUrl, isBlockedIp, readBoundedResponse, safeFetch } from './safe-fetch.mjs';

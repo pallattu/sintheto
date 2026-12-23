@@ -2068,3 +2068,6 @@ export declare function isBlockedIp(rawIp: string, options?: { allowLoopback?: b
 export declare function assertSafeOutboundUrl(rawUrl: string, options?: Record<string, unknown>): URL;
 export declare function readBoundedResponse(response: Response, options?: { maxBytes?: number; expectJson?: boolean }): Promise<unknown>;
 export declare function safeFetch(rawUrl: string, options?: Record<string, unknown>): Promise<Response>;
+export declare function computePackTreeDigest(packDir: string): Readonly<{ format: string; digest: string; files: ReadonlyArray<{ path: string; sha256: string; bytes: number }> }>;
+export declare function signPack(packDir: string, options: Record<string, unknown>): Readonly<Record<string, unknown>>;
+export declare function verifyPackSignature(packDir: string, options: Record<string, unknown>): Readonly<{ ok: boolean; keyId: string | null; treeDigest: string | null; reason: string }>;

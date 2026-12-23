@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { join, resolve } from 'node:path';
 import { fingerprint } from './fingerprint.mjs';
 import { validatePackManifest } from './pack-registry.mjs';
+import { computePackTreeDigest, verifyPackSignature } from './pack-signing.mjs';
 import { isSemverCompatible } from './semver.mjs';
 import { fail, text } from './validation.mjs';
 
@@ -63,6 +64,8 @@ function diffPermissions(oldPermissions = [], newPermissions = []) {
 export function createPackInstallManager({
   directory,
   runtimeVersion,
+  trustedPublicKeys = null,
+  requireSigned = false,
   now = () => Date.now()
 } = {}) {
   if (!directory || typeof directory !== 'string') {
@@ -95,6 +98,7 @@ export function createPackInstallManager({
       id: entry.id,
       version: entry.version,
       fingerprint: entry.fingerprint,
+      contentDigest: entry.contentDigest ?? null,
       runtimeVersion: entry.runtimeVersion,
       permissions: Object.freeze([...(entry.permissions ?? [])]),
       provides: Object.freeze([...(entry.provides ?? [])]),
@@ -104,10 +108,29 @@ export function createPackInstallManager({
     });
   }
 
+  function inspectPackIntegrity(packOrDir, manifest) {
+    if (typeof packOrDir !== 'string') {
+      if (requireSigned) {
+        fail('Pack "' + manifest.id + '" requires a directory path for signature verification.');
+      }
+      return null;
+    }
+    const dir = resolve(packOrDir);
+    if (requireSigned || trustedPublicKeys) {
+      const sigCheck = verifyPackSignature(dir, { trustedPublicKeys });
+      if (!sigCheck.ok) {
+        fail('Pack "' + manifest.id + '" failed signature verification: ' + sigCheck.reason);
+      }
+      return sigCheck.treeDigest;
+    }
+    return computePackTreeDigest(dir).digest;
+  }
+
   return Object.freeze({
     install(packOrDir, { actor = 'operator', approvedPermissions = null } = {}) {
       text(actor, 'pack install actor', 120);
       const manifest = loadManifest(packOrDir);
+      const contentDigest = inspectPackIntegrity(packOrDir, manifest);
       if (manifest.runtimeVersion && !isSemverCompatible(manifest.runtimeVersion, runtimeVersion)) {
         fail('Pack ' + manifest.id + '@' + manifest.version + ' requires runtime ' + manifest.runtimeVersion + ' (running ' + runtimeVersion + ').');
       }
@@ -128,6 +151,7 @@ export function createPackInstallManager({
         id: manifest.id,
         version: manifest.version,
         fingerprint: fingerprint(manifest),
+        contentDigest,
         runtimeVersion: manifest.runtimeVersion ?? runtimeVersion,
         permissions: [...requestedPermissions],
         provides: [...(manifest.capabilities?.provides ?? [])],
@@ -188,6 +212,7 @@ export function createPackInstallManager({
     upgrade(packOrDir, { actor = 'operator', approvePermissions = false, dependentApps = [] } = {}) {
       text(actor, 'pack upgrade actor', 120);
       const manifest = loadManifest(packOrDir);
+      const contentDigest = inspectPackIntegrity(packOrDir, manifest);
       const lock = readLock();
       const current = lock.packs[manifest.id];
       if (!current) fail('Pack "' + manifest.id + '" is not currently installed.');
@@ -202,6 +227,7 @@ export function createPackInstallManager({
       const previousSnapshot = {
         version: current.version,
         fingerprint: current.fingerprint,
+        contentDigest: current.contentDigest ?? null,
         runtimeVersion: current.runtimeVersion,
         permissions: [...current.permissions],
         provides: [...current.provides],
@@ -212,6 +238,7 @@ export function createPackInstallManager({
         id: manifest.id,
         version: manifest.version,
         fingerprint: fingerprint(manifest),
+        contentDigest,
         runtimeVersion: manifest.runtimeVersion ?? runtimeVersion,
         permissions: [...(manifest.permissions ?? [])],
         provides: [...(manifest.capabilities?.provides ?? [])],
@@ -222,6 +249,26 @@ export function createPackInstallManager({
       lock.packs[manifest.id] = updated;
       saveLock(lock);
       return { pack: toEntryView(updated), review };
+    },
+
+    verifyInstalledPack(packId, packDir) {
+      const lock = readLock();
+      const current = lock.packs[packId];
+      if (!current) return Object.freeze({ ok: false, reason: 'Pack "' + packId + '" is not installed.' });
+      let tree;
+      try {
+        tree = computePackTreeDigest(packDir);
+      } catch (error) {
+        return Object.freeze({ ok: false, reason: error.message });
+      }
+      if (current.contentDigest && tree.digest !== current.contentDigest) {
+        return Object.freeze({ ok: false, reason: 'Installed pack contents do not match locked contentDigest.' });
+      }
+      if (requireSigned || trustedPublicKeys) {
+        const sigCheck = verifyPackSignature(packDir, { trustedPublicKeys });
+        if (!sigCheck.ok) return Object.freeze({ ok: false, reason: sigCheck.reason });
+      }
+      return Object.freeze({ ok: true, contentDigest: tree.digest, reason: '' });
     },
 
     rollback(packId, { toVersion = null, actor = 'operator' } = {}) {
@@ -242,6 +289,7 @@ export function createPackInstallManager({
         id: packId,
         version: target.version,
         fingerprint: target.fingerprint,
+        contentDigest: target.contentDigest ?? null,
         runtimeVersion: target.runtimeVersion,
         permissions: [...target.permissions],
         provides: [...target.provides],
