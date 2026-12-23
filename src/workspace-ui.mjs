@@ -533,7 +533,7 @@ export const portalCss = `
 `;
 
 export const boardCss = `
-.board-app{display:flex;flex-direction:column;min-block-size:100dvh;background-color:var(--sin-canvas);background-image:radial-gradient(color-mix(in srgb,var(--sin-border) 72%,transparent) 1px,transparent 1px);background-size:20px 20px}
+.board-app{display:flex;flex-direction:column;min-block-size:100dvh;background-color:var(--sin-canvas)}
 .board-bar{position:sticky;inset-block-start:0;z-index:20;border-block-end:1px solid var(--sin-border);background:color-mix(in srgb,var(--sin-navigation-surface,var(--sin-surface)) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .board-bar-inner{inline-size:min(100%,96rem);margin-inline:auto;padding:.65rem var(--gutter);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem}
 .board-bar .app-nav{gap:.3rem}

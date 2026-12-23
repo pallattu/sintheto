@@ -119,8 +119,11 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
       (blueprints.has(app.id) ? '<a class="app-blueprint" href="' + escape(blueprints.get(app.id)) + '" aria-label="View blueprint for ' + escape(app.title) + '">View blueprint</a>' : '') +
       (studioHref && starterId ? '<a class="app-customize" href="' + escape(studioHref + '/starter-preview/' + starterId) + '" aria-label="Customize ' + escape(app.title) + ' in Studio">Customize in Studio</a>' : '') +
       '</div>' : '';
+    const darkStrip = isDarkCard
+      ? '<span class="card-dark-strip" aria-hidden="true"><span>Dark workspace</span><span class="card-dark-dots"><i></i><i></i></span></span>'
+      : '';
     return `
-    <li${actions ? ' class="with-blueprint"' : ''}${isDarkCard ? ' data-scheme="dark"' : ''}${themeVars ? ' style="' + escape(themeVars) + '"' : ''}><a class="app-card" href="/${escape(app.id)}">
+    <li${actions ? ' class="with-blueprint"' : ''}${isDarkCard ? ' data-scheme="dark"' : ''}${themeVars ? ' style="' + escape(themeVars) + '"' : ''}>${darkStrip}<a class="app-card" href="/${escape(app.id)}">
       <span class="card-title">${escape(app.title)}</span>
       <span class="card-monogram" aria-hidden="true">${escape(appMonogram(app.title))}</span>
       <span class="card-type">${escape(type)}${shellChip}</span>
@@ -224,7 +227,7 @@ export const homeCss = `
   .runtime-label{justify-self:end;display:inline-flex;align-items:center;gap:.45rem;padding:.24rem .65rem;border:1px solid #eae7f0;border-radius:999px;background:#fff;color:#575061;font-size:.76rem;font-weight:600}
   .runtime-label>span{width:.45rem;height:.45rem;flex:none;border-radius:50%;background:#428260}
   .home .home-main{max-width:none;margin:0;padding:0}
-  .home .home-hero{border:0;border-radius:0;margin:0;padding:clamp(3.25rem,5.6vw,5.25rem) var(--gutter) 2.2rem;text-align:center;background:radial-gradient(ellipse 70% 78% at 50% 87%,#e3dcff 0%,#f4efff 48%,var(--paper) 100%),radial-gradient(#dcd6ea 1px,transparent 1px);background-size:auto,24px 24px}
+  .home .home-hero{border:0;border-radius:0;margin:0;padding:clamp(3.25rem,5.6vw,5.25rem) var(--gutter) 2.2rem;text-align:center;background:radial-gradient(ellipse 70% 78% at 50% 87%,#e3dcff 0%,#f4efff 48%,var(--paper) 100%)}
   .home .home-hero-compact{padding-bottom:clamp(3.5rem,7.5vw,7rem)}
   .hero-copy{max-width:67rem;margin-inline:auto}
   .home h1,.home h2,.home h3{line-height:1.08}
@@ -306,12 +309,16 @@ export const homeCss = `
   .with-blueprint{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--card-border,var(--line));border-radius:.9rem;background:#fff}
   .with-blueprint:hover{border-color:color-mix(in srgb,var(--card-accent,#b9a8e3) 65%,var(--line))}
   .with-blueprint .app-card{flex:1;border:0;border-radius:0}
-  .home .with-blueprint[data-scheme="dark"]{background:var(--card-surface);color:var(--card-text)}
-  .home .with-blueprint[data-scheme="dark"] .app-card{background:var(--card-surface);color:var(--card-text)}
-  .home .with-blueprint[data-scheme="dark"] .app-card:hover{background:color-mix(in srgb,var(--card-accent-surface) 45%,var(--card-surface));border-color:var(--card-accent)}
-  .home .with-blueprint[data-scheme="dark"] .card-description,.home .with-blueprint[data-scheme="dark"] .card-audience{color:var(--card-muted)}
-  .home .with-blueprint[data-scheme="dark"] .card-footer{background:var(--card-canvas);border-top-color:var(--card-border)}
-  .home .with-blueprint[data-scheme="dark"] .app-blueprint:hover,.home .with-blueprint[data-scheme="dark"] .app-customize:hover{background:var(--card-accent-surface)}
+  .home .with-blueprint[data-scheme="dark"]{border-color:var(--line)}
+  .card-dark-strip{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.34rem .9rem;background:var(--card-surface);color:var(--card-text);border-bottom:1px solid var(--card-border);font-size:.69rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .card-dark-dots{display:inline-flex;align-items:center;gap:.26rem}
+  .card-dark-dots i{width:.4rem;height:.4rem;border-radius:50%;background:var(--card-accent)}
+  .card-dark-dots i+i{background:var(--card-border)}
+  .home .with-blueprint[data-scheme="dark"] .card-monogram{background:var(--card-surface);color:var(--card-accent)}
+  .home .with-blueprint[data-scheme="dark"] .card-shell{background:var(--card-surface);color:var(--card-accent);border-color:var(--card-border)}
+  .home .with-blueprint[data-scheme="dark"] .card-type,.home .with-blueprint[data-scheme="dark"] .app-blueprint,.home .with-blueprint[data-scheme="dark"] .app-customize{color:var(--accent-dark)}
+  .home .with-blueprint[data-scheme="dark"] .app-card:hover{background:#f7f5fb;border-color:var(--card-surface)}
+  .home .with-blueprint[data-scheme="dark"] .app-blueprint:hover,.home .with-blueprint[data-scheme="dark"] .app-customize:hover{background:#f1ebfc}
   .card-monogram{grid-column:1;grid-row:1 / 3;align-self:center;display:grid;place-items:center;width:2.15rem;height:2.15rem;border-radius:.55rem;background:var(--card-accent,var(--accent));color:var(--card-canvas,#fff);font-size:.82rem;font-weight:700;letter-spacing:-.02em;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(15,23,42,.12)}
   .card-swatches{grid-column:3;grid-row:1;align-self:center;justify-self:end;display:inline-flex;align-items:center;gap:.24rem}
   .card-swatches>span{width:.5rem;height:.5rem;border-radius:50%;border:1px solid rgba(15,23,42,.12)}
@@ -411,7 +418,13 @@ export const homeCss = `
     .card-type{color:#c0cbe2}
     .card-footer{background:#141c2f;border-top-color:#344363}
     .showcase-demos .card-type,.home .app-blueprint,.home .app-customize{color:#f2eeff}
-    .home-empty{background:#192237;border-color:#344363}
+    .home-empty{background:#192237;border-color:#2d3a54}
     .home-warning{background:#332612;border-color:#6d5126;color:#fde68a}
+    .home .with-blueprint[data-scheme="dark"] .app-card:hover{background:#222c44;border-color:var(--card-accent)}
+    .home .with-blueprint[data-scheme="dark"] .app-blueprint:hover,.home .with-blueprint[data-scheme="dark"] .app-customize:hover{background:var(--card-accent-surface)}
+    .home .how-section{background:radial-gradient(ellipse at top right,#232d4c,#161e31 68%);border:1px solid var(--line)}
+    .home .how-section p{color:#c0cbe2}
+    .blueprint{background:#0d101c;border-color:#2d3a54}
+    .blueprint figcaption{background:#161e31;border-bottom-color:#2d3a54}
   }
 `;

@@ -85,3 +85,14 @@ test('workspace homepage separates flagship walkthroughs from reference examples
   });
   assert.match(home, /<h3 class="directory-group">Flagship walkthroughs<\/h3>[\s\S]*Northline Spend Desk[\s\S]*<h3 class="directory-group">Reference examples<\/h3>[\s\S]*Team Website/);
 });
+
+test('SIN-325: homepage uses clean hero backdrop, navy dark how-section, and host-aligned dark app card', () => {
+  const home = index({
+    apps: new Map([['pulse-portal', { id: 'pulse-portal', title: 'Pulse Command Portal' }]]),
+    errors: []
+  });
+  assert.doesNotMatch(home, /radial-gradient\(#dcd6ea 1px,transparent 1px\)/);
+  assert.match(home, /\.home \.how-section\{background:radial-gradient\(ellipse at top right,#232d4c,#161e31 68%\);border:1px solid var\(--line\)\}/);
+  assert.match(home, /class="card-dark-strip"/);
+  assert.doesNotMatch(home, /\.home \.with-blueprint\[data-scheme="dark"\]\{background:var\(--card-surface\)/);
+});
