@@ -26,6 +26,7 @@ export const builderHistoryPath = builderPath + '/history';
 export const builderCheckpointPath = builderPath + '/checkpoint';
 export const builderOpenDraftPath = builderPath + '/open-draft';
 export const builderRestoreRevisionPath = builderPath + '/restore-revision';
+export const builderReleasePath = builderPath + '/release';
 export const builderScriptPath = studioPath + '/builder.js';
 export const handoffPath = studioPath + '/handoff';
 export const remixStarterPath = id => handoffPath + '?starter=' + encodeURIComponent(id);

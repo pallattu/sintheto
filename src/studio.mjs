@@ -1,8 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { appReview, summarizeAppReview } from './app-review.mjs';
-import { releaseDefinitions } from './releases.mjs';
+import { approveRelease, checkRelease, publishRelease, releaseDefinitions, releaseStatus, rollbackRelease, stageRelease } from './releases.mjs';
+import { createCoordinatedStorage } from './storage-coordinated.mjs';
 import { entityCollection } from './entities.mjs';
 import { previewConnectorMapping, renderMappingStudioPage, validateConnectorMapping } from './connector-mapping.mjs';
 import { mockCatalogPack } from './packs/mock-catalog.mjs';
@@ -13,7 +17,7 @@ import { applyStudioRepair, describeStudioRepair, inspectStudioImport, repairPat
 import { guidePath, guidedMaintenanceId, guidedActors, guidedPage, recognizeGuidedGoal, buildGuidedMaintenance } from './guided-authoring.mjs';
 import { createPreviewTargetCheck } from './preview-target.mjs';
 import { createDemoIdentity, demoActors } from './demo-identity.mjs';
-import { appPages, builderCheckpointPath, builderComparePath, builderHistoryPath, builderOpenDraftPath, builderPath, builderPreviewDataPath, builderRestoreRevisionPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
+import { appPages, builderCheckpointPath, builderComparePath, builderHistoryPath, builderOpenDraftPath, builderPath, builderPreviewDataPath, builderReleasePath, builderRestoreRevisionPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
 import { clearPreviewData, generateFictionalPreviewData } from './studio-builder-fixtures.mjs';
 import { fingerprint } from './fingerprint.mjs';
 import { builderScript, builderScriptPath, renderBuilderPage } from './studio-builder.mjs';
@@ -649,7 +653,7 @@ function defaultMappingState(draft, connectors) {
   };
 }
 
-function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, target, rehearseIntegrations, connectors, releaseDirectory } = {}, server) {
+function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, target, rehearseIntegrations, connectors, releaseDirectory, dataDirectory, audit, resolveOperator, strictPin = false } = {}, server) {
   if (propose !== undefined && typeof propose !== 'function') throw new TypeError('Studio propose must be a function');
   if (!Number.isInteger(modelTimeoutMs) || modelTimeoutMs < 1 || modelTimeoutMs > 120_000) {
     throw new RangeError('Studio model timeout must be between 1 and 120000 milliseconds');
@@ -808,6 +812,27 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
       if (action === '') return screen(200);
       if (url.pathname === builderScriptPath) {
         return { status: 200, body: builderScript, headers: { 'content-type': 'text/javascript; charset=utf-8' } };
+      }
+      if (url.pathname === builderReleasePath) {
+        if (!releaseDirectory) {
+          return jsonResponse(404, {
+            ok: false,
+            error: 'No release directory configured.',
+            recovery: 'Start Studio with --release-dir <directory> (and optionally --data-dir <directory>) to manage releases.'
+          });
+        }
+        try {
+          const status = await releaseStatus(releaseDirectory);
+          const auditEvents = typeof audit?.list === 'function' ? audit.list() : [];
+          return jsonResponse(200, { ok: true, status, auditEvents });
+        } catch (error) {
+          return jsonResponse(200, {
+            ok: true,
+            status: { active: null, releases: [], operations: [], pendingReview: null },
+            auditEvents: [],
+            note: error.message
+          });
+        }
       }
       if (url.pathname === builderHistoryPath) {
         if (!savedDrafts) {
@@ -1279,6 +1304,107 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
       const seed = Number.isInteger(payload?.seed) && payload.seed >= 1 ? payload.seed : 1;
       const previewData = generateFictionalPreviewData(def, { seed });
       return jsonResponse(200, { ok: true, previewData });
+    }
+    if (url.pathname === builderReleasePath) {
+      if (req.headers.origin !== url.origin) {
+        return jsonResponse(403, { ok: false, error: 'Submit from the Studio Visual Builder page.', recovery: 'Open Visual Builder from the same Studio origin and retry.' });
+      }
+      if (!releaseDirectory) {
+        return jsonResponse(404, {
+          ok: false,
+          error: 'No release directory configured.',
+          recovery: 'Start Studio with --release-dir <directory> (and optionally --data-dir <directory>).'
+        });
+      }
+      let payload;
+      try {
+        payload = await readStudioJson(req);
+      } catch (error) {
+        return jsonResponse(error.status ?? 400, { ok: false, error: error.message, recovery: 'Send a valid JSON request body.' });
+      }
+      const action = String(payload?.action || '');
+      const storage = dataDirectory ? createCoordinatedStorage(dataDirectory) : undefined;
+      const operatorFn = typeof resolveOperator === 'function' ? () => resolveOperator(req) : undefined;
+      const recordAudit = (event, detail) => {
+        if (typeof audit?.record === 'function') audit.record({ event, ...detail, at: new Date().toISOString() });
+      };
+      const withTempDraftDir = async (def, fn) => {
+        const validated = validate(def, workspace.registry);
+        const tempDir = mkdtempSync(join(tmpdir(), 'sintheto-builder-rel-'));
+        try {
+          writeFileSync(join(tempDir, validated.id + '.json'), JSON.stringify(validated, null, 2) + '\n', 'utf8');
+          return await fn(tempDir, validated);
+        } finally {
+          rmSync(tempDir, { recursive: true, force: true });
+        }
+      };
+      try {
+        let result;
+        if (action === 'preflight') {
+          if (!storage) {
+            return jsonResponse(422, {
+              ok: false,
+              error: 'A record data directory is required for live data preflight.',
+              recovery: 'Restart Studio with --data-dir <directory> pointing to the live record store.'
+            });
+          }
+          const def = payload?.definition ?? workspace.current();
+          result = await withTempDraftDir(def, (drafts) =>
+            checkRelease({ drafts, directory: releaseDirectory, registry: workspace.registry, storage, strictPin }));
+          recordAudit('release.preflight', { appId: def?.id ?? null });
+        } else if (action === 'stage') {
+          const def = payload?.definition ?? workspace.current();
+          result = await withTempDraftDir(def, (drafts) =>
+            stageRelease({ drafts, directory: releaseDirectory, registry: workspace.registry, storage, resolveOperator: operatorFn, strictPin }));
+          recordAudit('release.stage', { reviewId: result.id, releaseId: result.release, by: result.preparedBy?.username ?? null });
+        } else if (action === 'approve') {
+          const reviewId = String(payload?.reviewId || '');
+          const activated = await approveRelease({ reviewId, directory: releaseDirectory, registry: workspace.registry, storage, resolveOperator: operatorFn, strictPin });
+          result = { activated, reviewId };
+          recordAudit('release.approve', { reviewId, approver: operatorFn?.()?.username ?? null });
+        } else if (action === 'publish') {
+          const def = payload?.definition ?? workspace.current();
+          result = await withTempDraftDir(def, async (drafts) => {
+            const changed = await publishRelease({ drafts, directory: releaseDirectory, registry: workspace.registry, storage, strictPin });
+            return { published: changed };
+          });
+          recordAudit('release.publish', { appId: def?.id ?? null });
+        } else if (action === 'stage-rollback') {
+          const rollbackId = String(payload?.releaseId || '');
+          result = await stageRelease({ rollbackId, directory: releaseDirectory, registry: workspace.registry, storage, resolveOperator: operatorFn, strictPin });
+          recordAudit('release.stage-rollback', { reviewId: result.id, targetRelease: rollbackId });
+        } else if (action === 'rollback') {
+          const id = String(payload?.releaseId || '');
+          const rolledBack = await rollbackRelease({ id, directory: releaseDirectory, registry: workspace.registry, storage, strictPin });
+          result = { rolledBack, releaseId: id };
+          recordAudit('release.rollback', { releaseId: id });
+        } else {
+          return jsonResponse(400, {
+            ok: false,
+            error: 'Unsupported release action "' + action + '".',
+            recovery: 'Use one of: preflight, stage, approve, publish, stage-rollback, rollback.'
+          });
+        }
+        let status;
+        try {
+          status = await releaseStatus(releaseDirectory);
+        } catch {
+          status = { active: null, releases: [], operations: [], pendingReview: null };
+        }
+        return jsonResponse(200, { ok: true, action, result, status });
+      } catch (error) {
+        const msg = error?.message || String(error);
+        const isSelfApproval = /different host account/i.test(msg);
+        const isConflict = /no longer current|already active|not found/i.test(msg);
+        const statusCode = isSelfApproval ? 403 : isConflict ? 409 : 422;
+        const recovery = isSelfApproval
+          ? 'Sign in with a second authorized operator account to approve this staged release.'
+          : /review/i.test(msg)
+            ? 'This release ledger requires staged two-person review. Stage the release first, then have a second operator approve it.'
+            : 'Review the reported issue, fix the blueprint or data compatibility conflict, and rerun preflight before retrying.';
+        recordAudit('release.error', { action, error: msg });
+        return jsonResponse(statusCode, { ok: false, error: msg, recovery });
+      }
     }
     if (url.pathname === builderCheckpointPath || url.pathname === builderOpenDraftPath || url.pathname === builderRestoreRevisionPath) {
       if (req.headers.origin !== url.origin) {

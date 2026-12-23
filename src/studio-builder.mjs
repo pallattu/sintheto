@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { builderCheckpointPath, builderComparePath, builderHistoryPath, builderOpenDraftPath, builderPath, builderRestoreRevisionPath, builderSavePath, builderScriptPath, builderValidatePath, docsPath, getStartedPath, studioPath } from './application.mjs';
+import { builderCheckpointPath, builderComparePath, builderHistoryPath, builderOpenDraftPath, builderPath, builderReleasePath, builderRestoreRevisionPath, builderSavePath, builderScriptPath, builderValidatePath, docsPath, getStartedPath, studioPath } from './application.mjs';
 import { esc } from './render.mjs';
 import { BUILDER_THEME_PRESETS, builderCss } from './studio-builder-styles.mjs';
 import { sinthetoMark } from './ui-design.mjs';
@@ -114,6 +114,7 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     checkpointPath: builderCheckpointPath,
     openDraftPath: builderOpenDraftPath,
     restoreRevisionPath: builderRestoreRevisionPath,
+    releasePath: builderReleasePath,
     showcase
   };
   const safeJson = JSON.stringify(initialPayload).replace(/</g, '\\u003c');
@@ -167,6 +168,7 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<button type="button" data-view-mode="flow" aria-pressed="false">Flow</button>' +
     '<button type="button" data-view-mode="compare" aria-pressed="false">Compare</button>' +
     '<button type="button" data-view-mode="history" aria-pressed="false">History</button>' +
+    '<button type="button" data-view-mode="release" aria-pressed="false">Release</button>' +
     '<button type="button" data-view-mode="json" aria-pressed="false">JSON</button>' +
     '</div>' +
     '<div class="segmented" role="group" aria-label="Canvas device">' +
@@ -254,6 +256,15 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<div class="toolbar-group"><input id="builder-checkpoint-label" type="text" class="palette-filter" placeholder="Checkpoint label">' +
     '<button type="button" id="builder-save-checkpoint" class="btn btn-sm btn-primary">Save checkpoint</button></div></div>' +
     '<div id="builder-history-output" class="inspector-note">Click History to view named drafts and revisions across sessions.</div>' +
+    '</section>' +
+    '<section id="builder-release-pane" class="release-pane" aria-label="Release controls">' +
+    '<div class="json-pane-head"><h2>Release & rollback controls</h2>' +
+    '<div class="toolbar-group">' +
+    '<button type="button" id="builder-release-preflight" class="btn btn-sm">Preflight</button>' +
+    '<button type="button" id="builder-release-stage" class="btn btn-sm">Stage</button>' +
+    '<button type="button" id="builder-release-publish" class="btn btn-sm btn-primary">Publish</button>' +
+    '</div></div>' +
+    '<div id="builder-release-output" class="inspector-note">Click Release to inspect active releases, pending reviews, and rollback points.</div>' +
     '</section>' +
     '<section class="json-pane" aria-label="Live JSON blueprint">' +
     '<div class="json-pane-head"><h2>Blueprint JSON source</h2>' +

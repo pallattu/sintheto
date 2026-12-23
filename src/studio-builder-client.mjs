@@ -17,6 +17,10 @@ const compareOutputEl = document.getElementById('builder-compare-output');
 const historyOutputEl = document.getElementById('builder-history-output');
 const checkpointLabelEl = document.getElementById('builder-checkpoint-label');
 const saveCheckpointBtn = document.getElementById('builder-save-checkpoint');
+const releaseOutputEl = document.getElementById('builder-release-output');
+const releasePreflightBtn = document.getElementById('builder-release-preflight');
+const releaseStageBtn = document.getElementById('builder-release-stage');
+const releasePublishBtn = document.getElementById('builder-release-publish');
 const jsonBytesEl = document.getElementById('builder-json-bytes');
 const validationBoxEl = document.getElementById('builder-validation-box');
 const jsonOutputEl = document.getElementById('builder-json-output');
@@ -751,12 +755,104 @@ if (saveCheckpointBtn) {
   });
 }
 
+async function refreshReleasePane() {
+  if (!releaseOutputEl) return;
+  if (!payload.releaseEnabled || !payload.releasePath) {
+    releaseOutputEl.textContent = 'Start Studio with --release-dir <directory> (and optionally --data-dir <directory>) to manage releases and rollbacks.';
+    return;
+  }
+  try {
+    const { ok, data } = await fetchBuilderReleaseStatus({ releasePath: payload.releasePath });
+    releaseOutputEl.textContent = '';
+    if (!ok) {
+      releaseOutputEl.textContent = (data?.error || 'Release status unavailable.') + (data?.recovery ? ' ' + data.recovery : '');
+      return;
+    }
+    const status = data.status || {};
+    const active = document.createElement('p');
+    active.className = 'inspector-note';
+    active.textContent = 'Active release: ' + (status.active || 'none') + (status.reviewRequired ? ' · Two-person review required' : '');
+    releaseOutputEl.appendChild(active);
+    if (status.pendingReview) {
+      const box = document.createElement('div');
+      box.className = 'history-item';
+      const lbl = document.createElement('span');
+      lbl.textContent = 'Pending ' + status.pendingReview.type + ' review: ' + status.pendingReview.id;
+      const approveBtn = document.createElement('button');
+      approveBtn.type = 'button';
+      approveBtn.className = 'btn btn-sm btn-primary';
+      approveBtn.textContent = 'Approve';
+      approveBtn.addEventListener('click', async () => {
+        const res = await runBuilderReleaseAction({
+          releasePath: payload.releasePath,
+          action: 'approve',
+          reviewId: status.pendingReview.id
+        });
+        setStatus(res.ok ? 'Approved and activated release.' : ((res.data?.error || 'Approval rejected.') + (res.data?.recovery ? ' ' + res.data.recovery : '')));
+        refreshReleasePane();
+      });
+      box.append(lbl, approveBtn);
+      releaseOutputEl.appendChild(box);
+    }
+    for (const rel of status.releases ?? []) {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const txt = document.createElement('span');
+      txt.textContent = rel.id.slice(0, 12) + ' · ' + (rel.apps || []).join(', ') + (rel.id === status.active ? ' (active)' : '');
+      row.appendChild(txt);
+      if (rel.id !== status.active) {
+        const rbBtn = document.createElement('button');
+        rbBtn.type = 'button';
+        rbBtn.className = 'btn btn-sm';
+        rbBtn.textContent = status.reviewRequired ? 'Stage rollback' : 'Roll back';
+        rbBtn.addEventListener('click', async () => {
+          const res = await runBuilderReleaseAction({
+            releasePath: payload.releasePath,
+            action: status.reviewRequired ? 'stage-rollback' : 'rollback',
+            releaseId: rel.id
+          });
+          setStatus(res.ok ? 'Rollback action completed.' : ((res.data?.error || 'Rollback failed.') + (res.data?.recovery ? ' ' + res.data.recovery : '')));
+          refreshReleasePane();
+        });
+        row.appendChild(rbBtn);
+      }
+      releaseOutputEl.appendChild(row);
+    }
+  } catch {
+    releaseOutputEl.textContent = 'Network error while loading release status.';
+  }
+}
+
+for (const [btn, action] of [
+  [releasePreflightBtn, 'preflight'],
+  [releaseStageBtn, 'stage'],
+  [releasePublishBtn, 'publish']
+]) {
+  if (!btn) continue;
+  btn.addEventListener('click', async () => {
+    if (!payload.releaseEnabled || !payload.releasePath) {
+      setStatus('Start Studio with --release-dir <directory> to run release actions.');
+      return;
+    }
+    const res = await runBuilderReleaseAction({
+      releasePath: payload.releasePath,
+      action,
+      definition: blueprint
+    });
+    setStatus(res.ok
+      ? 'Release ' + action + ' succeeded.'
+      : ((res.data?.error || 'Release ' + action + ' failed.') + (res.data?.recovery ? ' ' + res.data.recovery : '')));
+    refreshReleasePane();
+  });
+}
+
 for (const btn of viewButtons) {
   btn.addEventListener('click', () => {
     state.viewMode = btn.dataset.viewMode;
     renderToolbarControls();
     if (state.viewMode === 'compare') refreshComparePane();
     if (state.viewMode === 'history') refreshHistoryPane();
+    if (state.viewMode === 'release') refreshReleasePane();
   });
 }
 

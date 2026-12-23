@@ -64,6 +64,22 @@ export async function restoreBuilderRevision({ restoreRevisionPath, targetRevisi
   return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
 }
 
+export async function fetchBuilderReleaseStatus({ releasePath, fetchImpl = fetch }) {
+  const response = await fetchImpl(releasePath, { method: 'GET' });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
+export async function runBuilderReleaseAction({ releasePath, action, definition, reviewId, releaseId, fetchImpl = fetch }) {
+  const response = await fetchImpl(releasePath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action, definition, reviewId, releaseId })
+  });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
 export async function copyBlueprintJson(definition, clipboard = navigator?.clipboard) {
   const json = JSON.stringify(definition, null, 2);
   await clipboard.writeText(json);
