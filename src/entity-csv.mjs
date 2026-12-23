@@ -87,26 +87,36 @@ export function parseCsv(rawText) {
   return records;
 }
 
-function csvCell(value) {
+const formulaTriggerPattern = /^(?:[=+\-@\t\r]|\s+[=+\-@])/;
+
+function csvCell(value, { neutralize = false } = {}) {
   if (value === undefined || value === null) return '';
-  const text = String(value);
+  let text = String(value);
+  if (neutralize && formulaTriggerPattern.test(text)) {
+    text = "'" + text;
+  }
   return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
 }
 
-export function serializeEntityCsv(entity, rows, { includeArchived = false, includeComputed = false } = {}) {
+export function serializeEntityCsv(entity, rows, {
+  includeArchived = false,
+  includeComputed = false,
+  neutralizeFormulas = true
+} = {}) {
   const activeRows = includeArchived ? rows : rows.filter(row => !row.archivedAt);
   const computed = includeComputed ? (entity.computed ?? []) : [];
   const fields = [...entity.fields, ...computed];
   const headers = [...fields.map(field => field.id), ...(includeArchived ? ['archivedAt'] : [])];
-  const lines = [headers.map(csvCell).join(',')];
+  const lines = [headers.map(h => csvCell(h)).join(',')];
   for (const row of activeRows) {
     const view = computed.length ? computeEntityValues(entity, row) : (row.values ?? {});
     const cells = fields.map(field => {
       const val = view[field.id];
-      return field.type === 'boolean' && typeof val === 'boolean' ? String(val) : val;
+      const cellValue = field.type === 'boolean' && typeof val === 'boolean' ? String(val) : val;
+      return csvCell(cellValue, { neutralize: neutralizeFormulas && field.type === 'text' });
     });
-    if (includeArchived) cells.push(row.archivedAt ?? '');
-    lines.push(cells.map(csvCell).join(','));
+    if (includeArchived) cells.push(csvCell(row.archivedAt ?? ''));
+    lines.push(cells.join(','));
   }
   return lines.join('\r\n') + '\r\n';
 }

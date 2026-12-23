@@ -16,6 +16,7 @@ import { createSqliteStorage } from '../src/storage-sqlite.mjs';
 import { createFileStorage } from '../src/storage.mjs';
 import { createStudioServer } from '../src/studio.mjs';
 import { builderReleasePath } from '../src/application.mjs';
+import { serializeEntityCsv } from '../src/entity-csv.mjs';
 import { createServer } from 'node:http';
 
 function rawRequest(port, path, { method = 'GET', headers = {}, body = '' } = {}) {
@@ -439,4 +440,34 @@ test('SIN-526: audit detects truncation/forged checkpoints, Studio records event
     redirect: 'manual'
   });
   assert.equal(postRes.status, 500);
+});
+
+test('SIN-527: serializeEntityCsv neutralizes formula triggers in text cells while preserving numbers and opt-out', () => {
+  const entity = {
+    id: 'notes',
+    fields: [
+      { id: 'note', label: 'Note', type: 'text' },
+      { id: 'delta', label: 'Delta', type: 'number' }
+    ]
+  };
+  const rows = [
+    { id: '1', values: { note: "=cmd|'/C calc'!A0", delta: -42.5 } },
+    { id: '2', values: { note: '+SUM(1,2)', delta: 10 } },
+    { id: '3', values: { note: '-1+1', delta: -1 } },
+    { id: '4', values: { note: '@SUM(1,2)', delta: 0 } },
+    { id: '5', values: { note: '\t=1+1', delta: 2 } },
+    { id: '6', values: { note: '  =2+2', delta: 4 } },
+    { id: '7', values: { note: 'plain text', delta: 5 } }
+  ];
+  const safeCsv = serializeEntityCsv(entity, rows);
+  assert.match(safeCsv, /'=cmd\|'\/C calc'!A0,-42\.5/);
+  assert.match(safeCsv, /"'\+SUM\(1,2\)",10/);
+  assert.match(safeCsv, /'-1\+1,-1/);
+  assert.match(safeCsv, /"'@SUM\(1,2\)",0/);
+  assert.match(safeCsv, /'\t=1\+1,2/);
+  assert.match(safeCsv, /'  =2\+2,4/);
+  assert.match(safeCsv, /plain text,5/);
+
+  const rawCsv = serializeEntityCsv(entity, rows, { neutralizeFormulas: false });
+  assert.match(rawCsv, /=cmd\|'\/C calc'!A0,-42\.5/);
 });
