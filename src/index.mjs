@@ -41,3 +41,4 @@ export { amountToCents, createWorkflowDeliveryBridge } from './workflow-effects.
 export { buildDeliveryTrace, createOperatorDeliveryController, renderDeliveryTraceHtml } from './delivery-operator.mjs';
 export { capturePilotBackup, restorePilotBackup } from './pilot-recovery.mjs';
 export { createSqliteStorage, migrateFileStorageToSqlite, migrateSqliteToFileStorage } from './storage-sqlite.mjs';
+export { collectOperatorSnapshot, createOperatorDashboardHandler } from './operator-dashboard.mjs';

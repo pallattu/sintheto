@@ -2037,3 +2037,5 @@ export declare function restorePilotBackup(options: Record<string, unknown>): Re
 export declare function createSqliteStorage(filePath: string, options?: Record<string, unknown>): Readonly<Record<string, unknown>>;
 export declare function migrateFileStorageToSqlite(sourceDir: string, sqliteFilePath: string, options?: Record<string, unknown>): { collectionsMigrated: number; recordsMigrated: number; receiptsMigrated: number };
 export declare function migrateSqliteToFileStorage(sqliteFilePath: string, targetDir: string, options?: Record<string, unknown>): { collectionsMigrated: number; recordsMigrated: number; receiptsMigrated: number };
+export declare function collectOperatorSnapshot(options?: Record<string, unknown>): Promise<Readonly<Record<string, unknown>>>;
+export declare function createOperatorDashboardHandler(options?: Record<string, unknown>): (req: unknown, res: unknown) => Promise<boolean>;
