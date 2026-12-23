@@ -404,3 +404,9 @@ Built-in visual and UI capabilities render zero-dependency HTML and SVG by defau
 - **Navigation, disclosure, and overlays:** `tabs-panel`, `accordion-panel`, `stepper-panel`, `tree-view`, `command-palette`, `dialog-panel`, `action-menu`, and `split-pane`.
 
 See [app-v1.schema.json](app-v1.schema.json) for field-level constraints and [compatibility.md](compatibility.md) for optional client enhancement packs.
+
+
+## Scoped workflow access and intake routing (`SIN-028`)
+
+- Protected workflow `access` supports optional `scopeField` (referencing a declared workflow `textFields` ID for department/team boundaries), `globalReviewRoles` (roles permitted to view and review across all scopes), and `stateReviewRoles` (mapping specific workflow state IDs to required reviewer roles). Self-approval (`actor.id === row.createdBy`) is always blocked on protected workflows.
+- Optional `intakeRouting` (`[{ when: { op, field, value }, state }]`) routes new submissions to a declared non-terminal review state on creation even on protected workflows, without permitting automatic transitions into terminal states.

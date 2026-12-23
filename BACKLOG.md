@@ -10,7 +10,7 @@ Use Northline Spend Desk as the first quality benchmark. Prove the same capabili
 
 ## Current focus
 
-Start with **SIN-028** (v0.6 Northline production pilot). Release `v0.4.0` (Visual Builder) and **SIN-420** (conversational authoring session) are complete (`npm test` `257/257`). Live AI evaluation (**SIN-406**, **SIN-412**, **SIN-405**), customer discovery (**SIN-801**), integration selection (**SIN-701**), and real device checks (**SIN-311**) remain open pending external setup.
+Start with **SIN-029** (v0.6 Northline production pilot). Release `v0.4.0`, **SIN-420**, and **SIN-028** are complete (`npm test` `258/258`). Live AI evaluation (**SIN-406**, **SIN-412**, **SIN-405**), customer discovery (**SIN-801**), integration selection (**SIN-701**), and real device checks (**SIN-311**) remain open pending external setup.
 
 ## How to work through this file
 
@@ -81,7 +81,7 @@ Use SIN-406 for an explicitly configured live provider, SIN-412 for representati
 
 Confirm the team and success criteria under SIN-801 and the purchase order handoff under SIN-701 using the [pilot charter](docs/pilot-charter.md) and [integration spec](docs/pilot-integration-spec.md). Keep the public demo fictional. Run the following in a separate pilot environment after the six transaction blockers are resolved.
 
-- [ ] **SIN-028 Protect submission and approval.** Configure authenticated requesters, department reviewers and finance approvers. Verify department boundaries, standard and escalated routing, rejection of self-approval and a complete actor and decision history.
+- [x] **SIN-028 Protect submission and approval.** Configure authenticated requesters, department reviewers and finance approvers. Verify department boundaries, standard and escalated routing, rejection of self-approval and a complete actor and decision history. *(Added optional actor `scopes`, workflow `access.scopeField`/`globalReviewRoles`/`stateReviewRoles`, and non-terminal `intakeRouting` in [access.mjs](src/access.mjs), [workflow-rules.mjs](src/workflow-rules.mjs), [workflow.mjs](src/capabilities/workflow.mjs), [app-v1.schema.json](docs/app-v1.schema.json), and [app-definition-v1.md](docs/app-definition-v1.md); also fixed `ENOENT` polling race in [server-coordination.test.mjs](test/server-coordination.test.mjs); verified end to end in [pilot-access.test.mjs](test/pilot-access.test.mjs).)*
 - [ ] **SIN-029 Notify reviewers and track overdue work.** Use reusable notification and deadline capabilities. Exercise submission, escalation, the 48-hour deadline and final decision with a test clock. Confirm the intended recipient gets each notification once and resolved work stops generating reminders.
 - [ ] **SIN-712 Connect approval to ERP order creation.** Wire both actual Northline approval transitions to durable delivery through a reusable runtime or host capability. Map supplier, department and USD cents. Verify declined requests create no order and that a restart between approval and dispatch still yields one order with a traceable external ID.
 - [ ] **SIN-713 Track delivery and reconcile failures.** Show the operator the request, release, connection, job, attempts and external result. Rehearse expired credentials, rate limiting and a lost response. Verify authorized replay or reconciliation produces one external record and an audit trail.

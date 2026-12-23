@@ -7,7 +7,23 @@ export function checkedActor(value) {
   if (!value || typeof value.id !== 'string' || !actorPattern.test(value.id) ||
       !Array.isArray(value.roles) || value.roles.length > 32 ||
       value.roles.some(role => typeof role !== 'string' || !rolePattern.test(role))) return null;
-  return Object.freeze({ id: value.id, roles: Object.freeze([...new Set(value.roles)]) });
+  let scopes;
+  if (value.scopes !== undefined) {
+    if (!value.scopes || typeof value.scopes !== 'object' || Array.isArray(value.scopes)) return null;
+    const entries = Object.entries(value.scopes);
+    if (entries.length > 16) return null;
+    const clean = {};
+    for (const [k, v] of entries) {
+      if (!rolePattern.test(k) || typeof v !== 'string' || !v.trim() || v.length > 120) return null;
+      clean[k] = v.trim();
+    }
+    scopes = Object.freeze(clean);
+  }
+  return Object.freeze({
+    id: value.id,
+    roles: Object.freeze([...new Set(value.roles)]),
+    ...(scopes ? { scopes } : {})
+  });
 }
 function roleList(roles, at) {
   list(roles, at);
@@ -23,15 +39,43 @@ export function validateAppAccess(app) {
 }
 export function validateWorkflowAccess(block, at) {
   if (!Object.hasOwn(block, 'access')) return;
-  shape(block.access, ['submitRoles', 'reviewRoles'], at + '.access');
+  shape(block.access, ['submitRoles', 'reviewRoles', 'scopeField', 'globalReviewRoles', 'stateReviewRoles'], at + '.access');
   roleList(block.access.submitRoles, at + '.access.submitRoles');
   roleList(block.access.reviewRoles, at + '.access.reviewRoles');
+  if (Object.hasOwn(block.access, 'scopeField')) {
+    id(block.access.scopeField, at + '.access.scopeField');
+    if (!Array.isArray(block.textFields) || !block.textFields.some(f => f?.id === block.access.scopeField)) {
+      fail(at + '.access.scopeField: must reference a declared workflow text field');
+    }
+  }
+  if (Object.hasOwn(block.access, 'globalReviewRoles')) {
+    roleList(block.access.globalReviewRoles, at + '.access.globalReviewRoles');
+  }
+  if (Object.hasOwn(block.access, 'stateReviewRoles')) {
+    if (!block.access.stateReviewRoles || typeof block.access.stateReviewRoles !== 'object' || Array.isArray(block.access.stateReviewRoles)) {
+      fail(at + '.access.stateReviewRoles: must be an object mapping state IDs to role lists');
+    }
+    const stateIds = new Set((block.states ?? []).map(s => s.id));
+    for (const [stateId, roles] of Object.entries(block.access.stateReviewRoles)) {
+      if (!stateIds.has(stateId)) fail(at + '.access.stateReviewRoles.' + stateId + ': unknown workflow state');
+      roleList(roles, at + '.access.stateReviewRoles.' + stateId);
+    }
+  }
   if (block.durable?.timers) fail(at + ': protected workflows do not support automatic state changes');
+}
+function collectAllReviewRoles(access) {
+  const roles = new Set(access.reviewRoles ?? []);
+  for (const r of access.globalReviewRoles ?? []) roles.add(r);
+  for (const listRoles of Object.values(access.stateReviewRoles ?? {})) {
+    for (const r of listRoles) roles.add(r);
+  }
+  return [...roles];
 }
 export function validateAccessLinks(block, app, at) {
   if (!block.access) return;
   if (!app.access) fail(at + ': protected workflow requires app-level access');
-  if ([...block.access.submitRoles, ...block.access.reviewRoles].some(role => !app.access.writeRoles.includes(role))) {
+  const allRoles = [...block.access.submitRoles, ...collectAllReviewRoles(block.access)];
+  if (allRoles.some(role => !app.access.writeRoles.includes(role))) {
     fail(at + ': workflow roles must be allowed to write this app');
   }
 }
@@ -39,14 +83,38 @@ export const hasRole = (actor, roles) => Boolean(actor && roles.some(role => act
 export const canReadApp = (app, actor) => !app.access || hasRole(actor, app.access.readRoles);
 export const canWriteApp = (app, actor) => !app.access || hasRole(actor, app.access.writeRoles);
 export const canSubmit = (block, actor) => !block.access || hasRole(actor, block.access.submitRoles);
+function matchesScope(block, actor, row) {
+  const field = block.access?.scopeField;
+  if (!field) return true;
+  if (block.access.globalReviewRoles && hasRole(actor, block.access.globalReviewRoles)) return true;
+  const actorScope = actor?.scopes?.[field];
+  const rowScope = row?.values?.[field];
+  return Boolean(actorScope && rowScope && actorScope === rowScope);
+}
 export function canReview(block, actor, row) {
   if (!block.access) return true;
-  return hasRole(actor, block.access.reviewRoles) && typeof row.createdBy === 'string' &&
-    actorPattern.test(row.createdBy) && actor.id !== row.createdBy;
+  if (!actor || typeof row?.createdBy !== 'string' || !actorPattern.test(row.createdBy) || actor.id === row.createdBy) {
+    return false;
+  }
+  const stateRoles = block.access.stateReviewRoles?.[row.state] ?? block.access.reviewRoles;
+  if (!hasRole(actor, stateRoles)) return false;
+  return matchesScope(block, actor, row);
+}
+export function canAnyReview(block, actor) {
+  if (!block?.access) return true;
+  return hasRole(actor, collectAllReviewRoles(block.access));
 }
 export function filterWorkflowRecords(block, rows, actor) {
   if (!block?.access) return rows;
-  if (hasRole(actor, block.access.reviewRoles)) return rows;
-  if (!actor || !hasRole(actor, block.access.submitRoles)) return [];
-  return rows.filter(row => row.createdBy === actor.id);
+  if (!actor) return [];
+  const isGlobal = Boolean(block.access.globalReviewRoles && hasRole(actor, block.access.globalReviewRoles));
+  if (isGlobal) return rows;
+  const isReviewer = canAnyReview(block, actor);
+  const isSubmitter = hasRole(actor, block.access.submitRoles);
+  if (!isReviewer && !isSubmitter) return [];
+  return rows.filter(row => {
+    if (isSubmitter && row.createdBy === actor.id) return true;
+    if (isReviewer) return matchesScope(block, actor, row);
+    return false;
+  });
 }

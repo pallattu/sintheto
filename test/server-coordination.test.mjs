@@ -271,7 +271,13 @@ process.stdin.on('data', chunk => {
   assert.equal((await postForm(originC, actionPath3, { ...approval3, approved: 'yes' })).status, 303);
 
   await waitForCondition(() => {
-    const lease = readJson(leasePath);
+    let lease;
+    try {
+      lease = readJson(leasePath);
+    } catch (error) {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    }
     const rows = readJson(join(dataDir, 'onboarding.provision.json'));
     const current = rows.find(row => row.id === row3.id);
     return lease.workerId === 'worker-c' && current?.state === 'ready' && current?.run?.jobs?.[0]?.status === 'completed';

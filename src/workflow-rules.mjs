@@ -83,6 +83,37 @@ export function validateWorkflowRules(block, at, states) {
   for (const [event, actions] of Object.entries(block.events)) checkActions(actions, at + '.events.' + event);
 }
 
+export function validateIntakeRouting(block, at, states) {
+  if (!Object.hasOwn(block, 'intakeRouting')) return;
+  list(block.intakeRouting, at + '.intakeRouting');
+  const fields = new Set((block.numberFields ?? []).map(f => f.id));
+  const stateMap = new Map((block.states ?? []).map(s => [s.id, s]));
+  for (const [i, rule] of block.intakeRouting.entries()) {
+    const loc = at + '.intakeRouting[' + i + ']';
+    shape(rule, ['when', 'state'], loc);
+    if (!states.has(rule.state)) fail(loc + '.state: unknown workflow state');
+    const target = stateMap.get(rule.state);
+    if (!Array.isArray(target?.next) || !target.next.length) {
+      fail(loc + '.state: intakeRouting cannot target a terminal state');
+    }
+    shape(rule.when, ['op', 'field', 'value'], loc + '.when');
+    if (!numberOps.has(rule.when.op)) fail(loc + '.when.op: unsupported comparison');
+    if (!fields.has(rule.when.field)) fail(loc + '.when.field: must reference a declared number field');
+    if (!finite(rule.when.value)) fail(loc + '.when.value: must be a finite number');
+  }
+}
+
+export function applyIntakeRouting(block, record) {
+  if (!Array.isArray(block.intakeRouting)) return record;
+  for (const rule of block.intakeRouting) {
+    const value = record.values?.[rule.when.field];
+    if (finite(value) && numberOps.get(rule.when.op)(value, rule.when.value)) {
+      return { ...record, state: rule.state };
+    }
+  }
+  return record;
+}
+
 export function readWorkflowNumbers(block, data) {
   const entries = [];
   for (const field of block.numberFields ?? []) {

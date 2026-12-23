@@ -1,4 +1,4 @@
-import { canReview, canSubmit, filterWorkflowRecords, hasRole, validateWorkflowAccess } from '../access.mjs';
+import { canAnyReview, canReview, canSubmit, filterWorkflowRecords, validateWorkflowAccess } from '../access.mjs';
 import { pagePath, walkBlocks } from '../application.mjs';
 import { randomUUID } from 'node:crypto';
 import { workflowTextLimit, workflowTitleLimit } from '../form-limits.mjs';
@@ -11,7 +11,7 @@ import { checkExclusiveActive, readWorkflowReferences, readWorkflowTextFields, v
 import { deadlineMarkup, deadlineMatches, initialDeadline, validateDeadline } from '../workflow-deadline.mjs';
 import { assigneeInput, assignmentField, canChangeAssignment, prepareAssignment, validateAssignment } from '../workflow-assignment.mjs';
 import { reasonLimit, rememberWorkflowStep, validateDecisionActions } from '../workflow-history.mjs';
-import { readWorkflowNumbers, runWorkflowEvent, validateWorkflowRules } from '../workflow-rules.mjs';
+import { applyIntakeRouting, readWorkflowNumbers, runWorkflowEvent, validateIntakeRouting, validateWorkflowRules } from '../workflow-rules.mjs';
 
 import { advanceDurableTimer, deliverDurableReceipts, enterDurableState, isApprovalState, validateDurable } from '../workflow-durable.mjs';
 
@@ -174,7 +174,7 @@ function renderIntake(block, route, { locale, entities, readEntity }, issue) {
 
 export const workflowCapability = {
   validate(block, at) {
-    shape(block, ['type', 'id', 'heading', 'fieldLabel', 'initial', 'states', 'numberFields', 'textFields', 'referenceFields', 'assignment', 'deadline', 'exclusiveActive', 'events', 'durable', 'access', 'pageSize', 'queueFilters', 'compactDecisions', 'decisionActions', 'queuePriority', 'intakePage', 'detailPage'], at);
+    shape(block, ['type', 'id', 'heading', 'fieldLabel', 'initial', 'states', 'numberFields', 'textFields', 'referenceFields', 'assignment', 'deadline', 'exclusiveActive', 'events', 'intakeRouting', 'durable', 'access', 'pageSize', 'queueFilters', 'compactDecisions', 'decisionActions', 'queuePriority', 'intakePage', 'detailPage'], at);
     text(block.heading, at + '.heading');
     if (Object.hasOwn(block, 'pageSize') && (!Number.isInteger(block.pageSize) || block.pageSize < 1 || block.pageSize > 100)) {
       fail(at + ': pageSize must be an integer from 1 to 100');
@@ -203,6 +203,7 @@ export const workflowCapability = {
           block.queuePriority.some(state => !states.has(state))) fail(at + ': queuePriority requires filters and distinct declared states');
     }
     validateWorkflowRules(block, at, states);
+    validateIntakeRouting(block, at, states);
     validateWorkflowTextFields(block, at);
     validateDurable(block, at);
     validateDecisionActions(block, at);
@@ -357,7 +358,7 @@ export const workflowCapability = {
     if (segments.length > 1) return { status: 404, message: 'Route not found.' };
     const [recordId] = segments;
     if (!recordId && !canSubmit(block, actor)) return { status: 403, messageId: 'validation.cannotSubmit', message: 'This account cannot submit requests.' };
-    if (recordId && block.access && !hasRole(actor, block.access.reviewRoles)) return { status: 403, messageId: 'validation.cannotReview', message: 'This account cannot review requests.' };
+    if (recordId && block.access && !canAnyReview(block, actor)) return { status: 403, messageId: 'validation.cannotReview', message: 'This account cannot review requests.' };
     const rows = readRecords();
     let saved;
     if (!recordId) {
@@ -378,11 +379,12 @@ export const workflowCapability = {
       if (Object.keys(values).length) newRow.values = values;
       const result = runWorkflowEvent(block, 'created', newRow, ruleTrace, readEntity);
       if (result.error) return result.error;
-      const conflict = checkExclusiveActive(block, result.record, rows);
+      const routed = applyIntakeRouting(block, result.record);
+      const conflict = checkExclusiveActive(block, routed, rows);
       if (conflict) return { ...conflict, field: block.exclusiveActive.field };
       const at = now();
-      if (block.deadline) result.record.dueAt = initialDeadline(block, at);
-      const entered = enterDurableState(block, result.record, undefined, at);
+      if (block.deadline) routed.dueAt = initialDeadline(block, at);
+      const entered = enterDurableState(block, routed, undefined, at);
       if (entered.error) return entered.error;
       rememberWorkflowStep(block, entered.record, { kind: 'submitted', at, actor });
       rows.push(entered.record);

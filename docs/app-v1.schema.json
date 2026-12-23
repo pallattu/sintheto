@@ -393,12 +393,57 @@
               "items": {
                 "$ref": "#/$defs/id"
               }
+            },
+            "scopeField": {
+              "$ref": "#/$defs/id"
+            },
+            "globalReviewRoles": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "stateReviewRoles": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              }
             }
           },
           "required": [
             "submitRoles",
             "reviewRoles"
           ]
+        },
+        "intakeRouting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "op": { "enum": ["gt", "gte", "lt", "lte", "eq"] },
+                  "field": { "$ref": "#/$defs/id" },
+                  "value": { "type": "number" }
+                },
+                "required": ["op", "field", "value"]
+              },
+              "state": { "$ref": "#/$defs/id" }
+            },
+            "required": ["when", "state"]
+          }
         }
       },
       "required": [
