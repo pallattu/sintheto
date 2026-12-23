@@ -163,6 +163,12 @@ a{color:var(--sin-accent-text);text-underline-offset:.2em}
 .canvas-content[data-presentation="command"] .canvas-app-nav{background:linear-gradient(90deg,var(--sin-text),var(--sin-accent));color:#ffffff;border-color:transparent}
 .canvas-content[data-presentation="command"] .canvas-app-nav-brand,.canvas-content[data-presentation="command"] .canvas-nav-tab{color:#ffffff}
 .canvas-content[data-presentation="command"] .canvas-nav-tab[aria-current="page"]{background:var(--sin-surface);color:var(--sin-text);border-color:transparent}
+.canvas-frame.is-dark .canvas-content[data-presentation="console"] .canvas-app-nav{background:var(--sin-surface);color:var(--sin-text);border-bottom:2px solid var(--sin-accent)}
+.canvas-frame.is-dark .canvas-content[data-presentation="console"] .canvas-app-nav-brand,.canvas-frame.is-dark .canvas-content[data-presentation="console"] .canvas-nav-tab{color:var(--sin-muted)}
+.canvas-frame.is-dark .canvas-content[data-presentation="console"] .canvas-nav-tab[aria-current="page"]{background:var(--sin-accent);color:var(--sin-on-accent)}
+.canvas-frame.is-dark .canvas-content[data-presentation="command"] .canvas-app-nav{background:linear-gradient(90deg,var(--sin-surface),color-mix(in srgb,var(--sin-surface) 84%,var(--sin-accent-surface)));color:var(--sin-text);border-bottom:2px solid var(--sin-accent)}
+.canvas-frame.is-dark .canvas-content[data-presentation="command"] .canvas-app-nav-brand,.canvas-frame.is-dark .canvas-content[data-presentation="command"] .canvas-nav-tab{color:var(--sin-muted)}
+.canvas-frame.is-dark .canvas-content[data-presentation="command"] .canvas-nav-tab[aria-current="page"]{background:var(--sin-accent-surface);color:var(--sin-accent-text);border-color:var(--sin-accent)}
 .canvas-content[data-presentation="editorial"] .canvas-app-header h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:-.02em}
 .canvas-app-nav{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;padding:.45rem .6rem;margin-bottom:.8rem;border:1px solid var(--sin-border);border-radius:.65rem;background:var(--sin-surface)}
 .canvas-app-nav-brand{font-size:.8rem;font-weight:750;margin-inline-end:.35rem;color:var(--sin-text)}

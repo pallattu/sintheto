@@ -555,6 +555,13 @@ export const consoleCss = `
 .console-bar .app-nav-count{background:color-mix(in srgb,var(--sin-canvas) 16%,transparent);border-color:transparent;color:var(--sin-canvas)}
 .console-bar .app-nav-count[data-alert="true"]{background:var(--sin-warning-surface);color:var(--sin-warning-text)}
 .console-bar .app-nav .back-to-apps{border-inline-start-color:color-mix(in srgb,var(--sin-canvas) 24%,transparent)}
+.console-app[data-scheme="dark"] .console-bar{background:var(--sin-navigation-surface,var(--sin-surface));color:var(--sin-text)}
+.console-app[data-scheme="dark"] .console-bar .app-identity{color:var(--sin-text)}
+.console-app[data-scheme="dark"] .console-bar .app-nav a{color:var(--sin-muted)}
+.console-app[data-scheme="dark"] .console-bar .app-nav a:hover{background:var(--sin-accent-surface);color:var(--sin-accent-text)}
+.console-app[data-scheme="dark"] .console-bar .app-nav a[aria-current="page"]{background:var(--sin-accent);color:var(--sin-on-accent)}
+.console-app[data-scheme="dark"] .console-bar .app-nav-count{background:var(--sin-canvas);border-color:var(--sin-border);color:var(--sin-muted)}
+.console-app[data-scheme="dark"] .console-bar .app-nav .back-to-apps{border-inline-start-color:var(--sin-border)}
 .console-app main{inline-size:min(100%,84rem);width:100%;margin-inline:auto;padding-block:clamp(1.15rem,2.5vw,1.9rem) 3.5rem}
 .console-app .app-page-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;margin-block-end:1rem;padding-block-end:.7rem;border-block-end:2px solid var(--sin-border)}
 .console-app h1{font-size:clamp(1.38rem,1.05rem + 1.2vw,1.95rem);letter-spacing:-.028em}
@@ -577,6 +584,13 @@ export const commandCss = `
 .command-bar .app-nav-count{background:color-mix(in srgb,var(--sin-canvas) 18%,transparent);border-color:transparent;color:var(--sin-canvas)}
 .command-bar .app-nav a[aria-current="page"] .app-nav-count:not([data-alert="true"]){background:var(--sin-accent-surface);color:var(--sin-accent-text)}
 .command-bar .app-nav .back-to-apps{border-inline-start-color:color-mix(in srgb,var(--sin-canvas) 24%,transparent)}
+.command-app[data-scheme="dark"] .command-bar{background:linear-gradient(90deg,var(--sin-navigation-surface,var(--sin-surface)) 0%,color-mix(in srgb,var(--sin-navigation-surface,var(--sin-surface)) 84%,var(--sin-accent-surface)) 100%);color:var(--sin-text)}
+.command-app[data-scheme="dark"] .command-bar .app-identity{color:var(--sin-text)}
+.command-app[data-scheme="dark"] .command-bar .app-nav a{color:var(--sin-muted)}
+.command-app[data-scheme="dark"] .command-bar .app-nav a:hover{background:var(--sin-accent-surface);color:var(--sin-accent-text)}
+.command-app[data-scheme="dark"] .command-bar .app-nav a[aria-current="page"]{background:var(--sin-accent-surface);color:var(--sin-accent-text);box-shadow:inset 0 0 0 1px var(--sin-accent)}
+.command-app[data-scheme="dark"] .command-bar .app-nav-count{background:var(--sin-canvas);border-color:var(--sin-border);color:var(--sin-muted)}
+.command-app[data-scheme="dark"] .command-bar .app-nav .back-to-apps{border-inline-start-color:var(--sin-border)}
 .command-app main{inline-size:min(100%,94rem);width:100%;margin-inline:auto;padding-block:clamp(1.15rem,2.6vw,2rem) 3.5rem;container:command-main / inline-size}
 .command-app .app-page-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;margin-block-end:1.1rem;padding-block-end:.75rem;border-block-end:1px solid var(--sin-border)}
 .command-app h1{font-size:clamp(1.45rem,1.05rem + 1.3vw,2.05rem);letter-spacing:-.03em}

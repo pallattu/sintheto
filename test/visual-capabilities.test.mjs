@@ -52,6 +52,26 @@ test('board, console, and command presentation shells validate and render distin
     assert.match(html, new RegExp('class="app-body ' + bodyClass + '"'));
     assert.match(html, new RegExp('<header class="' + headerClass + '">'));
   }
+
+  for (const [themeLabel, themeSpec] of [['midnight', 'midnight'], ['pulse-portal', flagshipThemes['pulse-portal']]]) {
+    const darkServer = createAppServer({
+      registry,
+      storage: createMemoryStorage(),
+      theme: themeSpec,
+      getDefinitions: () => ({ apps, errors: [] })
+    });
+    await once(darkServer.listen(0, '127.0.0.1'), 'listening');
+    t.after(() => new Promise(done => darkServer.close(done)));
+    const darkOrigin = 'http://127.0.0.1:' + darkServer.address().port;
+    const consoleHtml = await (await fetch(darkOrigin + '/shell-console')).text();
+    assert.match(consoleHtml, /data-scheme="dark"/, themeLabel + ' console scheme');
+    assert.match(consoleHtml, /\.console-app\[data-scheme="dark"\] \.console-bar\{background:var\(--sin-navigation-surface,var\(--sin-surface\)\);color:var\(--sin-text\)\}/);
+    assert.match(consoleHtml, /\.console-app\[data-scheme="dark"\] \.console-bar \.app-nav a\[aria-current="page"\]\{background:var\(--sin-accent\);color:var\(--sin-on-accent\)\}/);
+    const commandHtml = await (await fetch(darkOrigin + '/shell-command')).text();
+    assert.match(commandHtml, /data-scheme="dark"/, themeLabel + ' command scheme');
+    assert.match(commandHtml, /\.command-app\[data-scheme="dark"\] \.command-bar\{background:linear-gradient\(90deg,var\(--sin-navigation-surface,var\(--sin-surface\)\)/);
+    assert.match(commandHtml, /\.command-app\[data-scheme="dark"\] \.command-bar \.app-nav a\[aria-current="page"\]\{background:var\(--sin-accent-surface\);color:var\(--sin-accent-text\)/);
+  }
 });
 
 test('visual capabilities validate links, reject invalid bindings, and render zero-dependency SSR fallbacks', async t => {

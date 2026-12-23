@@ -39,7 +39,7 @@ export function page(title, content, scripts = [], theme = defaultTheme, locale 
   return '<!doctype html><html lang="' + esc(locale.lang) + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) +
     '</title><style>' + stylesheet + '</style></head><body class="app-body' + layout + '" data-typography="' + theme.typography +
     '" data-density="' + theme.density + '" style="color-scheme:' + theme.scheme + ';' + tokenCss(theme.tokens) +
-    '"><a class="skip-link" href="#main-content">' + esc(msg('chrome.skipToContent')) + '</a>' + navigation +
+    '" data-scheme="' + theme.scheme + '"><a class="skip-link" href="#main-content">' + esc(msg('chrome.skipToContent')) + '</a>' + navigation +
     '<main' + fallbackTarget + '>' + content + '</main>' + scripts.map(path => '<script type="module" src="' + esc(path) + '"></script>').join('') + '</body></html>';
 }
 export function index(definitions) {
