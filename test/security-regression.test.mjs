@@ -24,6 +24,8 @@ import { createWorkspaceAdmin } from '../src/workspace-admin.mjs';
 import { computePackTreeDigest, signPack, verifyPackSignature } from '../src/pack-signing.mjs';
 import { loadShareablePack } from '../src/pack-registry.mjs';
 import { createPackInstallManager } from '../src/pack-lifecycle.mjs';
+import { approveRelease, releaseDefinitions, stageRelease } from '../src/releases.mjs';
+import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
 import { createServer } from 'node:http';
 
 function rawRequest(port, path, { method = 'GET', headers = {}, body = '' } = {}) {
@@ -715,4 +717,74 @@ test('SIN-530: pack tree digest and Ed25519 signing catch .mjs tampering before 
     trustedPublicKeys,
     requireSigned: true
   }), /signature verification|treeDigest/i);
+});
+
+test('SIN-531: Ed25519 release signing enforces distinct operator keys and verifies attestations on load', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin531-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+
+  const draftsDir = join(scratch, 'drafts');
+  const releaseDir = join(scratch, 'releases');
+  await mkdir(draftsDir, { recursive: true });
+  await writeFile(join(draftsDir, 'app.json'), JSON.stringify({
+    version: 1, id: 'signed-app', title: 'Signed App', blocks: [{ type: 'text', heading: 'Hi', body: 'Safe' }]
+  }));
+
+  const registry = createBuiltinRegistry();
+  const keyA = generateKeyPairSync('ed25519');
+  const keyB = generateKeyPairSync('ed25519');
+  const trustedOperatorKeys = { 'op-key-a': keyA.publicKey, 'op-key-b': keyB.publicKey };
+
+  const staged = await stageRelease({
+    drafts: draftsDir,
+    directory: releaseDir,
+    registry,
+    resolveOperator: () => ({ uid: 1001, username: 'alice' }),
+    operatorKey: { keyId: 'op-key-a', privateKey: keyA.privateKey },
+    requireSignedApprovals: true
+  });
+
+  // Same signing key rejected even if UID differs
+  await assert.rejects(() => approveRelease({
+    reviewId: staged.id,
+    directory: releaseDir,
+    registry,
+    resolveOperator: () => ({ uid: 1002, username: 'bob' }),
+    operatorKey: { keyId: 'op-key-a', privateKey: keyA.privateKey },
+    trustedOperatorKeys,
+    requireSignedApprovals: true
+  }), /distinct|different operator signing key/i);
+
+  // Distinct key approves cleanly
+  await approveRelease({
+    reviewId: staged.id,
+    directory: releaseDir,
+    registry,
+    resolveOperator: () => ({ uid: 1002, username: 'bob' }),
+    operatorKey: { keyId: 'op-key-b', privateKey: keyB.privateKey },
+    trustedOperatorKeys,
+    requireSignedApprovals: true
+  });
+
+  const defs = await releaseDefinitions({
+    directory: releaseDir,
+    registry,
+    cache: false,
+    trustedOperatorKeys,
+    requireSignedApprovals: true
+  })();
+  assert.equal(defs.apps.get('signed-app').title, 'Signed App');
+
+  // Forged attestation rejected on load
+  const ledgerPath = join(releaseDir, 'releases.json');
+  const ledger = JSON.parse(await readFile(ledgerPath, 'utf8'));
+  ledger.attestations[ledger.active].approverSignature.sig = Buffer.from('forged-sig').toString('base64');
+  await writeFile(ledgerPath, JSON.stringify(ledger, null, 2));
+  await assert.rejects(() => releaseDefinitions({
+    directory: releaseDir,
+    registry,
+    cache: false,
+    trustedOperatorKeys,
+    requireSignedApprovals: true
+  })(), /signature verification/i);
 });

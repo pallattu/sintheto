@@ -511,6 +511,8 @@ export interface StageReleaseOptions {
   registry: CapabilityRegistry;
   storage?: ReadOnlyStorage;
   resolveOperator?: () => ReleaseOperator;
+  operatorKey?: { keyId: string; privateKey: unknown } | null;
+  requireSignedApprovals?: boolean;
   strictPin?: boolean;
 }
 
@@ -520,6 +522,9 @@ export interface ApproveReleaseOptions {
   registry: CapabilityRegistry;
   storage?: ReadOnlyStorage;
   resolveOperator?: () => ReleaseOperator;
+  operatorKey?: { keyId: string; privateKey: unknown } | null;
+  trustedOperatorKeys?: Record<string, unknown> | Map<string, unknown> | null;
+  requireSignedApprovals?: boolean;
   strictPin?: boolean;
 }
 
@@ -549,6 +554,8 @@ export interface CheckRuntimeUpgradeOptions {
   registry: CapabilityRegistry;
   storage?: ReadOnlyStorage;
   strictPin?: boolean;
+  trustedOperatorKeys?: Record<string, unknown> | Map<string, unknown> | null;
+  requireSignedApprovals?: boolean;
 }
 
 export interface RuntimeUpgradeReport {
@@ -573,6 +580,8 @@ export interface ReleaseDefinitionsOptions {
   cache?: boolean;
   recordStore?: string;
   strictPin?: boolean;
+  trustedOperatorKeys?: Record<string, unknown> | Map<string, unknown> | null;
+  requireSignedApprovals?: boolean;
 }
 
 export interface StudioTargetSpecification {

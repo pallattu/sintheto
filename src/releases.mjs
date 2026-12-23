@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createPublicKey, randomUUID, sign as edSign, verify as edVerify } from 'node:crypto';
 import { mkdir, open, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { userInfo } from 'node:os';
@@ -27,6 +27,100 @@ const effectiveOperator = resolve => {
 };
 const snapshotValid = entry => typeof entry?.id === 'string' && digestPattern.test(entry.id) && Array.isArray(entry.definitions) &&
   entry.definitions.length && entry.pin && fingerprint({ definitions: entry.definitions, pin: entry.pin }) === entry.id;
+
+function lookupOperatorPublicKey(trustedOperatorKeys, keyId) {
+  if (!trustedOperatorKeys || typeof keyId !== 'string' || !keyId) return null;
+  if (trustedOperatorKeys instanceof Map) return trustedOperatorKeys.get(keyId) ?? null;
+  if (typeof trustedOperatorKeys === 'object' && Object.hasOwn(trustedOperatorKeys, keyId)) {
+    return trustedOperatorKeys[keyId];
+  }
+  return null;
+}
+
+function signOperatorPayload(operatorKey, payload) {
+  if (!operatorKey || typeof operatorKey.keyId !== 'string' || !operatorKey.keyId.trim() || !operatorKey.privateKey) {
+    throw new TypeError('operatorKey must include a non-empty keyId and Ed25519 privateKey.');
+  }
+  const sig = edSign(null, Buffer.from(JSON.stringify(payload), 'utf8'), operatorKey.privateKey);
+  return { keyId: operatorKey.keyId.trim(), sig: sig.toString('base64') };
+}
+
+function verifyOperatorSignature(signatureEntry, payload, trustedOperatorKeys, label) {
+  if (!signatureEntry || typeof signatureEntry.keyId !== 'string' || typeof signatureEntry.sig !== 'string') {
+    throw new Error('Missing Ed25519 ' + label + ' signature on release.');
+  }
+  const rawPub = lookupOperatorPublicKey(trustedOperatorKeys, signatureEntry.keyId);
+  if (!rawPub) {
+    throw new Error('Untrusted operator signing keyId for ' + label + ': ' + signatureEntry.keyId);
+  }
+  const pubKey = typeof rawPub === 'string' || Buffer.isBuffer(rawPub) ? createPublicKey(rawPub) : rawPub;
+  let ok = false;
+  try {
+    ok = edVerify(null, Buffer.from(JSON.stringify(payload), 'utf8'), pubKey, Buffer.from(signatureEntry.sig, 'base64'));
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    throw new Error('Ed25519 ' + label + ' signature verification failed.');
+  }
+  return true;
+}
+
+function stagePayload(pending) {
+  return {
+    kind: 'stage',
+    reviewId: pending.id,
+    type: pending.type,
+    releaseId: pending.target.id,
+    previous: pending.previous,
+    preparedBy: pending.preparedBy,
+    preparedAt: pending.preparedAt
+  };
+}
+
+function approvePayload(attestation) {
+  return {
+    kind: 'approve',
+    reviewId: attestation.reviewId,
+    type: attestation.type,
+    releaseId: attestation.releaseId,
+    previous: attestation.previous,
+    preparedBy: attestation.preparedBy,
+    approver: attestation.approver
+  };
+}
+
+function verifyReleaseAttestation(ledger, releaseId, trustedOperatorKeys, requireSignedApprovals) {
+  if (!requireSignedApprovals && !trustedOperatorKeys) return;
+  const attestation = ledger.attestations && Object.hasOwn(ledger.attestations, releaseId)
+    ? ledger.attestations[releaseId]
+    : null;
+  if (!attestation) {
+    throw new Error('Release ' + releaseId + ' is missing dual-control Ed25519 attestation.');
+  }
+  if (!trustedOperatorKeys) {
+    throw new Error('trustedOperatorKeys are required to verify signed release approvals.');
+  }
+  if (!attestation.preparedSignature?.keyId || !attestation.approverSignature?.keyId) {
+    throw new Error('Release attestation must include both preparer and approver signatures.');
+  }
+  if (attestation.preparedSignature.keyId === attestation.approverSignature.keyId) {
+    throw new Error('Release preparer and approver must use distinct operator signing keys.');
+  }
+  if (attestation.preparedBy?.uid === attestation.approver?.uid) {
+    throw new Error('Release preparer and approver must be distinct host accounts.');
+  }
+  verifyOperatorSignature(attestation.preparedSignature, {
+    kind: 'stage',
+    reviewId: attestation.reviewId,
+    type: attestation.type,
+    releaseId: attestation.releaseId,
+    previous: attestation.previous,
+    preparedBy: attestation.preparedBy,
+    preparedAt: attestation.preparedAt
+  }, trustedOperatorKeys, 'preparer');
+  verifyOperatorSignature(attestation.approverSignature, approvePayload(attestation), trustedOperatorKeys, 'approver');
+}
 
 function runtimePin(registry) {
   const catalog = exportCatalog(registry);
@@ -366,10 +460,23 @@ export async function publishRelease({ drafts, directory, registry, storage, str
 }
 
 // resolveOperator belongs to trusted host code. The CLI never accepts an actor from arguments or environment.
-export async function stageRelease({ drafts, rollbackId, directory, registry, storage, resolveOperator = localIdentity, strictPin = false }) {
+export async function stageRelease({
+  drafts,
+  rollbackId,
+  directory,
+  registry,
+  storage,
+  resolveOperator = localIdentity,
+  operatorKey = null,
+  requireSignedApprovals = false,
+  strictPin = false
+}) {
   if ((drafts === undefined) === (rollbackId === undefined) || (rollbackId !== undefined &&
       (typeof rollbackId !== 'string' || !digestPattern.test(rollbackId)))) {
     throw new Error('Choose a drafts directory or a full rollback release ID.');
+  }
+  if (requireSignedApprovals && !operatorKey) {
+    throw new Error('Signed release approvals require operatorKey when staging.');
   }
   const preparedBy = effectiveOperator(resolveOperator), pin = runtimePin(registry);
   let result;
@@ -382,25 +489,68 @@ export async function stageRelease({ drafts, rollbackId, directory, registry, st
     checkTarget(ledger, target, pin, registry, storage, { strictPin });
     ledger.reviewRequired = true;
     const supersedes = ledger.pending?.id;
-    ledger.pending = { id: randomUUID(), type, target, previous: ledger.active, preparedBy,
+    const pending = { id: randomUUID(), type, target, previous: ledger.active, preparedBy,
       preparedAt: new Date().toISOString(), ...(storage ? { dataChecked: true } : {}) };
+    if (operatorKey) {
+      pending.preparedSignature = signOperatorPayload(operatorKey, stagePayload(pending));
+    }
+    ledger.pending = pending;
     recordOperation(ledger, 'stage-' + type, target.id, { id: ledger.pending.id, preparedBy,
-      preparedAt: ledger.pending.preparedAt, ...(supersedes ? { supersedes } : {}) });
+      preparedAt: ledger.pending.preparedAt, ...(supersedes ? { supersedes } : {}),
+      ...(pending.preparedSignature ? { preparedSignature: pending.preparedSignature } : {}) });
     result = reviewSummary(ledger.pending);
     return true;
   });
   return result;
 }
 
-export async function approveRelease({ reviewId, directory, registry, storage, resolveOperator = localIdentity, strictPin = false }) {
+export async function approveRelease({
+  reviewId,
+  directory,
+  registry,
+  storage,
+  resolveOperator = localIdentity,
+  operatorKey = null,
+  trustedOperatorKeys = null,
+  requireSignedApprovals = false,
+  strictPin = false
+}) {
   if (typeof reviewId !== 'string' || !reviewPattern.test(reviewId)) throw new Error('Use the full release review ID.');
+  if (requireSignedApprovals && !operatorKey) {
+    throw new Error('Signed release approvals require operatorKey when approving.');
+  }
   const approver = effectiveOperator(resolveOperator), pin = runtimePin(registry);
   return editLedger(directory, ledger => {
     const pending = ledger.pending;
     if (pending?.id !== reviewId) throw new Error('Release review is missing or no longer current.');
     if (pending.preparedBy.uid === approver.uid) throw new Error('A different host account must approve this release.');
+    if (operatorKey && pending.preparedSignature?.keyId === operatorKey.keyId) {
+      throw new Error('A different operator signing key must approve this release.');
+    }
+    if (requireSignedApprovals || trustedOperatorKeys) {
+      if (!trustedOperatorKeys) throw new Error('trustedOperatorKeys are required to verify staged release signature.');
+      verifyOperatorSignature(pending.preparedSignature, stagePayload(pending), trustedOperatorKeys, 'preparer');
+    }
     checkTarget(ledger, pending.target, pin, registry, storage, { strictPin });
     const review = { id: pending.id, preparedBy: pending.preparedBy, preparedAt: pending.preparedAt, approver };
+    if (pending.preparedSignature) review.preparedSignature = pending.preparedSignature;
+    if (operatorKey) {
+      const attestation = {
+        reviewId: pending.id,
+        type: pending.type,
+        releaseId: pending.target.id,
+        previous: pending.previous,
+        preparedBy: pending.preparedBy,
+        preparedAt: pending.preparedAt,
+        approver,
+        ...(pending.preparedSignature ? { preparedSignature: pending.preparedSignature } : {})
+      };
+      const approverSignature = signOperatorPayload(operatorKey, approvePayload(attestation));
+      attestation.approverSignature = approverSignature;
+      review.approverSignature = approverSignature;
+      ledger.attestations ??= Object.create(null);
+      ledger.attestations[pending.target.id] = attestation;
+    }
     if (!activate(ledger, pending.target, pending.type, review)) throw new Error('The reviewed release is already active.');
     delete ledger.pending;
     return true;
@@ -440,13 +590,14 @@ export async function releaseStatus(directory) {
   };
 }
 
-export async function checkRuntimeUpgrade({ directory, registry, storage, strictPin = false }) {
+export async function checkRuntimeUpgrade({ directory, registry, storage, strictPin = false, trustedOperatorKeys = null, requireSignedApprovals = false }) {
   if (storage !== undefined && typeof storage.read !== 'function') {
     throw new TypeError('storage must provide a read function.');
   }
   const ledger = await openLedger(directory);
   const release = activeRelease(ledger);
   if (!release) throw new Error('No release is published in ' + directory);
+  verifyReleaseAttestation(ledger, release.id, trustedOperatorKeys, requireSignedApprovals);
   const currentPin = runtimePin(registry);
   const pinCheck = evaluateReleasePin(release.pin, currentPin, { strictPin });
   const appChecks = [];
@@ -488,7 +639,7 @@ export async function checkRuntimeUpgrade({ directory, registry, storage, strict
   };
 }
 
-export function releaseDefinitions({ directory, registry, cache = true, recordStore, strictPin = false }) {
+export function releaseDefinitions({ directory, registry, cache = true, recordStore, strictPin = false, trustedOperatorKeys = null, requireSignedApprovals = false }) {
   const pin = runtimePin(registry);
   const build = ledger => {
     if (ledger.recordStore && recordStore !== undefined && recordStore !== ledger.recordStore) {
@@ -496,6 +647,7 @@ export function releaseDefinitions({ directory, registry, cache = true, recordSt
     }
     const release = activeRelease(ledger);
     if (!release) throw new Error('No release is published. Approve the staged release first.');
+    verifyReleaseAttestation(ledger, release.id, trustedOperatorKeys, requireSignedApprovals);
     const { apps, pinCheck } = checkedReleaseState(release, pin, registry, { strictPin });
     return { apps, errors: [], releaseId: release.id, pinCheck };
   };
