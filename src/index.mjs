@@ -37,3 +37,4 @@ export {
 } from './pack-registry.mjs';
 export { analyzeBriefAmbiguities, createConversationalAuthoringSession } from './conversational-authoring.mjs';
 export { createNotificationDispatcher } from './notifications.mjs';
+export { amountToCents, createWorkflowDeliveryBridge } from './workflow-effects.mjs';

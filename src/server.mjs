@@ -241,7 +241,7 @@ export function attachAppRuntime(server, options) {
     previewReview, reviewPath = previewPath, appPrefix = '', publicOrigin, studioRoutes, mountStudio, sharedBlueprints = [],
     authenticate, requireIdentity = false, maxRequests = Infinity,
     requestTimeoutMs: rawRequestTimeoutMs = Infinity, workerTimeoutMs: rawWorkerTimeoutMs = Infinity,
-    writeAudit, onDiagnostic
+    writeAudit, onDiagnostic, onWorkflowTransition
   } = options;
   const requestTimeoutMs = validateTimeout(rawRequestTimeoutMs, 'requestTimeoutMs');
   const workerTimeoutMs = validateTimeout(rawWorkerTimeoutMs, 'workerTimeoutMs');
@@ -565,6 +565,15 @@ export function attachAppRuntime(server, options) {
         }
         const locale = localize(app, req.headers['accept-language']);
         return sendProblem(res, result.status, locale.error(result), { ...(previewReview ? appHeaders : {}), 'content-language': locale.lang, vary: 'Accept-Language' }, locale, actionReturn);
+      }
+      if (block.type === 'workflow' && result?.transition && typeof onWorkflowTransition === 'function') {
+        await raceSignal(onWorkflowTransition({
+          appId,
+          workflowId: block.id,
+          releaseId: definitions.releaseId ?? null,
+          actor,
+          ...result.transition
+        }), controller.signal);
       }
       if (writeAudit) {
         try {

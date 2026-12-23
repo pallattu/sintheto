@@ -361,6 +361,7 @@ export const workflowCapability = {
     if (recordId && block.access && !canAnyReview(block, actor)) return { status: 403, messageId: 'validation.cannotReview', message: 'This account cannot review requests.' };
     const rows = readRecords();
     let saved;
+    let transition = null;
     if (!recordId) {
       if (block.assignment && (data.has(block.assignment.field) || data.has(assigneeInput))) {
         return { status: 422, messageId: 'validation.assignFromQueue', message: 'Assign the request from the queue after submitting it.' };
@@ -439,6 +440,7 @@ export const workflowCapability = {
       if (block.access) {
         row.lastDecision = { actorId: actor.id, at: new Date(at).toISOString(), from: current.id, to: row.state };
       }
+      transition = { from: current.id, to: row.state, decision: named?.id ?? null, record: structuredClone(row) };
       saved = row;
     }
     saveRecords(rows);
@@ -448,9 +450,9 @@ export const workflowCapability = {
       const returnQuery = recordId ? query : undefined; // Intake leaves queue filters behind.
       const visible = visibleQueue(block, orderedQueue(block, filterWorkflowRecords(block, rows, actor),
         queueFilters(block, returnQuery), now()), returnQuery).rows.some(record => record.id === saved.id);
-      return { focus: visible || !block.queueFilters ? recordAnchor(block, saved.id) : queueAnchor(block), confirmation };
+      return { focus: visible || !block.queueFilters ? recordAnchor(block, saved.id) : queueAnchor(block), confirmation, ...(transition ? { transition } : {}) };
     }
-    return { confirmation };
+    return { confirmation, ...(transition ? { transition } : {}) };
   },
   tick(block, { now, readRecords, saveRecords, readEntity, writeReceipt }) {
     if (!block.durable) return;

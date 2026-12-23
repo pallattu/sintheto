@@ -398,6 +398,16 @@ export interface AppServerBaseOptions {
   workerTimeoutMs?: number;
   writeAudit?: (event: ActionAuditEvent) => unknown;
   onDiagnostic?: (event: Readonly<DiagnosticEvent>) => unknown;
+  onWorkflowTransition?: (event: {
+    appId: string;
+    workflowId: string;
+    releaseId: string | null;
+    actor: Actor | null;
+    from: string;
+    to: string;
+    decision: string | null;
+    record: Record<string, unknown>;
+  }) => unknown;
 }
 
 export type AppServerDefinitionsSource =
@@ -2008,4 +2018,8 @@ export declare function createNotificationDispatcher(options: {
   notifyDecision: (input: Record<string, unknown>) => Promise<Array<Record<string, unknown>>>;
   scanOverdueReminders: (input: Record<string, unknown>) => Promise<Array<Record<string, unknown>>>;
   sentCount: () => number;
+};
+export declare function amountToCents(amount: number | string, currency?: string): number;
+export declare function createWorkflowDeliveryBridge(options: Record<string, unknown>): {
+  handleTransition: (event: Record<string, unknown>) => Record<string, unknown>;
 };
