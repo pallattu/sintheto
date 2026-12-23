@@ -7,6 +7,7 @@
 - Keep application definitions declarative: compose reusable runtime capabilities instead of generating or writing source code for individual apps.
 - Run `npm test` before committing runtime changes.
 - Run `node src/cli.mjs validate ./apps` after editing any blueprint in `apps/`.
+- After pushing changes to `origin/main`, always check the triggered GitHub Actions runs (`gh run list` / `gh run watch`) and verify that every workflow (`Release verification`, `Publish to npm`, `Deploy Demo to GitHub Pages`) finishes with `success` before considering the work done. If any workflow fails, inspect the logs (`gh run view <id> --log-failed`), fix the cause, push the fix, and verify the new runs pass.
 
 ## Runtime dependencies
 

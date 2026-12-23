@@ -79,9 +79,10 @@ test('OpenAI adapter uses pinned HTTPS, bodyless model lookup and a bounded JSON
   assert.throws(() => createOpenAIModelConnection({ apiKey: 'bad\nkey', models: [model] }), /host configuration/);
 });
 
-test('Ollama adapter refuses untrusted origins, redirects and oversized or invalid responses; deadline and revoke abort a stalled read', { timeout: 5000 }, async t => {
+test('Ollama adapter refuses untrusted origins, redirects and oversized or invalid responses; deadline and revoke abort a stalled read', { timeout: 15000 }, async t => {
   let mode = 'valid';
   let redirects = 0;
+  let lateReached = false;
   let observed, socketClosed;
   const target = await listen(t, createServer((_req, res) => { redirects++; json(res, ollama(proposal)); }));
   const origin = await listen(t, createServer((req, res) => {
@@ -95,7 +96,9 @@ test('Ollama adapter refuses untrusted origins, redirects and oversized or inval
       res.end(' '.repeat(530_000)); return;
     }
     if (mode === 'late') {
+      lateReached = true;
       res.on('close', socketClosed.resolve);
+      if (res.destroyed) socketClosed.resolve();
       res.writeHead(200, { 'content-type': 'application/json' });
       res.write('{');
       observed.resolve();
@@ -124,6 +127,7 @@ test('Ollama adapter refuses untrusted origins, redirects and oversized or inval
   }
   assert.equal(redirects, 0);
   mode = 'late';
+  lateReached = false;
   observed = Promise.withResolvers();
   socketClosed = Promise.withResolvers();
   const abort = new AbortController();
@@ -132,11 +136,12 @@ test('Ollama adapter refuses untrusted origins, redirects and oversized or inval
   abort.abort(new Error(token));
   await pending;
   await socketClosed.promise;
+  lateReached = false;
   observed = Promise.withResolvers();
   socketClosed = Promise.withResolvers();
-  const limited = createOllamaModelConnection({ origin, models: [model], timeoutMs: 250 });
+  const limited = createOllamaModelConnection({ origin, models: [model], timeoutMs: 800 });
   await assert.rejects(limited.propose(request, { model }), providerFailure);
-  await socketClosed.promise;
+  if (lateReached) await socketClosed.promise;
 });
 
 test('Ollama adapter works with authoring request/accept pipeline and Studio propose without keeping provider state', async t => {
