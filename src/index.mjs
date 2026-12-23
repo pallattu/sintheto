@@ -43,3 +43,4 @@ export { capturePilotBackup, restorePilotBackup } from './pilot-recovery.mjs';
 export { createSqliteStorage, migrateFileStorageToSqlite, migrateSqliteToFileStorage } from './storage-sqlite.mjs';
 export { collectOperatorSnapshot, createOperatorDashboardHandler } from './operator-dashboard.mjs';
 export { createUsageTracker } from './usage-metrics.mjs';
+export { createPackInstallManager } from './pack-lifecycle.mjs';
