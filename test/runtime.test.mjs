@@ -578,6 +578,8 @@ test('built-in and flagship themes meet text, control and keyboard focus contras
     for (const match of sheet.matchAll(/letter-spacing:\s*(-?0?\.\d+)em/g)) {
       assert.ok(Number(match[1]) >= -0.04, label + ': letter-spacing too tight ' + match[1]);
     }
+    assert.match(sheet, /prefers-reduced-motion:reduce/, label + ': includes reduced-motion guard');
+    assert.doesNotMatch(sheet, /filter:brightness/, label + ': avoids filter brightness hover');
   }
   const luminance = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
     .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)

@@ -66,8 +66,10 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .app-body :is(input,select,textarea,button){max-width:100%;font:inherit}
 .app-body :is(input:not([type=checkbox],[type=radio],[type=hidden],[class*="pui-"]),select:not([class*="pui-"]),textarea:not([class*="pui-"])){min-width:0;width:100%;min-height:2.65rem;padding:.52rem .68rem;border:1px solid var(--sin-input-border);border-radius:var(--sin-control-radius);background:var(--sin-surface);color:var(--sin-text)}
 .app-body :is(input[type=checkbox],input[type=radio]){width:1.05em;height:1.05em;margin:0;vertical-align:middle;accent-color:var(--sin-accent)}
-.app-body button:not([class*="pui-"]){min-height:2.65rem;padding:.52rem .92rem;border:1px solid var(--sin-accent);border-radius:var(--sin-control-radius);background:var(--sin-accent-surface);color:var(--sin-accent-text);font-size:.88rem;font-weight:700;cursor:pointer}
-.app-body button:not([class*="pui-"]):hover{box-shadow:inset 0 0 0 1px var(--sin-accent)}
+.app-body button:not([class*="pui-"]){min-height:2.65rem;padding:.52rem .92rem;border:1px solid var(--sin-input-border);border-radius:var(--sin-control-radius);background:var(--sin-surface);color:var(--sin-text);font-size:.88rem;font-weight:700;cursor:pointer;transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .08s ease}
+.app-body button:not([class*="pui-"]):hover:not(:disabled){border-color:var(--sin-accent);background:var(--sin-accent-surface);color:var(--sin-accent-text)}
+.app-body button:not([class*="pui-"]):active:not(:disabled){transform:translateY(1px)}
+.app-body button:not([class*="pui-"]):disabled{opacity:.5;cursor:not-allowed}
 .app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:.8rem}
 .app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) label:not([class*="pui-"]){display:grid;gap:.3rem;min-width:0;color:var(--sin-text);font-size:.86rem;font-weight:600}
 .app-body .entity-entry label.entity-checkbox{display:inline-flex;align-items:center;gap:.45rem;grid-column:1/-1}
@@ -79,7 +81,8 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .app-body .workflow-confirmation{flex:1 0 100%;margin:0 0 .35rem;padding:.55rem .8rem;border-inline-start:.25rem solid var(--sin-success-text);border-radius:.35rem;color:var(--sin-text);background:var(--sin-success-surface);font-weight:600}
 .app-page-heading>.workflow-confirmation{margin-top:.8rem}
 .app-body .workflow-form-error{padding:.7rem .85rem;border:1px solid var(--sin-danger-text);border-radius:.65rem;color:var(--sin-danger-text);background:var(--sin-danger-surface)}
-.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form)>button,.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) button[type="submit"]{justify-self:start;background:var(--sin-accent);color:var(--sin-on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(15,23,42,.12);transition:background-color .14s ease,box-shadow .14s ease}
+.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form)>button,.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) button[type="submit"]{justify-self:start;border-color:var(--sin-accent);background:var(--sin-accent);color:var(--sin-on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(15,23,42,.12);transition:background-color .14s ease,box-shadow .14s ease,transform .08s ease}
+.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form)>button:hover:not(:disabled),.app-body :is(.workflow-entry,.entity-entry,.entity-controls,.entity-detail form) button[type="submit"]:hover:not(:disabled){background:color-mix(in srgb,var(--sin-accent) 88%,var(--sin-text));border-color:color-mix(in srgb,var(--sin-accent) 88%,var(--sin-text));color:var(--sin-on-accent)}
 .app-body .workflow-entry{margin:0 0 1.25rem}
 .workflow-entry+.empty-state,.entity-entry+.empty-state{margin-top:1rem}
 .workflow-rows,.entity-saved,.records-list{display:grid;gap:var(--app-row-gap,.65rem);margin:0;padding:0;list-style:none}
@@ -209,7 +212,8 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .app-body .ops-actions a{display:inline-flex;align-items:center;padding:.48rem .85rem;border:1px solid var(--sin-border);border-radius:var(--sin-control-radius);background:var(--sin-surface);color:var(--sin-text);font-size:.84rem;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:background-color .14s ease,border-color .14s ease,color .14s ease}
 .app-body .ops-actions a:first-child{background:var(--sin-accent);color:var(--sin-on-accent);border-color:var(--sin-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(15,23,42,.12)}
 .app-body .ops-actions a:hover{border-color:var(--sin-accent);color:var(--sin-accent-text)}
-.app-body .ops-actions a:first-child:hover{color:var(--sin-on-accent);filter:brightness(1.06)}
+.app-body .ops-actions a:first-child:hover{background:color-mix(in srgb,var(--sin-accent) 88%,var(--sin-text));border-color:color-mix(in srgb,var(--sin-accent) 88%,var(--sin-text));color:var(--sin-on-accent)}
+.app-body .ops-actions a:active{transform:translateY(1px)}
 .ops-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));gap:.75rem;margin:.95rem 0 0}
 .ops-metrics>div{min-width:0;padding:.95rem 1.05rem;border:1px solid var(--sin-border);border-radius:var(--sin-radius);background:var(--sin-surface);box-shadow:0 1px 2px rgba(15,23,42,.03)}
 .ops-metrics>div.ops-metric-linked{position:relative;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
@@ -457,6 +461,7 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .split-fallback-pane{padding:.78rem .9rem;border:1px solid var(--sin-border);border-radius:var(--sin-inner-radius);background:var(--sin-surface-subtle)}
 .split-fallback-pane h3{margin:0 0 .35rem;font-size:.92rem;font-weight:700}
 .split-fallback-pane p{margin:0;font-size:.84rem;color:var(--sin-muted);line-height:1.45}
+@media(prefers-reduced-motion:reduce){.app-body *{transition-duration:.01ms!important;animation-duration:.01ms!important}.ops-metrics>div.ops-metric-linked:hover,.app-body button:active,.app-body .ops-actions a:active{transform:none}}
 `;
 
 export const workspaceCss = `

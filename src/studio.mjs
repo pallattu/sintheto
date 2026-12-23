@@ -66,7 +66,10 @@ const css = `
   textarea,input,select{display:block;width:100%;min-width:0;min-height:2.65rem;padding:.52rem .68rem;margin:.3rem 0 .85rem;border:1px solid var(--sin-input-border);border-radius:.65rem;background:var(--sin-surface);color:var(--sin-text);font:inherit}
   textarea{min-height:5.4rem;resize:vertical}
   button,.button{display:inline-flex;align-items:center;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent);color:var(--sin-on-accent);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;text-decoration:none}
-  button:hover,.button:hover{box-shadow:inset 0 0 0 1px currentColor}
+  button:hover:not(:disabled),.button:hover{background:color-mix(in srgb,var(--sin-accent) 88%,var(--sin-text));border-color:color-mix(in srgb,var(--sin-accent) 88%,var(--sin-text))}
+  button:active:not(:disabled),.button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .secondary:hover:not(:disabled){background:var(--sin-accent-surface);border-color:var(--sin-accent);color:var(--sin-accent-text)}
   button[hidden]{display:none}
   .secondary{color:var(--sin-accent-text);background:var(--sin-surface);border-color:var(--sin-input-border)}
   .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0 1.2rem}
@@ -142,6 +145,7 @@ const css = `
   .recovery dl{margin:.6rem 0}.recovery dd{margin:0 0 .6rem;white-space:pre-wrap;overflow-wrap:anywhere}
   @media(max-width:760px){.starter-grid{grid-template-columns:minmax(0,1fr)}}
   @media(max-width:450px){.bar div{min-height:3.75rem}.mode{display:none}}
+  @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}.starter:hover,button:active,.button:active{transform:none}}
   @media(prefers-color-scheme:dark){
     .bar{background:rgba(25,34,55,.86)}
     .starter-badge,.starter-art li{background:rgba(16,21,37,.72)}

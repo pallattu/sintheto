@@ -377,6 +377,7 @@ export const homeCss = `
   @media(max-width:380px){
     .header-inner,.home-header nav{gap:.6rem}
   }
+  @media(prefers-reduced-motion:reduce){.home *{transition-duration:.01ms!important;animation-duration:.01ms!important}.app-grid li:hover,.home .primary-action:active,.home .outline-action:active{transform:none}}
   @media(prefers-color-scheme:dark){
     :root{--paper:${darkPalette.canvas};--ink:${darkPalette.text};--muted:${darkPalette.muted};--line:${darkPalette.border};--accent:${darkPalette.accent};--accent-dark:${darkPalette.accentText}}
     .home-header{background:rgba(16,21,37,.84);border-bottom-color:#27334d}
