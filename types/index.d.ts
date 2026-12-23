@@ -2032,3 +2032,5 @@ export declare function createOperatorDeliveryController(options: Record<string,
   reconcile: (jobId: string, options?: Record<string, unknown>) => Record<string, unknown>;
   reconnectAndReplay: (jobId: string, options?: Record<string, unknown>) => Promise<{ job: Record<string, unknown>; connection: Record<string, unknown> }>;
 }>;
+export declare function capturePilotBackup(options: Record<string, unknown>): Record<string, unknown>;
+export declare function restorePilotBackup(options: Record<string, unknown>): Record<string, unknown>;

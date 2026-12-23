@@ -39,3 +39,4 @@ export { analyzeBriefAmbiguities, createConversationalAuthoringSession } from '.
 export { createNotificationDispatcher } from './notifications.mjs';
 export { amountToCents, createWorkflowDeliveryBridge } from './workflow-effects.mjs';
 export { buildDeliveryTrace, createOperatorDeliveryController, renderDeliveryTraceHtml } from './delivery-operator.mjs';
+export { capturePilotBackup, restorePilotBackup } from './pilot-recovery.mjs';
