@@ -7,7 +7,10 @@ import { workflowFields, workflowValue } from '../workflow-fields.mjs';
 import { entityDisplayText } from './entity-form.mjs';
 
 export const chartKinds = new Set(['bar', 'horizontalBar', 'donut', 'pie']);
-const seriesColors = ['var(--sin-accent)', '#0f766e', '#b45309', '#be123c', '#1d4ed8', '#6d28d9', '#047857', '#475569'];
+const seriesColors = [
+  'var(--sin-chart-1)', 'var(--sin-chart-2)', 'var(--sin-chart-3)', 'var(--sin-chart-4)',
+  'var(--sin-chart-5)', 'var(--sin-chart-6)', 'var(--sin-chart-7)', 'var(--sin-chart-8)'
+];
 const toneColors = {
   success: 'var(--sin-success-text)',
   warning: 'var(--sin-warning-text)',

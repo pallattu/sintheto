@@ -7,6 +7,8 @@ import test from 'node:test';
 import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
 import { registerChartWithModule } from '../src/capabilities/pallattu-chart.mjs';
 import { registerDeckWithAssets } from '../src/capabilities/pallattu-deck.mjs';
+import { renderChartMarkup } from '../src/capabilities/chart-panel.mjs';
+import { appCss } from '../src/workspace-ui.mjs';
 import { loadApps } from '../src/definition.mjs';
 import { createAppServer } from '../src/server.mjs';
 
@@ -72,4 +74,36 @@ test('optional charts and dashboards serve local modules and only receive approv
   assert.match(css.headers.get('content-type'), /^text\/css/);
   assert.equal(await css.text(), '/* theme */');
   assert.equal(await (await fetch(origin + '/__sintheto/pallattu-charts-0.4.0.mjs')).text(), vendor);
+});
+
+test('SIN-318: chart fallback uses theme-aware tokens with accessible dark-mode contrast', () => {
+  const series = [
+    { label: 'One', value: 10, count: 1, tone: '' },
+    { label: 'Two', value: 20, count: 2, tone: '' },
+    { label: 'Three', value: 30, count: 3, tone: '' }
+  ];
+  const markup = renderChartMarkup(series, { kind: 'bar', heading: 'Totals' }, {
+    lang: 'en', t: value => value, msg: value => value, number: value => String(value)
+  });
+  assert.match(markup, /fill="var\(--sin-chart-1\)"/);
+  assert.match(markup, /fill="var\(--sin-chart-2\)"/);
+  assert.match(markup, /fill="var\(--sin-chart-3\)"/);
+  assert.doesNotMatch(markup, /#0f766e|#b45309|#be123c|#1d4ed8|#6d28d9|#047857|#475569/);
+
+  const darkBlock = appCss.match(/\.app-body\[data-scheme="dark"\]\{([^}]+)\}/)?.[1] ?? '';
+  const darkColors = [...darkBlock.matchAll(/--sin-chart-[2-8]:(#[0-9a-f]{6})/gi)].map(match => match[1]);
+  assert.equal(darkColors.length, 7);
+
+  const luminance = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
+    .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  for (const bg of ['#192237', '#141e2a']) {
+    for (const color of darkColors) {
+      assert.ok(contrast(color, bg) >= 4.5, `${color} on ${bg} should meet 4.5:1`);
+    }
+  }
 });
