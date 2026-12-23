@@ -28,8 +28,53 @@ const headers = {
   'content-type': 'text/html; charset=utf-8',
   'cache-control': 'no-store',
   'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-  'x-content-type-options': 'nosniff'
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+  'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin'
 };
+function createRateLimiter(config, clock) {
+  if (config === undefined || config === null) return null;
+  if (typeof config !== 'object' || Array.isArray(config)) {
+    throw new TypeError('rateLimit must be an object with maxRequests and windowMs.');
+  }
+  const { maxRequests, windowMs, maxKeys = 10_000 } = config;
+  if (!Number.isSafeInteger(maxRequests) || maxRequests < 1 || maxRequests > 1_000_000) {
+    throw new RangeError('rateLimit.maxRequests must be a positive integer.');
+  }
+  if (!Number.isSafeInteger(windowMs) || windowMs < 100 || windowMs > 3_600_000) {
+    throw new RangeError('rateLimit.windowMs must be an integer from 100 to 3600000.');
+  }
+  if (!Number.isSafeInteger(maxKeys) || maxKeys < 1 || maxKeys > 100_000) {
+    throw new RangeError('rateLimit.maxKeys must be an integer from 1 to 100000.');
+  }
+  const buckets = new Map();
+  return key => {
+    const nowMs = clock();
+    const cutoff = nowMs - windowMs;
+    if (buckets.size >= maxKeys && !buckets.has(key)) {
+      for (const [entryKey, timestamps] of buckets) {
+        while (timestamps.length && timestamps[0] <= cutoff) timestamps.shift();
+        if (!timestamps.length) buckets.delete(entryKey);
+      }
+      if (buckets.size >= maxKeys) {
+        const oldest = buckets.keys().next().value;
+        if (oldest !== undefined) buckets.delete(oldest);
+      }
+    }
+    const list = buckets.get(key) ?? [];
+    while (list.length && list[0] <= cutoff) list.shift();
+    if (list.length >= maxRequests) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((list[0] + windowMs - nowMs) / 1000));
+      buckets.set(key, list);
+      return { allowed: false, retryAfterSeconds };
+    }
+    list.push(nowMs);
+    buckets.set(key, list);
+    return { allowed: true, retryAfterSeconds: 0 };
+  };
+}
 function respond(res, status, body, extra = {}) {
   if (res.headersSent || res.writableEnded) return;
   res.writeHead(status, { ...headers, ...extra }); res.end(body);
@@ -227,6 +272,14 @@ async function executeCoordinatedAction({
 
 export function createAppServer(options) {
   const server = createServer();
+  const httpTimeouts = options?.httpTimeouts ?? {};
+  const minRequestTimeout = Number.isFinite(options?.requestTimeoutMs)
+    ? Math.max(30_000, options.requestTimeoutMs + 5_000)
+    : 30_000;
+  server.headersTimeout = httpTimeouts.headersTimeout ?? 15_000;
+  server.requestTimeout = httpTimeouts.requestTimeout ?? minRequestTimeout;
+  server.keepAliveTimeout = httpTimeouts.keepAliveTimeout ?? 5_000;
+  server.maxHeadersCount = httpTimeouts.maxHeadersCount ?? 64;
   server.on('request', attachAppRuntime(server, options));
   return server;
 }
@@ -239,7 +292,7 @@ export function attachAppRuntime(server, options) {
     directory, dataDirectory, registry = createBuiltinRegistry(), assets = new Map(), workflow = {}, theme, renderers,
     storage: providedStorage, registryForApp = () => registry, appThemes = {}, getDefinitions: providedGetDefinitions,
     previewReview, reviewPath = previewPath, appPrefix = '', publicOrigin, studioRoutes, mountStudio, sharedBlueprints = [],
-    authenticate, requireIdentity = false, maxRequests = Infinity,
+    authenticate, requireIdentity = false, maxRequests = Infinity, rateLimit = null,
     requestTimeoutMs: rawRequestTimeoutMs = Infinity, workerTimeoutMs: rawWorkerTimeoutMs = Infinity,
     writeAudit, auditMode = 'best-effort', onDiagnostic, onWorkflowTransition, operatorHandler
   } = options;
@@ -280,6 +333,10 @@ export function attachAppRuntime(server, options) {
   const themesByApp = new Map(Object.entries(appThemes).map(([id, spec]) => [id, createTheme(spec, registryForApp(id))]));
   const presentation = createPresentation(renderers);
   const now = workflow.now ?? Date.now;
+  const checkRateLimit = createRateLimiter(rateLimit, now);
+  const hstsHeader = normalizedPublicOrigin?.origin.startsWith('https://')
+    ? 'max-age=31536000; includeSubDomains'
+    : null;
   const deliverReceipt = workflow.deliverReceipt ?? ((_receipt, persist) => persist());
   const appHeaders = previewReview ? {
     'content-security-policy': headers['content-security-policy'].replace("frame-ancestors 'none'", "frame-ancestors 'self'")
@@ -300,6 +357,7 @@ export function attachAppRuntime(server, options) {
       ? rawCorrelation.trim()
       : randomUUID();
     res.setHeader('x-correlation-id', correlationId);
+    if (hstsHeader) res.setHeader('strict-transport-security', hstsHeader);
     const problem = (res, status, message, recovery) => sendProblem(
       res, status, message, previewReview ? appHeaders : {}, undefined, recovery, status >= 500 ? correlationId : undefined
     );
@@ -361,6 +419,14 @@ export function attachAppRuntime(server, options) {
         ? checkedActor(await raceSignal(authenticate(req, { signal: controller.signal }), controller.signal))
         : null;
       if (requireIdentity && !actor) return problem(res, 401, 'Sign in to this workspace.');
+      if (checkRateLimit) {
+        const rateKey = actor ? 'actor:' + actor.id : 'ip:' + (req.socket?.remoteAddress ?? 'unknown');
+        const rateDecision = checkRateLimit(rateKey);
+        if (!rateDecision.allowed) {
+          res.setHeader('retry-after', String(rateDecision.retryAfterSeconds));
+          return problem(res, 429, 'Too many requests. Please wait before trying again.');
+        }
+      }
       if (isAsset) {
         const type = url.pathname.endsWith('.css') ? 'text/css' : 'text/javascript';
         return respond(res, 200, assets.get(url.pathname), { 'content-type': type + '; charset=utf-8' });
@@ -514,6 +580,10 @@ export function attachAppRuntime(server, options) {
       const intakePage = block.type === 'workflow' && !actionSegments.length && block.intakePage ?
         appPages(app).find(candidate => candidate.id === block.intakePage) : undefined;
       observedAction = block.id;
+      const fetchSite = req.headers['sec-fetch-site'];
+      if (typeof fetchSite === 'string' && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+        return problem(res, 403, 'Submit from the app page.', safeGet);
+      }
       if (req.headers.origin !== expectedOrigin) return problem(res, 403, 'Submit from the app page.', safeGet);
       const search = block.type === 'entity-list' ? entityListReturnQuery(block, url.searchParams)
         : block.type === 'workflow' ? workflowReturnQuery(block, url.searchParams, actionSegments.length > 0) : '';

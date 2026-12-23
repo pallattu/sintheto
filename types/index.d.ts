@@ -394,6 +394,8 @@ export interface AppServerBaseOptions {
   ) => Actor | null | Promise<Actor | null>;
   requireIdentity?: boolean;
   maxRequests?: number;
+  rateLimit?: { maxRequests: number; windowMs: number; maxKeys?: number } | null;
+  httpTimeouts?: { headersTimeout?: number; requestTimeout?: number; keepAliveTimeout?: number; maxHeadersCount?: number };
   requestTimeoutMs?: number;
   workerTimeoutMs?: number;
   writeAudit?: (event: ActionAuditEvent) => unknown;

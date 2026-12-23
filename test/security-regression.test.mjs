@@ -471,3 +471,60 @@ test('SIN-527: serializeEntityCsv neutralizes formula triggers in text cells whi
   const rawCsv = serializeEntityCsv(entity, rows, { neutralizeFormulas: false });
   assert.match(rawCsv, /=cmd\|'\/C calc'!A0,-42\.5/);
 });
+
+test('SIN-528: HTTP server enforces slowloris timeouts, security headers, HSTS, Fetch Metadata, and per-actor rate limiting', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin528-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const appsDir = join(scratch, 'apps');
+  await mkdir(appsDir, { recursive: true });
+  await writeFile(join(appsDir, 'requests.json'), await readFile('apps/requests.json', 'utf8'));
+
+  const server = createAppServer({
+    directory: appsDir,
+    dataDirectory: join(scratch, 'data'),
+    publicOrigin: 'https://apps.example.test',
+    rateLimit: { maxRequests: 2, windowMs: 10_000 },
+    authenticate: req => {
+      const id = req.headers['x-test-actor'];
+      return typeof id === 'string' ? { id, roles: ['member'] } : null;
+    }
+  });
+  assert.equal(server.headersTimeout, 15_000);
+  assert.equal(server.requestTimeout, 30_000);
+  assert.equal(server.keepAliveTimeout, 5_000);
+  assert.equal(server.maxHeadersCount, 64);
+
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { server.close(done); server.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  // Security headers + HSTS when publicOrigin is https://
+  const res1 = await fetch(origin + '/requests', { headers: { 'x-test-actor': 'alice' } });
+  assert.equal(res1.status, 200);
+  assert.equal(res1.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(res1.headers.get('permissions-policy'), 'camera=(), microphone=(), geolocation=()');
+  assert.equal(res1.headers.get('cross-origin-opener-policy'), 'same-origin');
+  assert.equal(res1.headers.get('cross-origin-resource-policy'), 'same-origin');
+  assert.equal(res1.headers.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
+
+  // Sec-Fetch-Site: cross-site rejected on POST with 403
+  const csrfRes = await fetch(origin + '/requests/equipment', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/x-www-form-urlencoded',
+      origin,
+      'sec-fetch-site': 'cross-site',
+      'x-test-actor': 'alice'
+    },
+    body: new URLSearchParams({ text: 'Injected' })
+  });
+  assert.equal(csrfRes.status, 403);
+
+  // Per-actor rate limiting: alice hits 429 on 3rd request; bob is unaffected
+  const alice3 = await fetch(origin + '/requests', { headers: { 'x-test-actor': 'alice' } });
+  assert.equal(alice3.status, 429);
+  assert.ok(Number(alice3.headers.get('retry-after')) >= 1);
+
+  const bob1 = await fetch(origin + '/requests', { headers: { 'x-test-actor': 'bob' } });
+  assert.equal(bob1.status, 200);
+});
