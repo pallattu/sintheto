@@ -13,7 +13,7 @@ import { applyStudioRepair, describeStudioRepair, inspectStudioImport, repairPat
 import { guidePath, guidedMaintenanceId, guidedActors, guidedPage, recognizeGuidedGoal, buildGuidedMaintenance } from './guided-authoring.mjs';
 import { createPreviewTargetCheck } from './preview-target.mjs';
 import { createDemoIdentity, demoActors } from './demo-identity.mjs';
-import { appPages, builderComparePath, builderPath, builderPreviewDataPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
+import { appPages, builderCheckpointPath, builderComparePath, builderHistoryPath, builderOpenDraftPath, builderPath, builderPreviewDataPath, builderRestoreRevisionPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
 import { clearPreviewData, generateFictionalPreviewData } from './studio-builder-fixtures.mjs';
 import { fingerprint } from './fingerprint.mjs';
 import { builderScript, builderScriptPath, renderBuilderPage } from './studio-builder.mjs';
@@ -809,6 +809,16 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
       if (url.pathname === builderScriptPath) {
         return { status: 200, body: builderScript, headers: { 'content-type': 'text/javascript; charset=utf-8' } };
       }
+      if (url.pathname === builderHistoryPath) {
+        if (!savedDrafts) {
+          return jsonResponse(404, { ok: false, error: 'Start Studio with --draft-dir to persist editing history.' });
+        }
+        try {
+          return jsonResponse(200, { ok: true, active, revision: editorVersion(), ...savedDrafts.list(active) });
+        } catch (error) {
+          return jsonResponse(500, { ok: false, error: error.message });
+        }
+      }
       if (url.pathname === builderPath) {
         const staticExport = url.searchParams.get('static') === '1';
         const catalog = await loadStarterCatalog(workspace.registry);
@@ -825,6 +835,7 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
             revision: editorVersion(),
             previewHref: server ? studioPreviewPath : previewPath,
             installedCapabilities: staticExport ? null : workspace.registry.catalogEntries().map(entry => entry.type),
+            draftsEnabled: Boolean(savedDrafts),
             releaseEnabled: Boolean(releaseDirectory),
             showcase: Boolean(server)
           }),
@@ -1268,6 +1279,94 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
       const seed = Number.isInteger(payload?.seed) && payload.seed >= 1 ? payload.seed : 1;
       const previewData = generateFictionalPreviewData(def, { seed });
       return jsonResponse(200, { ok: true, previewData });
+    }
+    if (url.pathname === builderCheckpointPath || url.pathname === builderOpenDraftPath || url.pathname === builderRestoreRevisionPath) {
+      if (req.headers.origin !== url.origin) {
+        return jsonResponse(403, { ok: false, error: 'Submit from the Studio Visual Builder page.' });
+      }
+      if (!savedDrafts) {
+        return jsonResponse(404, { ok: false, error: 'Start Studio with --draft-dir to persist editing history.' });
+      }
+      let payload;
+      try {
+        payload = await readStudioJson(req);
+      } catch (error) {
+        return jsonResponse(error.status ?? 400, { ok: false, error: error.message });
+      }
+      if (String(payload?.revision ?? '') !== editorVersion()) {
+        return jsonResponse(409, {
+          ok: false,
+          error: 'This draft changed in another tab or session. Reload before saving or restoring history.'
+        });
+      }
+      try {
+        if (url.pathname === builderCheckpointPath) {
+          const def = payload?.definition;
+          if (!def || typeof def !== 'object' || Array.isArray(def)) {
+            return jsonResponse(422, { ok: false, error: 'Provide a JSON blueprint definition object.' });
+          }
+          const validated = validate(def, workspace.registry);
+          const previous = workspace.current();
+          const sameApp = Boolean(previous && previous.id === validated.id);
+          const saved = savedDrafts.save(validated, {
+            ...(active && sameApp && !payload?.asNewDraft ? { active } : { name: payload?.name || validated.title }),
+            label: payload?.label
+          });
+          workspace.replace(validated, sameApp ? previous : undefined, sameApp ? starterFixtures : []);
+          active = saved;
+          structureChange = null;
+          pendingImport = null;
+          revision++;
+          return jsonResponse(200, {
+            ok: true,
+            draft: saved,
+            revision: editorVersion(),
+            ...savedDrafts.list(active)
+          });
+        }
+        if (url.pathname === builderOpenDraftPath) {
+          const entry = savedDrafts.open(payload?.draftId);
+          if (!entry) return jsonResponse(404, { ok: false, error: 'Saved draft not found.' });
+          workspace.replace(entry.definition, undefined, []);
+          starterFixtures = [];
+          activeStarterId = null;
+          active = { id: entry.id, name: entry.name, revision: entry.revision, updatedAt: entry.updatedAt, ...(entry.label ? { label: entry.label } : {}) };
+          structureChange = null;
+          pendingImport = null;
+          revision++;
+          return jsonResponse(200, {
+            ok: true,
+            draft: active,
+            definition: entry.definition,
+            revision: editorVersion(),
+            ...savedDrafts.list(active)
+          });
+        }
+        if (url.pathname === builderRestoreRevisionPath) {
+          if (!active) return jsonResponse(404, { ok: false, error: 'Open a saved draft before restoring a revision.' });
+          const targetRev = Number(payload?.targetRevision);
+          const entry = savedDrafts.restore(active, targetRev);
+          if (!entry) return jsonResponse(404, { ok: false, error: 'Revision ' + targetRev + ' was not found.' });
+          const previous = workspace.current();
+          workspace.replace(entry.definition, previous?.id === entry.definition.id ? previous : undefined, starterFixtures);
+          active = { id: entry.id, name: entry.name, revision: entry.revision, updatedAt: entry.updatedAt, ...(entry.label ? { label: entry.label } : {}) };
+          structureChange = null;
+          pendingImport = null;
+          revision++;
+          return jsonResponse(200, {
+            ok: true,
+            draft: active,
+            definition: entry.definition,
+            revision: editorVersion(),
+            ...savedDrafts.list(active)
+          });
+        }
+      } catch (error) {
+        if (error instanceof StaleStudioSaveError) {
+          return jsonResponse(409, { ok: false, error: error.message });
+        }
+        return jsonResponse(422, { ok: false, error: error.message, path: error.path ?? null });
+      }
     }
     if (url.pathname === builderComparePath) {
       if (req.headers.origin !== url.origin) {

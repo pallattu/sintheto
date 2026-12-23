@@ -14,6 +14,9 @@ const canvasContentEl = document.getElementById('builder-canvas-content');
 const flowPaneEl = document.getElementById('builder-flow-pane');
 const compareBaselineEl = document.getElementById('builder-compare-baseline');
 const compareOutputEl = document.getElementById('builder-compare-output');
+const historyOutputEl = document.getElementById('builder-history-output');
+const checkpointLabelEl = document.getElementById('builder-checkpoint-label');
+const saveCheckpointBtn = document.getElementById('builder-save-checkpoint');
 const jsonBytesEl = document.getElementById('builder-json-bytes');
 const validationBoxEl = document.getElementById('builder-validation-box');
 const jsonOutputEl = document.getElementById('builder-json-output');
@@ -641,11 +644,119 @@ async function refreshComparePane() {
   }
 }
 
+async function refreshHistoryPane() {
+  if (!historyOutputEl) return;
+  if (!payload.draftsEnabled || !payload.historyPath) {
+    historyOutputEl.textContent = 'Start Studio with --draft-dir to persist editing history across sessions.';
+    return;
+  }
+  try {
+    const { ok, data } = await fetchBuilderHistory({ historyPath: payload.historyPath });
+    historyOutputEl.textContent = '';
+    if (!ok) {
+      historyOutputEl.textContent = data?.error || 'Could not load editing history.';
+      return;
+    }
+    if (data.revision) state.serverRevision = data.revision;
+    if (data.active) {
+      const head = document.createElement('p');
+      head.className = 'inspector-note';
+      head.textContent = 'Active draft: ' + data.active.name + ' · rev ' + data.active.revision + (data.active.label ? ' (' + data.active.label + ')' : '');
+      historyOutputEl.appendChild(head);
+    }
+    const revHead = document.createElement('h3');
+    revHead.textContent = 'Prior revisions (' + (data.history?.length || 0) + ')';
+    historyOutputEl.appendChild(revHead);
+    for (const item of data.history ?? []) {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const txt = document.createElement('span');
+      txt.textContent = 'rev ' + item.revision + ' · ' + (item.label || item.title);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm';
+      btn.textContent = 'Restore';
+      btn.addEventListener('click', async () => {
+        const res = await restoreBuilderRevision({
+          restoreRevisionPath: payload.restoreRevisionPath,
+          targetRevision: item.revision,
+          revision: state.serverRevision
+        });
+        if (!res.ok) { setStatus(res.data?.error || 'Could not restore revision.'); return; }
+        blueprint = clone(res.data.definition);
+        state.serverRevision = res.data.revision;
+        renderAll();
+        refreshHistoryPane();
+        setStatus('Restored revision ' + item.revision + '.');
+      });
+      row.append(txt, btn);
+      historyOutputEl.appendChild(row);
+    }
+    const dHead = document.createElement('h3');
+    dHead.textContent = 'Saved drafts (' + (data.drafts?.length || 0) + ')';
+    historyOutputEl.appendChild(dHead);
+    for (const d of data.drafts ?? []) {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const txt = document.createElement('span');
+      txt.textContent = d.name + ' · rev ' + d.revision + (d.label ? ' (' + d.label + ')' : '');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm';
+      btn.textContent = 'Open';
+      btn.addEventListener('click', async () => {
+        const res = await openBuilderDraft({
+          openDraftPath: payload.openDraftPath,
+          draftId: d.id,
+          revision: state.serverRevision
+        });
+        if (!res.ok) { setStatus(res.data?.error || 'Could not open draft.'); return; }
+        blueprint = clone(res.data.definition);
+        state.serverRevision = res.data.revision;
+        state.activePageId = 'home';
+        renderAll();
+        refreshHistoryPane();
+        setStatus('Opened draft "' + d.name + '".');
+      });
+      row.append(txt, btn);
+      historyOutputEl.appendChild(row);
+    }
+  } catch {
+    historyOutputEl.textContent = 'Network error while loading editing history.';
+  }
+}
+
+if (saveCheckpointBtn) {
+  saveCheckpointBtn.addEventListener('click', async () => {
+    if (!payload.draftsEnabled || !payload.checkpointPath) {
+      setStatus('Start Studio with --draft-dir to save checkpoints.');
+      return;
+    }
+    const label = checkpointLabelEl?.value?.trim() || 'Checkpoint';
+    const res = await saveBuilderCheckpoint({
+      checkpointPath: payload.checkpointPath,
+      definition: blueprint,
+      revision: state.serverRevision,
+      name: blueprint.title,
+      label
+    });
+    if (!res.ok) {
+      setStatus(res.data?.error || 'Could not save checkpoint.');
+      return;
+    }
+    state.serverRevision = res.data.revision;
+    if (checkpointLabelEl) checkpointLabelEl.value = '';
+    refreshHistoryPane();
+    setStatus('Saved checkpoint "' + label + '" (rev ' + res.data.draft.revision + ').');
+  });
+}
+
 for (const btn of viewButtons) {
   btn.addEventListener('click', () => {
     state.viewMode = btn.dataset.viewMode;
     renderToolbarControls();
     if (state.viewMode === 'compare') refreshComparePane();
+    if (state.viewMode === 'history') refreshHistoryPane();
   });
 }
 

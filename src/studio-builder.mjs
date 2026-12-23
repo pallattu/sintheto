@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { builderComparePath, builderPath, builderSavePath, builderScriptPath, builderValidatePath, docsPath, getStartedPath, studioPath } from './application.mjs';
+import { builderCheckpointPath, builderComparePath, builderHistoryPath, builderOpenDraftPath, builderPath, builderRestoreRevisionPath, builderSavePath, builderScriptPath, builderValidatePath, docsPath, getStartedPath, studioPath } from './application.mjs';
 import { esc } from './render.mjs';
 import { BUILDER_THEME_PRESETS, builderCss } from './studio-builder-styles.mjs';
 import { sinthetoMark } from './ui-design.mjs';
@@ -96,7 +96,7 @@ export const paletteGroups = [
   }
 ];
 
-export function renderBuilderPage({ starters = [], initialDraft = null, localMode = false, revision = '', previewHref = '', installedCapabilities = null, releaseEnabled = false, showcase = false } = {}) {
+export function renderBuilderPage({ starters = [], initialDraft = null, localMode = false, revision = '', previewHref = '', installedCapabilities = null, draftsEnabled = false, releaseEnabled = false, showcase = false } = {}) {
   const initialPayload = {
     starters,
     initialDraft,
@@ -104,11 +104,16 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     revision,
     previewHref,
     installedCapabilities,
+    draftsEnabled,
     releaseEnabled,
     themePresets: BUILDER_THEME_PRESETS,
     validatePath: builderValidatePath,
     savePath: builderSavePath,
     comparePath: builderComparePath,
+    historyPath: builderHistoryPath,
+    checkpointPath: builderCheckpointPath,
+    openDraftPath: builderOpenDraftPath,
+    restoreRevisionPath: builderRestoreRevisionPath,
     showcase
   };
   const safeJson = JSON.stringify(initialPayload).replace(/</g, '\\u003c');
@@ -161,6 +166,7 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<button type="button" data-view-mode="split" aria-pressed="true">Split</button>' +
     '<button type="button" data-view-mode="flow" aria-pressed="false">Flow</button>' +
     '<button type="button" data-view-mode="compare" aria-pressed="false">Compare</button>' +
+    '<button type="button" data-view-mode="history" aria-pressed="false">History</button>' +
     '<button type="button" data-view-mode="json" aria-pressed="false">JSON</button>' +
     '</div>' +
     '<div class="segmented" role="group" aria-label="Canvas device">' +
@@ -242,6 +248,12 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<option value="live">Live release</option>' +
     '</select></div>' +
     '<div id="builder-compare-output" class="inspector-note">Click Compare to review data, permission, rule, and layout changes.</div>' +
+    '</section>' +
+    '<section id="builder-history-pane" class="history-pane" aria-label="Persisted editing history">' +
+    '<div class="json-pane-head"><h2>Saved drafts & revision history</h2>' +
+    '<div class="toolbar-group"><input id="builder-checkpoint-label" type="text" class="palette-filter" placeholder="Checkpoint label">' +
+    '<button type="button" id="builder-save-checkpoint" class="btn btn-sm btn-primary">Save checkpoint</button></div></div>' +
+    '<div id="builder-history-output" class="inspector-note">Click History to view named drafts and revisions across sessions.</div>' +
     '</section>' +
     '<section class="json-pane" aria-label="Live JSON blueprint">' +
     '<div class="json-pane-head"><h2>Blueprint JSON source</h2>' +

@@ -28,6 +28,42 @@ export async function compareDraftOnServer({ comparePath, definition, baseline =
   return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
 }
 
+export async function fetchBuilderHistory({ historyPath, fetchImpl = fetch }) {
+  const response = await fetchImpl(historyPath, { method: 'GET' });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
+export async function saveBuilderCheckpoint({ checkpointPath, definition, revision, name, label, asNewDraft = false, fetchImpl = fetch }) {
+  const response = await fetchImpl(checkpointPath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ definition, revision, name, label, asNewDraft })
+  });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
+export async function openBuilderDraft({ openDraftPath, draftId, revision, fetchImpl = fetch }) {
+  const response = await fetchImpl(openDraftPath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ draftId, revision })
+  });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
+export async function restoreBuilderRevision({ restoreRevisionPath, targetRevision, revision, fetchImpl = fetch }) {
+  const response = await fetchImpl(restoreRevisionPath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ targetRevision, revision })
+  });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
 export async function copyBlueprintJson(definition, clipboard = navigator?.clipboard) {
   const json = JSON.stringify(definition, null, 2);
   await clipboard.writeText(json);
