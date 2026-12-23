@@ -595,6 +595,12 @@ export function renderInspector() {
         const next = val.trim();
         if (next) commitMutation(() => { selectedBlock.body = next; });
       }, { multiline: true }));
+      card.appendChild(makeCheckRow('Show inline status and category breakdown', selectedBlock.showBreakdown !== false, checked => {
+        commitMutation(() => {
+          if (checked) delete selectedBlock.showBreakdown;
+          else selectedBlock.showBreakdown = false;
+        });
+      }));
 
       const sourceChoices = [
         ...workflows.map(w => ['wf:' + w.id, 'Workflow: ' + w.heading]),

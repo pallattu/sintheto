@@ -264,7 +264,10 @@ option. An `operations-overview` may use `entitySource` instead of workflow
 Any metric can declare optional `"page": "<page-id>"` targeting a regular app
 page so readers can drill straight from a count or currency total into the
 matching filtered workflow queue, held availability board, or unassigned entity
-list. See [Work surfaces and states](work-surfaces.md).
+list. Set optional `"showBreakdown": false` when dedicated charts or deck
+panels on the same page already show the status or category distributions,
+so the overview keeps only its hero, KPI tiles, and needs-attention list.
+See [Work surfaces and states](work-surfaces.md).
 
 An `entity-form` or `form` block can declare `copyChildren` to copy related
 child records when creating a new parent record (such as copying serving slots

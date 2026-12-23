@@ -179,7 +179,7 @@ export const chartPanelCapability = {
       xField: 'label',
       yField: 'value',
       currency: block.currency ?? null,
-      data: series.map(({ label, value, count }) => ({ label, value, count }))
+      data: series.map(({ label, value, count, tone }) => ({ label, value, count, ...(tone ? { tone } : {}) }))
     };
     return '<section class="chart-panel" data-sintheto-chart-panel="' + esc(JSON.stringify(config)) + '">' +
       '<h2>' + esc(locale.t(block.heading)) + '</h2>' +

@@ -124,7 +124,9 @@
       "Standard review (under $5,000)": "Revisión estándar (menos de $5,000)",
       "Department spend requests below $5,000 route directly to standard review with a 48-hour SLA.": "Las solicitudes de gasto por debajo de $5,000 pasan directo a revisión estándar con un plazo de 48 horas.",
       "Escalated review ($5,000+)": "Revisión escalada ($5,000 o más)",
-      "Purchases of $5,000 or more automatically escalate for priority director sign-off and require a written reason.": "Las compras de $5,000 o más escalan automáticamente a revisión prioritaria y requieren un motivo por escrito."
+      "Purchases of $5,000 or more automatically escalate for priority director sign-off and require a written reason.": "Las compras de $5,000 o más escalan automáticamente a revisión prioritaria y requieren un motivo por escrito.",
+      "Spend by supplier": "Gasto por proveedor",
+      "Spend by status": "Gasto por estado"
     }
   },
   "pages": [
@@ -156,17 +158,19 @@
           "blocks": [
             {
               "type": "chart-panel",
-              "heading": "Spend by department",
+              "heading": "Spend by supplier",
               "source": "spend",
-              "groupBy": "team",
+              "groupBy": "supplier",
               "sum": "amount",
               "currency": "USD",
               "kind": "horizontalBar"
             },
             {
               "type": "chart-panel",
-              "heading": "Request status mix",
+              "heading": "Spend by status",
               "source": "spend",
+              "sum": "amount",
+              "currency": "USD",
               "kind": "donut"
             }
           ]

@@ -17,6 +17,7 @@
         "heading": "Keep every request moving toward resolution.",
         "body": "Capture internal requests in one place, triage the queue, and track work through resolution.",
         "source": "tickets",
+        "showBreakdown": false,
         "links": [
           { "page": "intake", "label": "Submit a request" },
           { "page": "queue", "label": "Open the queue" },

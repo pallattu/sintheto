@@ -175,9 +175,12 @@ function metricHref(block, metric, context) {
 
 export const operationsOverview = {
   validate(block, at) {
-    shape(block, ['type', 'eyebrow', 'heading', 'body', 'source', 'entitySource', 'links', 'metrics'], at);
+    shape(block, ['type', 'eyebrow', 'heading', 'body', 'source', 'entitySource', 'links', 'metrics', 'showBreakdown'], at);
     text(block.eyebrow, at + '.eyebrow'); text(block.heading, at + '.heading');
     text(block.body, at + '.body', 1000);
+    if (Object.hasOwn(block, 'showBreakdown') && typeof block.showBreakdown !== 'boolean') {
+      fail(at + ': showBreakdown must be true or false');
+    }
     const workflow = Object.hasOwn(block, 'source');
     if (workflow === Object.hasOwn(block, 'entitySource')) fail(at + ': choose exactly one overview source');
     if (workflow) id(block.source, at + '.source');
@@ -262,8 +265,9 @@ export const operationsOverview = {
     }).join('');
     const links = block.links.map(link => '<a href="' + esc(pagePath(appId, link.page, undefined, appPrefix)) + '">' + esc(t(link.label)) + '</a>').join('');
     const attention = attentionMarkup(block, rows, context);
-    const breakdown = breakdownMarkup(block, rows, context);
-    const category = categoryBreakdownMarkup(block, rows, context);
+    const includeBreakdowns = block.showBreakdown !== false;
+    const breakdown = includeBreakdowns ? breakdownMarkup(block, rows, context) : '';
+    const category = includeBreakdowns ? categoryBreakdownMarkup(block, rows, context) : '';
     const sidePanels = [breakdown, category].filter(Boolean).join('');
     const insights = attention && sidePanels
       ? '<div class="ops-insights">' + attention + '<div class="ops-insights-side">' + sidePanels + '</div></div>'

@@ -281,9 +281,19 @@ input[hidden],select[hidden],label[hidden]{display:none}
 /* The pinned table pack puts its toolbar first under the root. */
 [data-table-mount] .pt-table-root>div:first-child{flex-wrap:wrap}
 [data-table-mount] .pt-table-root>div:first-child>div{min-width:0;max-width:100%;flex-wrap:wrap}
-.pallattu-chart-mount:not([hidden]),.pallattu-deck-mount:not([hidden]){min-height:250px}
+.pallattu-chart-mount:not([hidden]){min-height:210px}
+.pallattu-deck-mount:not([hidden]){min-height:250px}
 .pallattu-deck-mount .pd-chart-export-bar{display:none}
+:is(.chart-panel,.deck-panel,.split-pane-panel,.action-menu-panel,.dialog-panel,.tabs-panel,.command-palette-panel,.query-builder-panel,.data-ingest-panel,.accordion-panel,.stepper-panel)>h2,:is(.kanban-board .kanban-head,.timeline-view .timeline-head,.schedule-view .schedule-head,.calendar-view .calendar-head,.tree-view .tree-head) h2{font-size:1rem;letter-spacing:-.015em;line-height:1.25}
 
+.app-masthead .app-nav{gap:.25rem}
+.app-masthead .app-nav a{padding:.34rem .54rem;font-size:.82rem}
+@media(max-width:790px){
+ .app-masthead-inner{padding:.55rem var(--gutter);gap:.4rem .75rem;flex-wrap:wrap;justify-content:flex-start}
+ .app-masthead .app-nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;align-items:center}
+ .app-masthead .app-nav::-webkit-scrollbar{display:none}
+ .app-masthead .app-nav a{flex:0 0 auto;white-space:nowrap;padding:.36rem .55rem}
+}
 @media(max-width:650px){
  .app-masthead-inner{flex-wrap:wrap;justify-content:flex-start}
  .app-nav{gap:.4rem .35rem}
@@ -519,7 +529,7 @@ export const portalCss = `
 .portal-app .app-page-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;margin-block-end:1.15rem;padding-block-end:.85rem;border-block-end:1px solid var(--sin-border)}
 .portal-app h1{font-size:clamp(1.45rem,1rem + 1.5vw,2.2rem);letter-spacing:-.032em}
 .portal-app .app-panels{display:grid;gap:1.1rem;align-items:stretch}
-.portal-app .app-panels>section:not(.ops-overview){border-block-start:2px solid var(--sin-accent)}
+.portal-app .app-panels>section:not(.ops-overview){border-block-start:2px solid var(--sin-accent);box-shadow:0 4px 16px -8px rgba(15,23,42,.08)}
 .portal-app .ops-overview{padding:clamp(1.1rem,2.4vw,1.65rem);border:1px solid var(--sin-border);border-block-start:3px solid var(--sin-accent);border-radius:var(--sin-radius);background:linear-gradient(155deg,color-mix(in srgb,var(--sin-accent-surface) 38%,var(--sin-surface)) 0%,var(--sin-surface) 62%);display:grid;gap:1rem 1.4rem;align-items:start}
 .portal-app .ops-hero{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 .portal-app .ops-hero h2{font-size:clamp(1.35rem,1rem + 1.2vw,1.95rem);max-width:24ch}
@@ -533,8 +543,11 @@ export const portalCss = `
  .portal-app .ops-overview .ops-insights,.portal-app .ops-overview .ops-attention,.portal-app .ops-overview .ops-breakdown{grid-column:1 / -1}
 }
 @media(max-width:720px){
- .portal-bar .app-nav{border-radius:var(--sin-radius);inline-size:100%}
- .portal-bar .app-nav .back-to-apps{border-inline-start:0;border-radius:999px}
+ .portal-bar-inner{padding:.5rem var(--gutter);gap:.4rem .75rem}
+ .portal-bar .app-nav{border-radius:var(--sin-radius);inline-size:100%;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;align-items:center}
+ .portal-bar .app-nav::-webkit-scrollbar{display:none}
+ .portal-bar .app-nav a{flex:0 0 auto;white-space:nowrap}
+ .portal-bar .app-nav .back-to-apps{border-inline-start:1px solid var(--sin-border);border-radius:0 999px 999px 0}
  .portal-app .ops-metrics{grid-template-columns:minmax(0,1fr)}
 }
 `;
@@ -554,10 +567,16 @@ export const boardCss = `
 .board-app .ops-hero{padding:0;border:0;background:none;box-shadow:none;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:.75rem 1.25rem}
 .board-app .ops-hero h2{font-size:clamp(1.2rem,2vw,1.55rem)}
 .board-app .ops-actions{margin-top:0}
+@media(max-width:790px){
+ .board-bar-inner{padding:.5rem var(--gutter);gap:.4rem .75rem}
+ .board-bar .app-nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;align-items:center}
+ .board-bar .app-nav::-webkit-scrollbar{display:none}
+ .board-bar .app-nav a{flex:0 0 auto;white-space:nowrap}
+}
 `;
 
 export const consoleCss = `
-.console-app{display:flex;flex-direction:column;min-block-size:100dvh;--sin-radius:10px}
+.console-app{display:flex;flex-direction:column;min-block-size:100dvh;--sin-radius:10px;--panel-padding:clamp(.85rem,2vw,1.25rem)}
 .console-bar{background:var(--sin-text);color:var(--sin-canvas);border-block-end:3px solid var(--sin-accent)}
 .console-bar-inner{inline-size:min(100%,84rem);margin-inline:auto;padding:.68rem var(--gutter);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem 1.2rem}
 .console-bar .app-identity{color:var(--sin-canvas)}
@@ -583,16 +602,22 @@ export const consoleCss = `
 .console-app .app-panels>section:first-child{border-inline-start-color:var(--sin-accent)}
 .console-app .ops-hero{padding:clamp(.95rem,2vw,1.35rem);background:var(--sin-surface)}
 .console-app .ops-hero h2{font-size:clamp(1.22rem,2.1vw,1.6rem)}
+@media(max-width:790px){
+ .console-bar-inner{padding:.5rem var(--gutter);gap:.4rem .75rem}
+ .console-bar .app-nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;align-items:center}
+ .console-bar .app-nav::-webkit-scrollbar{display:none}
+ .console-bar .app-nav a{flex:0 0 auto;white-space:nowrap}
+}
 `;
 
 export const commandCss = `
-.command-app{display:flex;flex-direction:column;min-block-size:100dvh}
+.command-app{display:flex;flex-direction:column;min-block-size:100dvh;--panel-padding:clamp(.85rem,2vw,1.25rem)}
 .command-bar{position:sticky;inset-block-start:0;z-index:20;background:linear-gradient(90deg,var(--sin-text) 0%,color-mix(in srgb,var(--sin-text) 82%,var(--sin-accent)) 100%);color:var(--sin-canvas);border-block-end:2px solid var(--sin-accent)}
 .command-bar-inner{inline-size:min(100%,94rem);margin-inline:auto;padding:.72rem var(--gutter);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem 1.25rem}
 .command-bar .app-identity{color:var(--sin-canvas)}
 .command-bar .app-monogram{background:var(--sin-accent);color:var(--sin-on-accent)}
-.command-bar .app-nav{gap:.3rem}
-.command-bar .app-nav a{color:color-mix(in srgb,var(--sin-canvas) 82%,transparent);border-radius:.45rem;padding:.4rem .7rem}
+.command-bar .app-nav{gap:.2rem}
+.command-bar .app-nav a{color:color-mix(in srgb,var(--sin-canvas) 82%,transparent);border-radius:.45rem;padding:.34rem .54rem;font-size:.82rem}
 .command-bar .app-nav a:hover{background:color-mix(in srgb,var(--sin-canvas) 14%,transparent);color:var(--sin-canvas)}
 .command-bar .app-nav a[aria-current="page"]{background:var(--sin-surface);color:var(--sin-text);box-shadow:none}
 .command-bar .app-nav-count{background:color-mix(in srgb,var(--sin-canvas) 18%,transparent);border-color:transparent;color:var(--sin-canvas)}
@@ -616,5 +641,11 @@ export const commandCss = `
  .command-app .app-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
  .command-app .app-panels>:is(.ops-overview,.deck-panel,.schedule-view,.calendar-view,.timeline-view,.tabs-panel,.accordion-panel,.stepper-panel,.tree-view,.command-palette-panel,.dialog-panel,.action-menu-panel,.split-pane-panel,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
  .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-calendar-mount,.pallattu-timeline-mount,.pallattu-kanban-mount,.pallattu-deck-mount,.pallattu-tabs-mount,.pallattu-accordion-mount,.pallattu-stepper-mount,.pallattu-tree-mount,.pallattu-split-mount){grid-column:1 / -1}
+}
+@media(max-width:790px){
+ .command-bar-inner{padding:.5rem var(--gutter);gap:.4rem .75rem}
+ .command-bar .app-nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;align-items:center}
+ .command-bar .app-nav::-webkit-scrollbar{display:none}
+ .command-bar .app-nav a{flex:0 0 auto;white-space:nowrap}
 }
 `;

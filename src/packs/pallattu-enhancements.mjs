@@ -32,6 +32,18 @@ function buildChartPanelScript(vendorPath, version) {
     ? `import "${vendorPath}";\nconst { PallattuChart } = globalThis.PallattuCharts;`
     : `import { PallattuChart } from "${vendorPath}";`;
   return `${importLine}
+function readChartColors(data) {
+  const styles = getComputedStyle(document.body);
+  const series = [1, 2, 3, 4, 5, 6, 7, 8]
+    .map(idx => styles.getPropertyValue("--sin-chart-" + idx).trim())
+    .filter(Boolean);
+  const toneMap = {
+    success: styles.getPropertyValue("--sin-success-text").trim(),
+    warning: styles.getPropertyValue("--sin-warning-text").trim(),
+    danger: styles.getPropertyValue("--sin-danger-text").trim()
+  };
+  return data.map((row, idx) => (row.tone && toneMap[row.tone]) || series[idx % series.length]).filter(Boolean);
+}
 for (const panel of document.querySelectorAll("[data-sintheto-chart-panel]")) {
   const mount = panel.querySelector("[data-chart-mount]");
   const fallback = panel.querySelector("[data-chart-fallback]");
@@ -39,8 +51,15 @@ for (const panel of document.querySelectorAll("[data-sintheto-chart-panel]")) {
   try {
     const cfg = JSON.parse(panel.dataset.sinthetoChartPanel);
     if (!Array.isArray(cfg.data) || !cfg.data.length) continue;
+    const colors = readChartColors(cfg.data);
     mount.hidden = false;
-    new PallattuChart(mount, { type: cfg.type, xField: cfg.xField, yField: cfg.yField, data: cfg.data });
+    new PallattuChart(mount, {
+      type: cfg.type,
+      xField: cfg.xField,
+      yField: cfg.yField,
+      data: cfg.data,
+      ...(colors.length === cfg.data.length ? { colors } : {})
+    });
     if (fallback) fallback.hidden = true;
   } catch (error) {
     mount.replaceChildren();

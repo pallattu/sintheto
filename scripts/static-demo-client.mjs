@@ -60,7 +60,7 @@ function showNotice(hasChanges) {
     notice = el('div');
     notice.id = 'sin-static-notice';
     notice.setAttribute('role', 'status');
-    notice.style.cssText = 'position:fixed;bottom:1rem;right:1rem;z-index:99;max-width:26rem;padding:.85rem 1rem;border:1px solid var(--sin-border,#d8cfea);border-radius:.75rem;background:var(--sin-surface,#ffffff);color:var(--sin-text,#211b34);box-shadow:0 12px 28px -8px rgba(15,23,42,.28);font:600 .84rem/1.45 system-ui,-apple-system,sans-serif';
+    notice.style.cssText = 'position:fixed;bottom:1rem;left:1rem;z-index:99;max-width:min(24rem,calc(100vw - 2rem));padding:.85rem 1rem;border:1px solid var(--sin-border,#d8cfea);border-radius:.75rem;background:var(--sin-surface,#ffffff);color:var(--sin-text,#211b34);box-shadow:0 12px 28px -8px rgba(15,23,42,.28);font:600 .84rem/1.45 system-ui,-apple-system,sans-serif';
     document.body.append(notice);
   }
   notice.replaceChildren();

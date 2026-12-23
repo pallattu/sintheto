@@ -8,6 +8,7 @@
       "heading": "Keep field units ready and safety holds tracked.",
       "body": "Active repair tickets hold vehicles off the dispatch board until a technician completes the safety release check.",
       "source": "fleet-repairs",
+      "showBreakdown": false,
       "links": [
         { "page": "fleet", "label": "Open fleet board" },
         { "page": "repairs", "label": "Manage maintenance queue" },
@@ -26,6 +27,7 @@
       "heading": "Route parts orders by cost and SLA.",
       "body": "Orders of $2,500 or more route automatically to director review. Both queues require confirmation and a written decision reason.",
       "source": "parts-orders",
+      "showBreakdown": false,
       "links": [
         { "page": "parts-intake", "label": "Request parts order" },
         { "page": "parts-queue", "label": "Review parts approvals" },
@@ -44,6 +46,7 @@
       "heading": "Fill open crew slots before rollout.",
       "body": "Clone recurring job packages, prevent double-booking technicians or vehicles on the same job, and drill straight to unassigned slots.",
       "entitySource": "dispatch-slots",
+      "showBreakdown": false,
       "links": [
         { "page": "schedule", "label": "Assign dispatch slots" },
         { "page": "directory", "label": "Manage depots & crew" }

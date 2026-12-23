@@ -32,8 +32,8 @@
       }
     },
     {
-      "type": "query-builder",
       "id": "service-query",
+      "type": "query-builder",
       "heading": "Query service catalog",
       "entitySource": "services",
       "columns": ["name", "slug", "tier", "owner", "region"]
@@ -46,6 +46,13 @@
       "groupBy": "tier",
       "badgeField": "region",
       "expandedByDefault": true
+    },
+    {
+      "type": "form",
+      "id": "register-service",
+      "heading": "Register monitored service",
+      "entity": "services",
+      "intro": "Add a production service with a unique slug and reliability tier. Status starts Operational until an active incident targets it."
     }
   ]
 }

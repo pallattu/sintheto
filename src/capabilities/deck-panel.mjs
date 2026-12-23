@@ -91,7 +91,7 @@ export const deckPanelCapability = {
       return {
         widget,
         series,
-        dataset: { id: widget.id, rows: series.map(({ label, value, count }) => ({ label, value, count })) },
+        dataset: { id: widget.id, rows: series.map(({ label, value, count, tone }) => ({ label, value, count, ...(tone ? { tone } : {}) })) },
         config: buildDeckWidgetConfig(widget, idx, locale)
       };
     });

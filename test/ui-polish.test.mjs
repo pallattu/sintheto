@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
 import { docsPath } from '../src/application.mjs';
-import { index } from '../src/render.mjs';
 import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
 import { validate } from '../src/definition.mjs';
 import { createMemoryStorage } from '../src/preview.mjs';
+import { index } from '../src/render.mjs';
 import { createAppServer } from '../src/server.mjs';
 import { loadStarter } from '../src/starter-templates.mjs';
-import { appCss, commandCss, portalCss } from '../src/workspace-ui.mjs';
+import { appCss, boardCss, commandCss, consoleCss, portalCss } from '../src/workspace-ui.mjs';
 
 test('Item 1: category breakdowns show percent instead of duplicate counts, deadlines avoid repeated Due prefix, timeline formats timestamps and arrows, kanban omits dashes', async t => {
   const registry = createBuiltinRegistry();
@@ -18,12 +18,55 @@ test('Item 1: category breakdowns show percent instead of duplicate counts, dead
   const app = validate(definition, registry);
   for (const { scope, collection, rows } of fixtures) storage.save(scope, app.id, collection, rows);
 
-  // Also test an active on-track deadline without repeated "Due: Due in".
+  // Synthetic workflow app with inline breakdowns enabled and no currency metric.
+  const breakdownApp = validate({
+    version: 1,
+    id: 'cat-percent',
+    title: 'Cat Percent',
+    pages: [
+      {
+        id: 'home',
+        title: 'Home',
+        blocks: [
+          {
+            type: 'operations-overview',
+            eyebrow: 'OPS',
+            heading: 'Overview',
+            body: 'Status summary.',
+            source: 'items',
+            links: [{ page: 'queue', label: 'Queue' }],
+            metrics: [{ label: 'Total', page: 'queue' }]
+          }
+        ]
+      },
+      {
+        id: 'queue',
+        title: 'Queue',
+        blocks: [
+          {
+            type: 'workflow',
+            id: 'items',
+            heading: 'Items',
+            fieldLabel: 'Title',
+            initial: 'open',
+            textFields: [{ id: 'track', label: 'Track', required: true, choices: ['Alpha', 'Beta'] }],
+            states: [{ id: 'open', label: 'Open', next: ['done'] }, { id: 'done', label: 'Done' }]
+          }
+        ]
+      }
+    ]
+  }, registry);
+  storage.save('workflow', breakdownApp.id, 'items', [
+    { id: '11111111-1111-4111-8111-111111111111', text: 'One', state: 'open', values: { track: 'Alpha' } },
+    { id: '22222222-2222-4222-8222-222222222222', text: 'Two', state: 'open', values: { track: 'Alpha' } },
+    { id: '33333333-3333-4333-8333-333333333333', text: 'Three', state: 'done', values: { track: 'Beta' } }
+  ]);
+
   const { definition: deskDef, fixtures: deskFixtures } = await loadStarter('service-desk', now);
   const desk = validate(deskDef, registry);
   for (const { scope, collection, rows } of deskFixtures) storage.save(scope, desk.id, collection, rows);
 
-  const apps = new Map([[app.id, app], [desk.id, desk]]);
+  const apps = new Map([[app.id, app], [desk.id, desk], [breakdownApp.id, breakdownApp]]);
   const server = createAppServer({
     registry,
     storage,
@@ -35,13 +78,13 @@ test('Item 1: category breakdowns show percent instead of duplicate counts, dead
   const origin = 'http://127.0.0.1:' + server.address().port;
 
   // Non-currency category breakdown renders percentage instead of duplicate count.
-  const onboardingHtml = await (await fetch(origin + '/customer-onboarding')).text();
-  const catBlock = onboardingHtml.split('ops-category-breakdown')[1]?.split('</div>')[1] ?? '';
-  assert.match(onboardingHtml, /ops-cat-nums"><strong>\d+<\/strong><span>\d+%<\/span>/);
-  assert.doesNotMatch(onboardingHtml, /ops-cat-nums"><strong>(\d+)<\/strong><span>\1<\/span>/);
-  assert.ok(catBlock !== undefined);
+  const breakdownHtml = await (await fetch(origin + '/cat-percent')).text();
+  assert.match(breakdownHtml, /ops-cat-nums"><strong>2<\/strong><span>67%<\/span>/);
+  assert.match(breakdownHtml, /ops-cat-nums"><strong>1<\/strong><span>33%<\/span>/);
+  assert.doesNotMatch(breakdownHtml, /ops-cat-nums"><strong>(\d+)<\/strong><span>\1<\/span>/);
 
   // Timeline uses arrow character and localized date label instead of raw ISO or "->".
+  const onboardingHtml = await (await fetch(origin + '/customer-onboarding')).text();
   const timelineAttr = onboardingHtml.match(/data-sintheto-timeline="([^"]+)"/)?.[1];
   assert.ok(timelineAttr);
   const timelineJson = timelineAttr
@@ -90,4 +133,78 @@ test('Item 1: category breakdowns show percent instead of duplicate counts, dead
   assert.match(homeHtml, /northline\.internal\/spend/);
   assert.doesNotMatch(homeHtml, /127\.0\.0\.1:3000\/northline/);
   assert.match(homeHtml, /\.home \.with-blueprint\[data-scheme="dark"\] \.app-customize:hover\{background:#eef2f7\}/);
+});
+
+test('Item 2: showBreakdown validates and suppresses duplicate breakdown cards, mobile nav stays single-row, widget headings match card scale', async t => {
+  const registry = createBuiltinRegistry();
+  assert.throws(() => validate({
+    version: 1,
+    id: 'bad-breakdown',
+    title: 'Bad Breakdown',
+    pages: [
+      {
+        id: 'home',
+        title: 'Home',
+        blocks: [
+          {
+            type: 'operations-overview',
+            eyebrow: 'OPS',
+            heading: 'Overview',
+            body: 'Body.',
+            source: 'wf',
+            showBreakdown: 'no',
+            links: [{ page: 'home', label: 'Home' }],
+            metrics: [{ label: 'Total' }]
+          },
+          {
+            type: 'workflow',
+            id: 'wf',
+            heading: 'WF',
+            fieldLabel: 'Title',
+            initial: 'open',
+            states: [{ id: 'open', label: 'Open' }]
+          }
+        ]
+      }
+    ]
+  }, registry), /showBreakdown must be true or false/);
+
+  const storage = createMemoryStorage();
+  const apps = new Map();
+  for (const id of ['northline', 'service-desk', 'customer-onboarding', 'hospital-facilities', 'meridian-ops', 'pulse-portal']) {
+    const { definition, fixtures } = await loadStarter(id === 'northline' ? 'purchase-approvals' : id);
+    const app = validate(definition, registry);
+    apps.set(app.id, app);
+    for (const { scope, collection, rows } of fixtures) storage.save(scope, app.id, collection, rows);
+  }
+  const server = createAppServer({ registry, storage, getDefinitions: () => ({ apps, errors: [] }) });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => server.close(done)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  // Demo apps with dedicated charts/decks suppress inline duplicate breakdowns.
+  for (const route of ['/service-desk', '/customer-onboarding', '/hospital-facilities', '/meridian-ops', '/pulse-portal']) {
+    const html = await (await fetch(origin + route)).text();
+    assert.doesNotMatch(html, /<div class="ops-breakdown(?:\s|")/, route + ' should hide redundant inline breakdown');
+  }
+
+  // Northline keeps inline breakdown and switches charts to non-redundant supplier and spend-by-status views.
+  const northlineHtml = await (await fetch(origin + '/northline')).text();
+  assert.match(northlineHtml, /<div class="ops-breakdown(?:\s|")/);
+  assert.match(northlineHtml, /Spend by supplier/);
+  assert.match(northlineHtml, /Spend by status/);
+  assert.doesNotMatch(northlineHtml, /Spend by department/);
+
+  // Pulse Portal moves register-service form from home to services page.
+  const pulseHome = await (await fetch(origin + '/pulse-portal')).text();
+  assert.doesNotMatch(pulseHome, /Register monitored service/);
+  const pulseServices = await (await fetch(origin + '/pulse-portal/services')).text();
+  assert.match(pulseServices, /Register monitored service/);
+
+  // Mobile single-row scrollable nav rules across all top-bar shells and normalized widget heading scale.
+  assert.match(appCss, /\.pallattu-chart-mount:not\(\[hidden\]\)\{min-height:210px\}/);
+  assert.match(appCss, /:is\(\.chart-panel,\.deck-panel,[\s\S]*?>h2[\s\S]*?font-size:1rem/);
+  for (const [label, css] of [['masthead', appCss], ['portal', portalCss], ['board', boardCss], ['console', consoleCss], ['command', commandCss]]) {
+    assert.match(css, /flex-wrap:nowrap;overflow-x:auto/, label + ' mobile nav should scroll on one row');
+  }
 });

@@ -8,6 +8,7 @@
       "heading": "Contain disruptions and clear service holds.",
       "body": "Each active incident places its linked production service on hold until monitoring confirmation is recorded and the bridge closes.",
       "source": "incidents",
+      "showBreakdown": false,
       "links": [
         { "page": "incidents", "label": "Open incident bridge" },
         { "page": "services", "label": "Check service health" },
@@ -51,18 +52,12 @@
       ]
     },
     {
-      "type": "form",
-      "id": "register-service",
-      "heading": "Register monitored service",
-      "entity": "services",
-      "intro": "Add a production service with a unique slug and reliability tier. Status starts Operational until an active incident targets it."
-    },
-    {
       "type": "operations-overview",
       "eyebrow": "PRODUCTION RELEASE TRAIN",
       "heading": "Gate high-risk rollouts before deployment.",
       "body": "Submissions scoring 7 or higher on change risk route directly into CAB review with 24-hour release deadlines.",
       "source": "releases",
+      "showBreakdown": false,
       "links": [
         { "page": "releases", "label": "Manage release train" },
         { "page": "services", "label": "Inspect service tiers" },
