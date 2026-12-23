@@ -2016,7 +2016,7 @@ export declare function createConversationalAuthoringSession(options: {
   propose?: ((request: unknown, context: unknown) => unknown | Promise<unknown>) | null;
 }): Record<string, unknown>;
 export declare function createNotificationDispatcher(options: {
-  storage?: StorageProvider | null;
+  storage?: (ReadOnlyStorage & Partial<Pick<FileStorage, 'save'>>) | null;
   send: (message: Record<string, unknown>) => unknown;
   now?: () => number;
 }): {

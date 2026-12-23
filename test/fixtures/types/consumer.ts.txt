@@ -5,6 +5,7 @@ import {
   createAppServer,
   createBuiltinRegistry,
   createFileStorage,
+  createNotificationDispatcher,
   discoverPackRegistry,
   installShareablePack,
   loadShareablePack,
@@ -158,3 +159,7 @@ validatePackManifest({
 });
 // @ts-expect-error installShareablePack requires registry in options.
 void installShareablePack(bundledPacksDir + '/it-access-approvals', {});
+
+// createNotificationDispatcher accepts FileStorage or null.
+createNotificationDispatcher({ storage, send: () => {} });
+createNotificationDispatcher({ storage: null, send: () => {} });
