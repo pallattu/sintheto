@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "compat-minimal",
+  "title": "Minimal Requests v1",
+  "blocks": [
+    {
+      "type": "text",
+      "heading": "Request intake",
+      "body": "Submit a classic single-page request."
+    },
+    {
+      "type": "workflow",
+      "id": "requests",
+      "heading": "Requests",
+      "fieldLabel": "Summary",
+      "initial": "open",
+      "states": [
+        { "id": "open", "label": "Open", "next": ["closed"] },
+        { "id": "closed", "label": "Closed" }
+      ]
+    }
+  ]
+}

@@ -57,7 +57,7 @@ Use `--data-dir` to put local records elsewhere.
 
 Run `npx sintheto validate ./blueprints` to check definitions without starting the server. The command exits nonzero if a definition is invalid or the directory contains no JSON apps.
 
-For installation, embedding in an existing Node host, or serving multiple apps from one managed release, follow the [self-hosting guide](docs/self-hosting.md). See the [contributor guide](CONTRIBUTING.md) and [release readiness checklist](docs/release-readiness.md).
+For installation, embedding in an existing Node host, or serving multiple apps from one managed release, follow the [self-hosting guide](docs/self-hosting.md). See the [contributor guide](CONTRIBUTING.md), [blueprint compatibility policy](docs/blueprint-compatibility-policy.md), and [release readiness checklist](docs/release-readiness.md).
 
 ## Optional Pallattu table pilot
 

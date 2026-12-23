@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "compat-protected",
+  "title": "Protected Approvals v1",
+  "access": {
+    "readRoles": ["requester", "reviewer"],
+    "writeRoles": ["requester", "reviewer"]
+  },
+  "pages": [
+    {
+      "id": "home",
+      "title": "Approvals",
+      "blocks": [
+        {
+          "type": "workflow",
+          "id": "approvals",
+          "heading": "Approval queue",
+          "fieldLabel": "Request summary",
+          "initial": "review",
+          "access": {
+            "submitRoles": ["requester"],
+            "reviewRoles": ["reviewer"]
+          },
+          "states": [
+            { "id": "review", "label": "In review", "next": ["approved", "declined"] },
+            { "id": "approved", "label": "Approved" },
+            { "id": "declined", "label": "Declined" }
+          ],
+          "decisionActions": [
+            {
+              "id": "approve",
+              "from": "review",
+              "to": "approved",
+              "label": "Approve",
+              "reasonLabel": "Reason"
+            },
+            {
+              "id": "decline",
+              "from": "review",
+              "to": "declined",
+              "label": "Decline",
+              "reasonLabel": "Reason"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

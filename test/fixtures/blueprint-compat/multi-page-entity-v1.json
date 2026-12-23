@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "compat-entities",
+  "title": "Entity Directory v1",
+  "entities": [
+    {
+      "id": "items",
+      "label": "Catalog item",
+      "fields": [
+        { "id": "name", "label": "Name", "type": "text", "required": true }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "Catalog",
+      "blocks": [
+        {
+          "type": "entity-list",
+          "id": "catalog-list",
+          "entity": "items",
+          "heading": "Catalog items",
+          "columns": ["name"]
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "blocks": [
+        {
+          "type": "workflow",
+          "id": "orders-flow",
+          "heading": "Item orders",
+          "fieldLabel": "Order summary",
+          "initial": "submitted",
+          "referenceFields": [
+            { "id": "item", "label": "Item", "target": "items", "required": true }
+          ],
+          "states": [
+            { "id": "submitted", "label": "Submitted", "next": ["fulfilled"] },
+            { "id": "fulfilled", "label": "Fulfilled" }
+          ]
+        }
+      ]
+    }
+  ]
+}
