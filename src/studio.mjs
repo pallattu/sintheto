@@ -26,6 +26,7 @@ import flagshipThemes from '../examples/flagship-themes.json' with { type: 'json
 import { blueprintDownload, blueprintPage, matchBlueprintRoute } from './blueprints.mjs';
 import { validate } from './definition.mjs';
 import { appMonogram, sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostChromeCss, renderHostHeader } from './host-chrome.mjs';
 import { createTheme, hostThemeCss } from './theme.mjs';
 import { acceptAuthoringResponse, AuthoringMigrationError, authorBlueprint, createAuthoringRequest } from './authoring.mjs';
 import { compareBlueprints, createPreviewWorkspace } from './preview.mjs';
@@ -41,25 +42,26 @@ const modelPath = route + '/model';
 const mappingPath = route + '/mapping';
 const editorScript = readFileSync(new URL('./studio-editor.mjs', import.meta.url), 'utf8');
 const css = `
-  ${hostThemeCss('--studio-gutter:clamp(1rem,4vw,3rem)')}
+  ${hostThemeCss('--studio-gutter:clamp(1rem,4vw,3rem);--host-max:74rem;--host-gutter:var(--studio-gutter)')}
+  ${hostChromeCss}
   *{box-sizing:border-box}
   body{margin:0;color:var(--sin-text);background:var(--sin-canvas);font:1rem/1.55 ${uiFont}}
   .bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--sin-border)}
   .bar div,main{width:min(100%,74rem);margin-inline:auto;padding-inline:var(--studio-gutter)}
-  .bar div{min-height:4.2rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
-  .brand{display:inline-flex;align-items:center;gap:.6rem;font-size:1.2rem;font-weight:700;letter-spacing:-.03em;color:var(--sin-text);text-decoration:none}
-  .brand svg{width:2rem;height:2rem;flex:none}
+  .bar div{min-height:3.75rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+  .brand{display:inline-flex;align-items:center;gap:.6rem;font-size:1.1rem;font-weight:700;letter-spacing:-.03em;color:var(--sin-text);text-decoration:none}
+  .brand svg{width:1.85rem;height:1.85rem;flex:none}
   .mode{font-size:.8rem;color:var(--sin-muted)}
   .showcase-link{font-size:.9rem;font-weight:600;text-underline-offset:.2em}
   .bar-nav{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
-  main{padding-block:clamp(1.7rem,4.7vw,4rem) 4rem}
-  .intro{padding:clamp(1.35rem,4vw,3rem);border:1px solid var(--sin-border);border-radius:1.2rem;background:radial-gradient(ellipse at 96% 0%,var(--sin-accent-surface),var(--sin-surface) 76%);margin-bottom:clamp(1.5rem,4vw,3rem)}
+  main{padding-block:clamp(1.25rem,3.5vw,2.6rem) 3.25rem}
+  .intro{padding:clamp(1.1rem,3vw,2.1rem);border:1px solid var(--sin-border);border-radius:1.1rem;background:radial-gradient(ellipse at 96% 0%,var(--sin-accent-surface),var(--sin-surface) 76%);margin-bottom:clamp(1.2rem,3vw,2rem)}
   h1,h2,h3{line-height:1.1;overflow-wrap:anywhere;text-wrap:balance}
-  h1{margin:0;font-size:clamp(2.45rem,6vw,4.25rem);font-weight:700;letter-spacing:-.03em}h1 em{font-style:normal;color:var(--sin-accent)}h1 .hint{font-size:.45em;font-weight:500;letter-spacing:0;margin-left:.25rem}
-  h2{margin:0 0 .55rem;font-size:clamp(1.4rem,3vw,1.9rem);letter-spacing:-.038em}
+  h1{margin:0;font-size:clamp(2.2rem,5.2vw,3.6rem);font-weight:700;letter-spacing:-.03em}h1 em{font-style:normal;color:var(--sin-accent)}h1 .hint{font-size:.45em;font-weight:500;letter-spacing:0;margin-left:.25rem}
+  h2{margin:0 0 .55rem;font-size:clamp(1.35rem,2.8vw,1.8rem);letter-spacing:-.038em}
   p{margin:.45rem 0 .9rem}.muted,.hint{color:var(--sin-muted)}.hint{font-size:.89rem}
-  .intro p{max-width:50ch;margin:.7rem 0 0}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem;align-items:start;margin-bottom:clamp(1.5rem,4vw,3rem)}
+  .intro p{max-width:50ch;margin:.6rem 0 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem;align-items:stretch;margin-bottom:clamp(1.25rem,3.5vw,2.4rem)}
   .card{padding:clamp(1rem,3vw,1.55rem);border:1px solid var(--sin-border);border-radius:var(--sin-radius);background:var(--sin-surface);min-width:0}
   .card-title{color:var(--sin-muted);font-size:.82rem;font-weight:600;margin:0 0 .35rem}
   label,summary{font-size:.9rem;font-weight:600}
@@ -348,12 +350,19 @@ function studioPage(starterCards, draft, revision, error, goal = '', actor = nul
     recovery.map(([label, value]) => '<label>' + esc(label) + '<textarea readonly rows="2">' + esc(value) +
       '</textarea></label>').join('') + '</section>' : '';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>Sintheto Studio</title><style>' + css + '</style></head><body><header class="bar"><div>' +
-    '<a class="brand" href="' + route + '">' + sinthetoMark + '<span>Sintheto Studio</span></a>' +
-    '<nav class="bar-nav" aria-label="Studio"><a class="showcase-link" href="' + builderPath + '">Visual Builder</a>' +
-    '<a class="showcase-link" href="' + docsPath + '">Docs</a>' +
-    (showcase ? '<a class="showcase-link" href="/">Back to showcase</a>' : '<span class="mode">Local workspace</span>') +
-    '</nav></div></header><main>' +
+    '<title>Sintheto Studio</title><style>' + css + '</style></head><body>' +
+    renderHostHeader({
+      brandHref: route,
+      brandLabel: 'Sintheto Studio',
+      navLabel: 'Studio',
+      headerClass: 'studio-bar',
+      navItems: [
+        { href: builderPath, label: 'Visual Builder' },
+        { href: docsPath, label: 'Docs' },
+        ...(showcase ? [{ href: '/', label: 'Back to showcase' }] : [])
+      ],
+      rightHtml: showcase ? '' : '<span class="mode">Local workspace</span>'
+    }) + '<main>' +
     '<header class="intro"><h1>Build the app. <em>Keep the blueprint.</em></h1>' +
     '<p class="muted">Start with a working template, or describe what you need. Try it with sample data and export the blueprint when it’s ready.</p>' +
     '<div class="actions"><a class="button" href="' + builderPath + '">Open Visual Builder</a></div></header>' +

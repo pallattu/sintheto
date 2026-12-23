@@ -3,7 +3,8 @@ import manifest from '../package.json' with { type: 'json' };
 import { docsPath, getStartedPath, studioPath } from './application.mjs';
 import { esc } from './render.mjs';
 import { hostThemeCss } from './theme.mjs';
-import { sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostChromeCss, renderHostHeader } from './host-chrome.mjs';
+import { uiFont } from './ui-design.mjs';
 
 export const starterDownloadPath = getStartedPath + '/welcome.json';
 export const setupCopyPath = getStartedPath + '/copy.js';
@@ -37,7 +38,8 @@ function snippet(id, label, code) {
 }
 
 const css = `
-  ${hostThemeCss()}
+  ${hostThemeCss('--host-max:62rem;--host-gutter:1rem')}
+  ${hostChromeCss}
   *{box-sizing:border-box}
   body{margin:0;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
   a{color:var(--sin-accent-text);text-underline-offset:.2em}
@@ -79,8 +81,15 @@ export function getStartedPage(path, studio) {
   const localHost = 'http://127.0.0.1:3000/welcome';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + title + ' | Sintheto</title><style>' + css + '</style></head><body>' +
-    '<header class="bar"><div class="wrap"><a class="brand" href="/">' + sinthetoMark + '<span>Sintheto</span></a>' +
-    '<nav class="bar-nav" aria-label="Workspace"><a href="' + docsPath + '">Docs</a><a href="/">Back to homepage</a></nav></div></header><main class="wrap">' +
+    renderHostHeader({
+      brandHref: '/',
+      brandLabel: 'Sintheto',
+      navLabel: 'Workspace',
+      navItems: [
+        { href: docsPath, label: 'Docs' },
+        { href: '/', label: 'Back to homepage' }
+      ]
+    }) + '<main class="wrap">' +
     '<header class="intro"><h1>' + title + '</h1><p>' + description + '</p></header>' +
     '<nav class="paths" aria-label="Setup paths"><a href="' + getStartedPath + '"' + (!embedding ? ' aria-current="page"' : '') +
     '>Run it yourself</a><a href="' + getStartedPath + '?path=embed"' + (embedding ? ' aria-current="page"' : '') +

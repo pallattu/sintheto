@@ -75,7 +75,7 @@ const state = {
   railTab: 'build',
   selectedEntityId: null,
   selectedWorkflowId: null,
-  viewMode: 'split',
+  viewMode: 'canvas',
   deviceMode: 'desktop',
   themeMode: 'light',
   themePreset: 'default',
@@ -470,7 +470,7 @@ function renderCanvas() {
   const header = document.createElement('div');
   header.className = 'canvas-app-header';
   const h1 = document.createElement('h1');
-  h1.textContent = blueprint.title + ' / ' + activePage.title;
+  h1.textContent = activePage.title;
   const sub = document.createElement('span');
   sub.className = 'canvas-app-sub';
   sub.textContent = activePage.recordSource

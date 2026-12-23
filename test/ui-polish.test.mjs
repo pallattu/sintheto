@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
-import { docsPath } from '../src/application.mjs';
+import { builderPath, docsPath, getStartedPath, studioPath } from '../src/application.mjs';
+import { blueprintsPath } from '../src/blueprints.mjs';
 import { createBuiltinRegistry } from '../src/capabilities/builtins.mjs';
 import { validate } from '../src/definition.mjs';
 import { createMemoryStorage } from '../src/preview.mjs';
 import { index } from '../src/render.mjs';
 import { createAppServer } from '../src/server.mjs';
 import { loadStarter } from '../src/starter-templates.mjs';
+import { builderScript } from '../src/studio-builder.mjs';
+import { mountShowcaseStudio } from '../src/studio.mjs';
 import { appCss, boardCss, commandCss, consoleCss, portalCss } from '../src/workspace-ui.mjs';
 
 test('Item 1: category breakdowns show percent instead of duplicate counts, deadlines avoid repeated Due prefix, timeline formats timestamps and arrows, kanban omits dashes', async t => {
@@ -207,4 +210,47 @@ test('Item 2: showBreakdown validates and suppresses duplicate breakdown cards, 
   for (const [label, css] of [['masthead', appCss], ['portal', portalCss], ['board', boardCss], ['console', consoleCss], ['command', commandCss]]) {
     assert.match(css, /flex-wrap:nowrap;overflow-x:auto/, label + ' mobile nav should scroll on one row');
   }
+});
+
+test('Item 3: unified host chrome across surfaces and Visual Builder IDE layout', async t => {
+  const registry = createBuiltinRegistry();
+  const storage = createMemoryStorage();
+  const { definition, fixtures } = await loadStarter('purchase-approvals');
+  const northline = validate(definition, registry);
+  for (const { scope, collection, rows } of fixtures) storage.save(scope, northline.id, collection, rows);
+
+  const server = createAppServer({
+    registry,
+    storage,
+    sharedBlueprints: [northline],
+    getDefinitions: () => ({ apps: new Map([[northline.id, northline]]), errors: [] }),
+    mountStudio: srv => mountShowcaseStudio(srv)
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { server.close(done); server.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  // Unified sticky 3.75rem host header across every host surface.
+  for (const route of ['/', studioPath, builderPath, docsPath, getStartedPath, blueprintsPath + '/northline']) {
+    const html = await (await fetch(origin + route)).text();
+    assert.match(html, /class="host-bar(?:\s|")/, route + ' should render unified host-bar header');
+    assert.match(html, /min-height:3\.75rem/, route + ' should use unified 3.75rem header height');
+  }
+
+  // Homepage still omits Open Studio when studioHref is not supplied and preserves runtime-label hook.
+  const standaloneHome = index({ apps: new Map(), errors: [] });
+  assert.doesNotMatch(standaloneHome, /Open Studio/);
+  assert.match(standaloneHome, /<span class="runtime-label"><span><\/span>Local workspace<\/span>/);
+
+  // Visual Builder defaults to Canvas mode, splits global vs canvas controls, locks desktop IDE panes, and avoids duplicate canvas heading.
+  const builderHtml = await (await fetch(origin + builderPath)).text();
+  assert.match(builderHtml, /id="builder-canvas-region" class="builder-center mode-canvas"/);
+  assert.match(builderHtml, /data-view-mode="canvas" aria-pressed="true"/);
+  assert.match(builderHtml, /data-view-mode="split" aria-pressed="false"/);
+  assert.match(builderHtml, /class="canvas-controls-bar"[\s\S]*id="builder-theme-preset"[\s\S]*id="builder-role-preview"/);
+  assert.match(builderHtml, /class="toolbar-more"[\s\S]*id="builder-copy-json"[\s\S]*id="builder-import-btn"/);
+  assert.match(builderHtml, /height:calc\(100dvh - 6\.75rem\);min-height:0;overflow:hidden/);
+  assert.match(builderHtml, /\.builder-center\{order:-1\}/);
+  assert.match(builderScript, /viewMode: 'canvas'/);
+  assert.doesNotMatch(builderScript, /blueprint\.title \+ ' \/ ' \+ activePage\.title/);
 });

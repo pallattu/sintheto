@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { builderCheckpointPath, builderComparePath, builderHistoryPath, builderOpenDraftPath, builderPath, builderReleasePath, builderRestoreRevisionPath, builderSavePath, builderScriptPath, builderValidatePath, docsPath, getStartedPath, studioPath } from './application.mjs';
 import { esc } from './render.mjs';
+import { hostChromeCss, renderHostHeader } from './host-chrome.mjs';
 import { BUILDER_THEME_PRESETS, builderCss } from './studio-builder-styles.mjs';
-import { sinthetoMark } from './ui-design.mjs';
 
 export { builderPath, builderScriptPath };
 
@@ -139,74 +139,63 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '</div></div>'
   ).join('');
 
-  const topNav = [
-    '<a href="' + esc(builderPath) + '" aria-current="page">Visual Builder</a>',
-    '<a href="' + esc(studioPath) + '">Templates</a>',
-    '<a href="' + esc(docsPath) + '">Docs</a>',
-    '<a href="' + esc(getStartedPath) + '">Get Started</a>',
-    '<a href="/">Home</a>'
+  const topNavItems = [
+    { href: builderPath, label: 'Visual Builder', current: true },
+    { href: studioPath, label: 'Templates' },
+    { href: docsPath, label: 'Docs' },
+    { href: getStartedPath, label: 'Get Started' },
+    { href: '/', label: 'Home' }
+  ];
+
+  const exportMoreControls = [
+    '<button type="button" id="builder-gen-samples" class="btn">Generate samples</button>',
+    '<button type="button" id="builder-clear-samples" class="btn" hidden>Clear samples</button>',
+    '<button type="button" id="builder-copy-json" class="btn">Copy JSON</button>',
+    ...(localMode ? ['<button type="button" id="builder-download-json" class="btn">Download .json</button>'] : []),
+    '<button type="button" id="builder-import-btn" class="btn">Import .json</button>',
+    '<input id="builder-import-input" type="file" accept=".json,application/json" hidden>'
   ].join('');
 
   return '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Visual Builder | Sintheto Studio</title>' +
-    '<style>' + builderCss + '</style></head><body>' +
+    '<style>' + hostChromeCss + builderCss + '</style></head><body>' +
     '<a class="skip-link" href="#builder-canvas-region">Skip to canvas</a>' +
-    '<header class="builder-bar"><div class="builder-bar-inner">' +
-    '<span class="builder-brand-wrap"><a class="builder-brand" href="' + esc(studioPath) + '">' + sinthetoMark + '<span>Sintheto Studio</span></a>' +
-    '<span class="builder-badge">Visual Builder</span></span>' +
-    '<nav class="builder-top-nav" aria-label="Studio navigation">' + topNav + '</nav>' +
-    '</div></header>' +
+    renderHostHeader({
+      brandHref: studioPath,
+      brandLabel: 'Sintheto Studio',
+      badge: 'Visual Builder',
+      navItems: topNavItems,
+      navLabel: 'Studio navigation',
+      headerClass: 'builder-bar'
+    }) +
 
     '<section class="builder-toolbar" aria-label="Builder controls"><div class="builder-toolbar-inner">' +
-    '<div class="toolbar-group">' +
+    '<div class="toolbar-group toolbar-group-start">' +
     '<label class="toolbar-label" for="builder-starter-select">Starter</label>' +
     '<select id="builder-starter-select" class="builder-select">' + starterOptions + '</select>' +
+    '</div>' +
+    '<div class="toolbar-group toolbar-group-center">' +
     '<div class="segmented" role="group" aria-label="Workspace view">' +
-    '<button type="button" data-view-mode="canvas" aria-pressed="false">Canvas</button>' +
-    '<button type="button" data-view-mode="split" aria-pressed="true">Split</button>' +
+    '<button type="button" data-view-mode="canvas" aria-pressed="true">Canvas</button>' +
+    '<button type="button" data-view-mode="split" aria-pressed="false">Split</button>' +
     '<button type="button" data-view-mode="flow" aria-pressed="false">Flow</button>' +
     '<button type="button" data-view-mode="compare" aria-pressed="false">Compare</button>' +
     '<button type="button" data-view-mode="history" aria-pressed="false">History</button>' +
     '<button type="button" data-view-mode="release" aria-pressed="false">Release</button>' +
     '<button type="button" data-view-mode="json" aria-pressed="false">JSON</button>' +
     '</div>' +
-    '<div class="segmented" role="group" aria-label="Canvas device">' +
-    '<button type="button" data-device-mode="desktop" aria-pressed="true">Desktop</button>' +
-    '<button type="button" data-device-mode="tablet" aria-pressed="false">Tablet</button>' +
-    '<button type="button" data-device-mode="phone" aria-pressed="false">Phone</button>' +
     '</div>' +
-    '<div class="segmented" role="group" aria-label="Canvas theme">' +
-    '<button type="button" data-theme-mode="light" aria-pressed="true">Light</button>' +
-    '<button type="button" data-theme-mode="dark" aria-pressed="false">Dark</button>' +
-    '</div>' +
-    '<label class="toolbar-label" for="builder-theme-preset">Preset</label>' +
-    '<select id="builder-theme-preset" class="builder-select">' +
-    '<option value="default">Sintheto Violet</option>' +
-    '<option value="northline">Northline Indigo</option>' +
-    '<option value="facilities">Facilities Teal</option>' +
-    '<option value="service-desk">Service Desk Blue</option>' +
-    '<option value="editorial">Resource Editorial</option>' +
-    '<option value="meridian">Meridian Field Cyan</option>' +
-    '<option value="pulse">Pulse Portal Dark</option>' +
-    '<option value="midnight">Midnight Dark</option>' +
-    '</select>' +
-    '<label class="toolbar-label" for="builder-role-preview">Preview role</label>' +
-    '<select id="builder-role-preview" class="builder-select"><option value="">All roles</option></select>' +
-    '</div>' +
-
-    '<div class="toolbar-group">' +
+    '<div class="toolbar-group toolbar-group-end">' +
     '<button type="button" id="builder-undo" class="btn" disabled>Undo</button>' +
     '<button type="button" id="builder-redo" class="btn" disabled>Redo</button>' +
-    '<button type="button" id="builder-gen-samples" class="btn">Generate samples</button>' +
-    '<button type="button" id="builder-clear-samples" class="btn" hidden>Clear samples</button>' +
     '<span id="builder-validity" class="validity-pill is-valid" role="status">Valid v1</span>' +
     (localMode ? '<button type="button" id="builder-save-server" class="btn btn-primary">Save to Studio</button>' +
-      '<a id="builder-open-preview" class="btn" href="' + esc(previewHref) + '"' + (initialDraft ? '' : ' hidden') + '>Open live preview</a>' : '') +
-    '<button type="button" id="builder-copy-json" class="btn">Copy JSON</button>' +
-    '<button type="button" id="builder-download-json" class="btn' + (localMode ? '' : ' btn-primary') + '">Download .json</button>' +
-    '<button type="button" id="builder-import-btn" class="btn">Import .json</button>' +
-    '<input id="builder-import-input" type="file" accept=".json,application/json" hidden>' +
+      '<a id="builder-open-preview" class="btn" href="' + esc(previewHref) + '"' + (initialDraft ? '' : ' hidden') + '>Open live preview</a>' :
+      '<button type="button" id="builder-download-json" class="btn btn-primary">Download .json</button>') +
+    '<details class="toolbar-more"><summary class="btn">More \u25be</summary><div class="toolbar-more-menu">' +
+    exportMoreControls +
+    '</div></details>' +
     '<span id="builder-status" class="toolbar-status" role="status" aria-live="polite"></span>' +
     '</div>' +
     '</div></section>' +
@@ -236,8 +225,32 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<div id="builder-workflows-panel" class="rail-tab-panel" role="tabpanel" hidden></div>' +
     '</aside>' +
 
-    '<main id="builder-canvas-region" class="builder-center mode-split" tabindex="-1">' +
+    '<main id="builder-canvas-region" class="builder-center mode-canvas" tabindex="-1">' +
     '<section class="canvas-pane" aria-label="App canvas">' +
+    '<div class="canvas-controls-bar" role="toolbar" aria-label="Canvas preview controls">' +
+    '<div class="segmented" role="group" aria-label="Canvas device">' +
+    '<button type="button" data-device-mode="desktop" aria-pressed="true">Desktop</button>' +
+    '<button type="button" data-device-mode="tablet" aria-pressed="false">Tablet</button>' +
+    '<button type="button" data-device-mode="phone" aria-pressed="false">Phone</button>' +
+    '</div>' +
+    '<div class="segmented" role="group" aria-label="Canvas theme">' +
+    '<button type="button" data-theme-mode="light" aria-pressed="true">Light</button>' +
+    '<button type="button" data-theme-mode="dark" aria-pressed="false">Dark</button>' +
+    '</div>' +
+    '<label class="canvas-bar-field"><span>Preset</span>' +
+    '<select id="builder-theme-preset" class="builder-select">' +
+    '<option value="default">Sintheto Violet</option>' +
+    '<option value="northline">Northline Indigo</option>' +
+    '<option value="facilities">Facilities Teal</option>' +
+    '<option value="service-desk">Service Desk Blue</option>' +
+    '<option value="editorial">Resource Editorial</option>' +
+    '<option value="meridian">Meridian Field Cyan</option>' +
+    '<option value="pulse">Pulse Portal Dark</option>' +
+    '<option value="midnight">Midnight Dark</option>' +
+    '</select></label>' +
+    '<label class="canvas-bar-field"><span>Role</span>' +
+    '<select id="builder-role-preview" class="builder-select"><option value="">All roles</option></select></label>' +
+    '</div>' +
     '<div id="builder-canvas-frame" class="canvas-frame is-light">' +
     '<div id="builder-canvas-content"></div>' +
     '</div>' +

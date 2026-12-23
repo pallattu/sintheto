@@ -3,7 +3,8 @@ import { appPages, walkBlocks } from './application.mjs';
 import { exportCatalog } from './catalog.mjs';
 import { esc } from './render.mjs';
 import { hostThemeCss } from './theme.mjs';
-import { sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostChromeCss, renderHostHeader } from './host-chrome.mjs';
+import { uiFont } from './ui-design.mjs';
 
 export const blueprintsPath = '/__sintheto/blueprints';
 export const blueprintScriptPath = '/__sintheto/blueprint.js';
@@ -171,7 +172,8 @@ function walkthrough(app, registry, starter) {
 }
 
 const css = `
-  ${hostThemeCss('--gutter:clamp(1rem,4vw,3.5rem)')}
+  ${hostThemeCss('--gutter:clamp(1rem,4vw,3.5rem);--host-max:86rem;--host-gutter:var(--gutter)')}
+  ${hostChromeCss}
   *{box-sizing:border-box}
   body{margin:0;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
   a{color:var(--sin-accent-text);text-underline-offset:.2em}
@@ -231,8 +233,13 @@ export function blueprintPage(app, registry, { href, back, backLabel, open, remi
   return { status: 200, body: `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(app.title)} | Blueprint</title>
     <style>${css}</style></head><body>
-    <header class="top"><div class="bar wrap"><a class="brand" href="${esc(back)}">${sinthetoMark}<span>Sintheto</span></a>
-      <a class="back" href="${esc(back)}">${esc(backLabel)}</a></div></header>
+    ${renderHostHeader({
+      brandHref: back,
+      brandLabel: 'Sintheto',
+      badge: 'Blueprint',
+      navLabel: 'Blueprint navigation',
+      navItems: [{ href: back, label: backLabel }]
+    })}
     <main class="wrap">
       <header class="intro"><div><p class="eyebrow">Read-only blueprint</p><h1>${esc(app.title)}</h1></div>
         <div class="actions">${starter?.previewHref ? '<a class="button secondary" href="' + esc(starter.previewHref) + '">Preview starter</a>' : ''}

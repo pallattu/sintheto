@@ -2,7 +2,8 @@ import flagshipThemes from '../examples/flagship-themes.json' with { type: 'json
 import northlineFixtures from '../examples/northline-fixtures.json' with { type: 'json' };
 import { appPages, docsPath, getStartedPath } from './application.mjs';
 import { showcaseStarters, starterInfo } from './starter-entries.mjs';
-import { appMonogram, darkPalette, lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
+import { appMonogram, darkPalette, lightPalette, uiFont } from './ui-design.mjs';
+import { hostChromeCss, renderHostHeader } from './host-chrome.mjs';
 
 const arrow = '<span class="arrow" aria-hidden="true">→</span>';
 
@@ -149,13 +150,20 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
     escape(errors.join('\n')) + '</pre></details>' : '';
   return `
     <a class="skip-link" href="#apps">Skip to apps</a>
-    <header class="home-header">
-      <div class="header-inner">
-        <a class="brand" href="/" aria-label="Sintheto home">${sinthetoMark}<span>Sintheto</span></a>
-        <nav aria-label="Workspace"><a href="#apps">Apps</a>${studioHref ? '<a href="' + escape(studioHref) + '">Open Studio</a>' : ''}<a href="${docsPath}">Docs</a><a href="#how-it-works">How it works</a></nav>
-        <span class="runtime-label"><span></span>Local workspace</span>
-      </div>
-    </header>
+    ${renderHostHeader({
+      brandHref: '/',
+      brandLabel: 'Sintheto',
+      brandAriaLabel: 'Sintheto home',
+      navLabel: 'Workspace',
+      headerClass: 'home-header',
+      navItems: [
+        { href: '#apps', label: 'Apps' },
+        ...(studioHref ? [{ href: studioHref, label: 'Open Studio' }] : []),
+        { href: docsPath, label: 'Docs' },
+        { href: '#how-it-works', label: 'How it works' }
+      ],
+      rightHtml: '<span class="runtime-label"><span></span>Local workspace</span>'
+    })}
     <main class="home-main">
       <section class="home-hero${featured ? '' : ' home-hero-compact'}" aria-labelledby="home-title">
         <div class="hero-copy">
@@ -210,7 +218,8 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
 }
 
 export const homeCss = `
-  :root{color-scheme:light dark;--ink:${lightPalette.text};--muted:${lightPalette.muted};--paper:#fcfbfe;--line:${lightPalette.border};--accent:${lightPalette.accent};--accent-dark:${lightPalette.accentText};--gutter:clamp(1rem,4.5vw,4rem)}
+  :root{color-scheme:light dark;--ink:${lightPalette.text};--muted:${lightPalette.muted};--paper:#fcfbfe;--line:${lightPalette.border};--accent:${lightPalette.accent};--accent-dark:${lightPalette.accentText};--gutter:clamp(1rem,4.5vw,4rem);--sin-surface:#fcfbfe;--sin-border:${lightPalette.border};--sin-text:${lightPalette.text};--sin-muted:${lightPalette.muted};--sin-accent-surface:${lightPalette.accentSurface};--sin-accent-text:${lightPalette.accentText};--host-max:69rem;--host-gutter:var(--gutter)}
+  ${hostChromeCss}
   *{box-sizing:border-box}
   body.home{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 ${uiFont}}
   .home a{color:inherit;text-decoration:none}
@@ -386,7 +395,7 @@ export const homeCss = `
   }
   @media(prefers-reduced-motion:reduce){.home *{transition-duration:.01ms!important;animation-duration:.01ms!important}.app-grid li:hover,.home .primary-action:active,.home .outline-action:active{transform:none}}
   @media(prefers-color-scheme:dark){
-    :root{--paper:${darkPalette.canvas};--ink:${darkPalette.text};--muted:${darkPalette.muted};--line:${darkPalette.border};--accent:${darkPalette.accent};--accent-dark:${darkPalette.accentText}}
+    :root{--paper:${darkPalette.canvas};--ink:${darkPalette.text};--muted:${darkPalette.muted};--line:${darkPalette.border};--accent:${darkPalette.accent};--accent-dark:${darkPalette.accentText};--sin-surface:${darkPalette.canvas};--sin-border:#27334d;--sin-text:${darkPalette.text};--sin-muted:${darkPalette.muted};--sin-accent-surface:${darkPalette.accentSurface};--sin-accent-text:${darkPalette.accentText}}
     .home-header{background:rgba(16,21,37,.84);border-bottom-color:#27334d}
     .runtime-label{background:#192237;border-color:#2e3d5c}
     .home-header nav,.runtime-label{color:#c0cbe2}

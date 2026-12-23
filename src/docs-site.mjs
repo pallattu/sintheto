@@ -5,7 +5,8 @@ import { docsPath, getStartedPath, studioPath } from './application.mjs';
 import { renderMarkdown } from './docs-markdown.mjs';
 import { esc } from './render.mjs';
 import { hostThemeCss } from './theme.mjs';
-import { sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostChromeCss, renderHostHeader } from './host-chrome.mjs';
+import { uiFont } from './ui-design.mjs';
 
 export const docsScriptPath = docsPath + '/docs.js';
 export const docsSchemaPath = docsPath + '/app-v1.schema.json';
@@ -199,7 +200,8 @@ export function listDocEntries() {
 }
 
 const css = `
-${hostThemeCss('--docs-code-bg:#211b34;--docs-code-ink:#f2ecff;--docs-code-bar:#2b2342', '--docs-code-bg:#0d101c;--docs-code-bar:#161e31')}
+${hostThemeCss('--docs-code-bg:#211b34;--docs-code-ink:#f2ecff;--docs-code-bar:#2b2342;--host-max:86rem;--host-gutter:clamp(1rem,3vw,2rem)', '--docs-code-bg:#0d101c;--docs-code-bar:#161e31')}
+${hostChromeCss}
 @media(prefers-color-scheme:dark){
   .docs-bar{background:rgba(25,34,55,.88)}
 }
@@ -339,13 +341,13 @@ function renderSidebarNav(groups, currentSlug) {
 function renderShell({ title, description, bodyHtml, tocHtml = '', currentSlug = null, studioHref }) {
   const { groups } = loadDocsCatalog();
   const hasToc = Boolean(tocHtml);
-  const topNav = [
-    '<a href="/">Home</a>',
-    '<a href="/#apps">Apps</a>',
-    ...(studioHref ? ['<a href="' + esc(studioHref) + '">Studio</a>'] : []),
-    '<a href="' + esc(docsPath) + '" aria-current="page">Docs</a>',
-    '<a href="' + esc(getStartedPath) + '">Get Started</a>'
-  ].join('');
+  const topNavItems = [
+    { href: '/', label: 'Home' },
+    { href: '/#apps', label: 'Apps' },
+    ...(studioHref ? [{ href: studioHref, label: 'Studio' }] : []),
+    { href: docsPath, label: 'Docs', current: true },
+    { href: getStartedPath, label: 'Get Started' }
+  ];
 
   return '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -353,11 +355,15 @@ function renderShell({ title, description, bodyHtml, tocHtml = '', currentSlug =
     (description ? '<meta name="description" content="' + esc(description) + '">' : '') +
     '<style>' + css + '</style></head><body>' +
     '<a class="skip-link" href="#docs-content">Skip to content</a>' +
-    '<header class="docs-bar"><div class="docs-bar-inner">' +
-    '<span class="docs-brand-wrap"><a class="docs-brand" href="/">' + sinthetoMark + '<span>Sintheto</span></a>' +
-    '<a class="docs-pill" href="' + esc(docsPath) + '">Docs</a></span>' +
-    '<nav class="docs-top-nav" aria-label="Documentation">' + topNav + '</nav>' +
-    '</div></header>' +
+    renderHostHeader({
+      brandHref: '/',
+      brandLabel: 'Sintheto',
+      badge: 'Docs',
+      badgeHref: docsPath,
+      navItems: topNavItems,
+      navLabel: 'Documentation',
+      headerClass: 'docs-bar'
+    }) +
     '<div class="docs-shell' + (hasToc ? ' has-toc' : '') + '">' +
     '<aside class="docs-sidebar" aria-label="Documentation navigation">' +
     '<label class="docs-search-label" for="docs-filter">Find a guide</label>' +
