@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { lstat, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { createPackInstallManager } from './pack-lifecycle.mjs';
 import {
   bundledPacksDir,
   discoverPackRegistry,
@@ -8,12 +10,16 @@ import {
   materializePackBlueprints
 } from './pack-registry.mjs';
 
+const pkgVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
 const disallowedOnPacks = [
   'dry-run', 'target-apps', 'expect-digest', 'base', 'theme', 'theme-file', 'plan',
   'port', 'data-dir', 'draft-dir', 'apps-dir', 'target-catalog', 'target-roles',
   'rehearse-integrations', 'release-dir', 'strict-pin', 'pallattu-table',
   'pallattu-charts', 'pallattu-deck', 'pallattu-forms', 'pallattu-schedule',
-  'pallattu-query', 'pallattu-ingest', 'pallattu-ui', 'mock-catalog', 'pack'
+  'pallattu-query', 'pallattu-ingest', 'pallattu-ui', 'mock-catalog', 'pack',
+  'sqlite', 'operator-dashboard', 'operator-token', 'queue-dir', 'audit-dir',
+  'connections-dir', 'connections-key', 'simulate-interrupt'
 ];
 
 export async function installCliPacks(registry, packDirs = [], grants = []) {
@@ -51,15 +57,69 @@ function assertAllowedPacksFlags(subcommand, values, usage) {
     throw new Error(usage);
   }
   if (values['packs-dir'] !== undefined && !values['packs-dir'].trim()) throw new Error(usage);
+  const pinnedCommands = ['pin-install', 'pinned', 'upgrade', 'rollback'];
+  if (values['lock-dir'] !== undefined && (!pinnedCommands.includes(subcommand) || !values['lock-dir'].trim())) {
+    throw new Error(usage);
+  }
+  if (values['approve-permissions'] !== undefined && subcommand !== 'upgrade') throw new Error(usage);
+  if (values['to-version'] !== undefined && (subcommand !== 'rollback' || !values['to-version'].trim())) {
+    throw new Error(usage);
+  }
 }
 
 export async function runPacksCommand(positionals, values, usage) {
   const [, subcommand, target] = positionals;
-  if (!['list', 'inspect', 'validate', 'install'].includes(subcommand)) throw new Error(usage);
+  if (!['list', 'inspect', 'validate', 'install', 'pin-install', 'pinned', 'upgrade', 'rollback'].includes(subcommand)) {
+    throw new Error(usage);
+  }
   assertAllowedPacksFlags(subcommand, values, usage);
 
   const allowExtensions = Boolean(values['allow-extensions']);
   const grantPermissions = values.grant ?? [];
+
+  if (['pin-install', 'pinned', 'upgrade', 'rollback'].includes(subcommand)) {
+    if (!values['lock-dir']) throw new Error(usage);
+    const manager = createPackInstallManager({ directory: resolve(values['lock-dir']), runtimeVersion: pkgVersion });
+    if (subcommand === 'pinned') {
+      if (positionals.length !== 2) throw new Error(usage);
+      const installed = manager.listInstalled();
+      if (values.json) {
+        console.log(JSON.stringify(installed, null, 2));
+      } else if (!installed.length) {
+        console.log('No pinned packs installed.');
+      } else {
+        for (const entry of installed) {
+          console.log(entry.id + '@' + entry.version + ' [' + entry.permissions.join(', ') + ']');
+        }
+      }
+      return;
+    }
+    if (!target || positionals.length !== 3) throw new Error(usage);
+    if (subcommand === 'pin-install') {
+      const packDir = await resolvePackDirectory(target, values['packs-dir']);
+      const entry = manager.install(packDir, {
+        actor: 'cli-operator',
+        approvedPermissions: grantPermissions.length ? grantPermissions : null
+      });
+      console.log(JSON.stringify(entry, null, 2));
+      return;
+    }
+    if (subcommand === 'upgrade') {
+      const packDir = await resolvePackDirectory(target, values['packs-dir']);
+      const result = manager.upgrade(packDir, {
+        actor: 'cli-operator',
+        approvePermissions: Boolean(values['approve-permissions'])
+      });
+      console.log(JSON.stringify(result, null, 2));
+      return;
+    }
+    const restored = manager.rollback(target, {
+      toVersion: values['to-version'] ?? null,
+      actor: 'cli-operator'
+    });
+    console.log(JSON.stringify(restored, null, 2));
+    return;
+  }
 
   if (subcommand === 'list') {
     if (positionals.length > 3) throw new Error(usage);

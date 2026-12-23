@@ -408,6 +408,7 @@ export interface AppServerBaseOptions {
     decision: string | null;
     record: Record<string, unknown>;
   }) => unknown;
+  operatorHandler?: (req: unknown, res: unknown) => boolean | Promise<boolean>;
 }
 
 export type AppServerDefinitionsSource =

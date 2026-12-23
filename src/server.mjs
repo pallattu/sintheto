@@ -241,12 +241,13 @@ export function attachAppRuntime(server, options) {
     previewReview, reviewPath = previewPath, appPrefix = '', publicOrigin, studioRoutes, mountStudio, sharedBlueprints = [],
     authenticate, requireIdentity = false, maxRequests = Infinity,
     requestTimeoutMs: rawRequestTimeoutMs = Infinity, workerTimeoutMs: rawWorkerTimeoutMs = Infinity,
-    writeAudit, onDiagnostic, onWorkflowTransition
+    writeAudit, onDiagnostic, onWorkflowTransition, operatorHandler
   } = options;
   const requestTimeoutMs = validateTimeout(rawRequestTimeoutMs, 'requestTimeoutMs');
   const workerTimeoutMs = validateTimeout(rawWorkerTimeoutMs, 'workerTimeoutMs');
   const normalizedPublicOrigin = parsePublicOrigin(publicOrigin);
   if (onDiagnostic !== undefined && typeof onDiagnostic !== 'function') throw new TypeError('onDiagnostic must be a function');
+  if (operatorHandler !== undefined && typeof operatorHandler !== 'function') throw new TypeError('operatorHandler must be a function');
   const { storage, getDefinitions } = resolveAppServerSources({
     directory, dataDirectory, storage: providedStorage, getDefinitions: providedGetDefinitions, registry, registryForApp, workflow
   });
@@ -308,6 +309,7 @@ export function attachAppRuntime(server, options) {
       }));
     }
     if (pending >= maxRequests) return problem(res, 429, 'This workspace is busy. Try again.');
+    if (operatorHandler && await operatorHandler(req, res)) return;
     pending++;
     const controller = new AbortController();
     let timedOut = false;
