@@ -136,6 +136,7 @@ a{color:var(--sin-accent-text);text-underline-offset:.2em}
 
 .canvas-pane{min-width:0}
 .canvas-frame{border:1px solid var(--sin-border);border-radius:.95rem;background:#ffffff;color:#1b152b;box-shadow:0 6px 20px -10px rgba(15,23,42,.12);padding:clamp(.95rem,2.4vw,1.4rem);min-height:24rem;transition:max-width .18s ease}
+.canvas-frame.is-tablet{max-width:768px;margin-inline:auto;border-width:2px}
 .canvas-frame.is-phone{max-width:390px;margin-inline:auto;border-width:2px}
 .canvas-frame.is-dark{background:#121626;color:#f1f4ff;border-color:#344162;--sin-surface:#1a2138;--sin-border:#344162;--sin-muted:#b5c0dc;--sin-accent-surface:#2c2452;--sin-accent-text:#dcd2ff}
 .canvas-frame.is-light{background:#ffffff;color:#1b152b;--sin-surface:#fcfbfe;--sin-border:#e1d9ee;--sin-muted:#5a5072;--sin-accent-surface:#f2ecfc;--sin-accent-text:#492aa6}

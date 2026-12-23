@@ -157,6 +157,7 @@ nav a[aria-current]{background:var(--sin-accent-surface);color:var(--sin-accent-
 a:focus-visible,summary:focus-visible,iframe:focus-visible{outline:2px solid var(--sin-focus);outline-offset:3px}
 .preview-stage{min-width:0;padding:clamp(.35rem,1.4vw,1rem);border:1px solid var(--sin-border);border-radius:1rem;background:var(--sin-accent-surface)}
 iframe{display:block;width:100%;height:47rem;max-height:85vh;margin:auto;border:1px solid var(--sin-input-border);border-radius:.7rem;background:var(--sin-surface)}
+iframe.tablet{width:min(100%,768px);border-radius:1rem}
 iframe.phone{width:min(100%,390px);border-radius:1.15rem}
 details{margin:1rem 0;padding:1rem;border:1px solid var(--sin-border);border-radius:.85rem;background:var(--sin-surface)}
 .rehearsal-table{overflow:auto}.rehearsal-table table,.values table{border-collapse:collapse}
@@ -169,6 +170,9 @@ summary{font-weight:690;cursor:pointer}.diff{padding:0;list-style:none}
 `;
 function review(app, diff, mode, studio, appPrefix, skippedSamples, targetReport, rehearsal, summary) {
   const phone = mode === 'phone';
+  const tablet = mode === 'tablet';
+  const frameClass = phone ? 'phone' : tablet ? 'tablet' : 'desktop';
+  const frameTitle = phone ? 'Phone' : tablet ? 'Tablet' : 'Desktop';
   const link = (value, title, current) =>
     '<a href="?device=' + value + '"' + (current ? ' aria-current="true"' : '') + '>' + title + '</a>';
   const beforeAfter = (title, value) => '<div><strong>' + title + '</strong><pre>' +
@@ -189,8 +193,8 @@ function review(app, diff, mode, studio, appPrefix, skippedSamples, targetReport
     '<header class="review-bar"><div><span class="review-brand">' + sinthetoMark + 'Draft preview</span>' +
     (studio ? '<a href="' + studioPath + '">Back to Studio</a>' : '') + '</div></header><main>' +
     '<div class="review-heading"><div><h1>' + esc(app.title) + '</h1><p>Try the app with sample data. Changes are discarded when the preview server stops.</p></div>' +
-    '<nav aria-label="Preview width">' + link('desktop', 'Desktop', !phone) + link('phone', 'Phone', phone) + '</nav></div>' +
-    targetNotes + '<div class="preview-stage"><iframe class="' + (phone ? 'phone' : 'desktop') + '" title="' + (phone ? 'Phone' : 'Desktop') +
+    '<nav aria-label="Preview width">' + link('desktop', 'Desktop', !phone && !tablet) + link('tablet', 'Tablet', tablet) + link('phone', 'Phone', phone) + '</nav></div>' +
+    targetNotes + '<div class="preview-stage"><iframe class="' + frameClass + '" title="' + frameTitle +
     ' app preview" sandbox="allow-forms allow-same-origin" src="' + esc(pagePath(app.id, 'home', undefined, appPrefix)) + '"></iframe></div>' + sampleNotes + rehearsal + summary +
     (studio ? '<details>' : '<details open>') + '<summary>Blueprint changes</summary>' +
     (diff.entries.length ? '<ul class="diff">' + diff.entries.map(change =>

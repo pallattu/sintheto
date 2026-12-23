@@ -162,6 +162,7 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '</div>' +
     '<div class="segmented" role="group" aria-label="Canvas device">' +
     '<button type="button" data-device-mode="desktop" aria-pressed="true">Desktop</button>' +
+    '<button type="button" data-device-mode="tablet" aria-pressed="false">Tablet</button>' +
     '<button type="button" data-device-mode="phone" aria-pressed="false">Phone</button>' +
     '</div>' +
     '<div class="segmented" role="group" aria-label="Canvas theme">' +

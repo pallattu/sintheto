@@ -710,9 +710,8 @@ export function applyCanvasTheme() {
   const preset = THEME_PRESETS[state.themePreset] || THEME_PRESETS.default;
   const dark = state.themeMode === 'dark' || Boolean(preset.dark);
   const activeTokens = (state.themeMode === 'dark' && !preset.dark) ? THEME_PRESETS.midnight : preset;
-  canvasFrameEl.className = 'canvas-frame ' +
-    (state.deviceMode === 'phone' ? 'is-phone ' : '') +
-    (dark ? 'is-dark' : 'is-light');
+  const deviceClass = state.deviceMode === 'phone' ? 'is-phone ' : state.deviceMode === 'tablet' ? 'is-tablet ' : '';
+  canvasFrameEl.className = 'canvas-frame ' + deviceClass + (dark ? 'is-dark' : 'is-light');
   canvasFrameEl.style.setProperty('--sin-canvas', activeTokens.canvas);
   canvasFrameEl.style.setProperty('--sin-surface', activeTokens.surface);
   canvasFrameEl.style.setProperty('--sin-text', activeTokens.text);
