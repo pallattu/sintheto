@@ -20,6 +20,8 @@ const validityPillEl = document.getElementById('builder-validity');
 const statusEl = document.getElementById('builder-status');
 const undoBtn = document.getElementById('builder-undo');
 const redoBtn = document.getElementById('builder-redo');
+const genSamplesBtn = document.getElementById('builder-gen-samples');
+const clearSamplesBtn = document.getElementById('builder-clear-samples');
 const copyJsonBtn = document.getElementById('builder-copy-json');
 const downloadJsonBtn = document.getElementById('builder-download-json');
 const importBtn = document.getElementById('builder-import-btn');
@@ -69,6 +71,8 @@ const state = {
   themeMode: 'light',
   themePreset: 'default',
   previewRole: '',
+  previewData: clearPreviewData(),
+  previewSeed: 0,
   serverRevision: payload.revision ?? '',
   undoStack: historyStore.undoStack,
   redoStack: historyStore.redoStack,
@@ -629,6 +633,27 @@ if (rolePreviewSelect) {
 
 undoBtn.addEventListener('click', undo);
 redoBtn.addEventListener('click', redo);
+if (genSamplesBtn) {
+  genSamplesBtn.addEventListener('click', () => {
+    state.previewSeed += 1;
+    state.previewData = generateFictionalPreviewData(blueprint, { seed: state.previewSeed });
+    genSamplesBtn.textContent = 'Regenerate samples';
+    if (clearSamplesBtn) clearSamplesBtn.hidden = false;
+    const entCount = Object.values(state.previewData.entities).reduce((n, rows) => n + rows.length, 0);
+    const wfCount = Object.values(state.previewData.workflows).reduce((n, rows) => n + rows.length, 0);
+    renderAll();
+    setStatus('Generated ' + entCount + ' entity and ' + wfCount + ' workflow fictional preview records (seed ' + state.previewSeed + '). Not saved to published data.');
+  });
+}
+if (clearSamplesBtn) {
+  clearSamplesBtn.addEventListener('click', () => {
+    state.previewData = clearPreviewData();
+    if (genSamplesBtn) genSamplesBtn.textContent = 'Generate samples';
+    clearSamplesBtn.hidden = true;
+    renderAll();
+    setStatus('Cleared fictional preview data.');
+  });
+}
 addPageBtn.addEventListener('click', addNewPage);
 
 if (paletteFilterEl && paletteGroupsEl) {

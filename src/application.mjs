@@ -20,6 +20,7 @@ export const studioPath = '/__sintheto/studio';
 export const builderPath = studioPath + '/builder';
 export const builderValidatePath = builderPath + '/validate';
 export const builderSavePath = builderPath + '/save';
+export const builderPreviewDataPath = builderPath + '/preview-data';
 export const builderScriptPath = studioPath + '/builder.js';
 export const handoffPath = studioPath + '/handoff';
 export const remixStarterPath = id => handoffPath + '?starter=' + encodeURIComponent(id);

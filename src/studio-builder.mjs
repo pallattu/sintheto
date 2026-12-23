@@ -25,6 +25,7 @@ export const builderScript = [
   loadBuilderSource('./studio-builder-access.mjs'),
   loadBuilderSource('./studio-builder-compose.mjs'),
   loadBuilderSource('./studio-builder-diagnostics.mjs'),
+  loadBuilderSource('./studio-builder-fixtures.mjs'),
   loadBuilderSource('./studio-builder-render.mjs'),
   loadBuilderSource('./studio-builder-inspector.mjs'),
   readFileSync(new URL('./studio-builder-client.mjs', import.meta.url), 'utf8')
@@ -185,6 +186,8 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<div class="toolbar-group">' +
     '<button type="button" id="builder-undo" class="btn" disabled>Undo</button>' +
     '<button type="button" id="builder-redo" class="btn" disabled>Redo</button>' +
+    '<button type="button" id="builder-gen-samples" class="btn">Generate samples</button>' +
+    '<button type="button" id="builder-clear-samples" class="btn" hidden>Clear samples</button>' +
     '<span id="builder-validity" class="validity-pill is-valid" role="status">Valid v1</span>' +
     (localMode ? '<button type="button" id="builder-save-server" class="btn btn-primary">Save to Studio</button>' +
       '<a id="builder-open-preview" class="btn" href="' + esc(previewHref) + '"' + (initialDraft ? '' : ' hidden') + '>Open live preview</a>' : '') +

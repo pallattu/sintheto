@@ -12,7 +12,8 @@ import { applyStudioRepair, describeStudioRepair, inspectStudioImport, repairPat
 import { guidePath, guidedMaintenanceId, guidedActors, guidedPage, recognizeGuidedGoal, buildGuidedMaintenance } from './guided-authoring.mjs';
 import { createPreviewTargetCheck } from './preview-target.mjs';
 import { createDemoIdentity, demoActors } from './demo-identity.mjs';
-import { appPages, builderPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
+import { appPages, builderPath, builderPreviewDataPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
+import { clearPreviewData, generateFictionalPreviewData } from './studio-builder-fixtures.mjs';
 import { fingerprint } from './fingerprint.mjs';
 import { builderScript, builderScriptPath, renderBuilderPage } from './studio-builder.mjs';
 import { blankStarterFixtures, loadStarter, loadStarterBlueprint, loadStarterCards, loadStarterCatalog, loadStarterManifest } from './starter-templates.mjs';
@@ -1244,6 +1245,27 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
         return flowPage(error instanceof StaleStudioSaveError ? 409 : 422, error.message,
           typeof raw === 'string' && Buffer.byteLength(raw) <= maxBlueprintBytes + 4096 ? raw : undefined, selectedStarter);
       }
+    }
+    if (url.pathname === builderPreviewDataPath) {
+      if (req.headers.origin !== url.origin) {
+        return jsonResponse(403, { ok: false, error: 'Submit from the Studio Visual Builder page.' });
+      }
+      let payload;
+      try {
+        payload = await readStudioJson(req);
+      } catch (error) {
+        return jsonResponse(error.status ?? 400, { ok: false, error: error.message });
+      }
+      if (payload?.action === 'clear') {
+        return jsonResponse(200, { ok: true, previewData: clearPreviewData() });
+      }
+      const def = payload?.definition ?? workspace.current();
+      if (!def || typeof def !== 'object' || Array.isArray(def)) {
+        return jsonResponse(422, { ok: false, error: 'Provide a JSON blueprint definition object.' });
+      }
+      const seed = Number.isInteger(payload?.seed) && payload.seed >= 1 ? payload.seed : 1;
+      const previewData = generateFictionalPreviewData(def, { seed });
+      return jsonResponse(200, { ok: true, previewData });
     }
     if (url.pathname === builderValidatePath || url.pathname === builderSavePath) {
       if (req.headers.origin !== url.origin) {
