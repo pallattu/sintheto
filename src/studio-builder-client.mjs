@@ -35,6 +35,7 @@ const viewButtons = [...document.querySelectorAll('[data-view-mode]')];
 const deviceButtons = [...document.querySelectorAll('[data-device-mode]')];
 const themeButtons = [...document.querySelectorAll('[data-theme-mode]')];
 const themePresetSelect = document.getElementById('builder-theme-preset');
+const rolePreviewSelect = document.getElementById('builder-role-preview');
 
 const THEME_PRESETS = payload.themePresets || {};
 
@@ -67,6 +68,7 @@ const state = {
   deviceMode: 'desktop',
   themeMode: 'light',
   themePreset: 'default',
+  previewRole: '',
   serverRevision: payload.revision ?? '',
   undoStack: historyStore.undoStack,
   redoStack: historyStore.redoStack,
@@ -276,8 +278,13 @@ function renderBlockList(blocks, containerPath) {
     const block = blocks[i];
     const path = [...containerPath, i];
 
+    const rolePreview = evaluateRolePreview(blueprint, state.previewRole);
+    const roleHiddenWf = rolePreview.active && block.type === 'workflow' &&
+      rolePreview.workflows.some(w => w.id === block.id && w.hidden);
     const card = document.createElement('div');
-    card.className = 'canvas-block' + (samePath(state.selectedPath, path) ? ' is-selected' : '');
+    card.className = 'canvas-block' +
+      (samePath(state.selectedPath, path) ? ' is-selected' : '') +
+      (roleHiddenWf ? ' is-role-hidden' : '');
     card.draggable = true;
     card.tabIndex = 0;
     card.setAttribute('data-block-path', JSON.stringify(path));
@@ -442,6 +449,9 @@ function renderCanvas() {
   header.append(h1, sub);
   canvasContentEl.appendChild(header);
 
+  const roleBanner = renderRolePreviewBanner(evaluateRolePreview(blueprint, state.previewRole));
+  if (roleBanner) canvasContentEl.appendChild(roleBanner);
+
   canvasContentEl.appendChild(renderBlockList(activePage.blocks || [], []));
 }
 
@@ -504,6 +514,22 @@ function renderToolbarControls() {
     btn.setAttribute('aria-pressed', String(btn.dataset.themeMode === state.themeMode));
   }
   if (themePresetSelect) themePresetSelect.value = state.themePreset;
+  if (rolePreviewSelect) {
+    const roles = collectBlueprintRoles(blueprint);
+    if (state.previewRole && !roles.includes(state.previewRole)) state.previewRole = '';
+    rolePreviewSelect.textContent = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = 'All roles';
+    rolePreviewSelect.appendChild(allOpt);
+    for (const role of roles) {
+      const opt = document.createElement('option');
+      opt.value = role;
+      opt.textContent = role;
+      rolePreviewSelect.appendChild(opt);
+    }
+    rolePreviewSelect.value = state.previewRole;
+  }
 }
 
 function renderAll() {
@@ -573,6 +599,14 @@ if (themePresetSelect) {
     else if (state.themeMode === 'dark') state.themeMode = 'light';
     renderAll();
     setStatus('Applied ' + state.themePreset + ' preview theme.');
+  });
+}
+
+if (rolePreviewSelect) {
+  rolePreviewSelect.addEventListener('change', () => {
+    state.previewRole = rolePreviewSelect.value;
+    renderAll();
+    setStatus(state.previewRole ? 'Previewing as role ' + state.previewRole + '.' : 'Showing all roles.');
   });
 }
 

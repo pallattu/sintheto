@@ -22,6 +22,7 @@ export const builderScript = [
   loadBuilderSource('./studio-builder-api.mjs'),
   loadBuilderSource('./studio-builder-relations.mjs'),
   loadBuilderSource('./studio-builder-rules.mjs'),
+  loadBuilderSource('./studio-builder-access.mjs'),
   loadBuilderSource('./studio-builder-render.mjs'),
   loadBuilderSource('./studio-builder-inspector.mjs'),
   readFileSync(new URL('./studio-builder-client.mjs', import.meta.url), 'utf8')
@@ -175,6 +176,8 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<option value="pulse">Pulse Portal Dark</option>' +
     '<option value="midnight">Midnight Dark</option>' +
     '</select>' +
+    '<label class="toolbar-label" for="builder-role-preview">Preview role</label>' +
+    '<select id="builder-role-preview" class="builder-select"><option value="">All roles</option></select>' +
     '</div>' +
 
     '<div class="toolbar-group">' +

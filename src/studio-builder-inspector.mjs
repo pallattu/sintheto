@@ -1455,4 +1455,13 @@ export function renderWorkflowsPanel() {
     });
   }
   workflowsPanelEl.appendChild(numCard);
+
+  if (typeof renderRolesEditor === 'function') {
+    renderRolesEditor(workflowsPanelEl, blueprint, wf, {
+      commitMutation,
+      setStatus,
+      makeTextInputRow,
+      makeSectionHead
+    });
+  }
 }
