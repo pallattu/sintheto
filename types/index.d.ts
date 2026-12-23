@@ -2046,3 +2046,4 @@ export declare function collectOperatorSnapshot(options?: Record<string, unknown
 export declare function createOperatorDashboardHandler(options?: Record<string, unknown>): (req: unknown, res: unknown) => Promise<boolean>;
 export declare function createUsageTracker(options?: Record<string, unknown>): Readonly<Record<string, unknown>>;
 export declare function createPackInstallManager(options: Record<string, unknown>): Readonly<Record<string, unknown>>;
+export declare function rehearseUpgrade(options: Record<string, unknown>): Promise<Readonly<Record<string, unknown>>>;

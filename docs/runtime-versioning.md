@@ -56,3 +56,5 @@ This lets hosts upgrade staging or opt-in tenants first, monitor diagnostics, an
 - Pushing a `vX.Y.Z` Git tag publishes `X.Y.Z` to the `@latest` dist-tag; dispatching the workflow manually with `channel: canary` publishes to `@canary` for pre-release testing.
 
 Production hosts should install pinned versions or track `@latest`.
+
+See [upgrade rehearsal](upgrade-rehearsal.md) for rehearsing backups, dry-run migrations, interrupted recovery, pinned packs, and rollback in isolation before production rollout.

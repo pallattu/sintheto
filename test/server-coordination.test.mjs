@@ -16,12 +16,13 @@ import test from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { workflowFields } from '../scripts/workflow-form-fixture.mjs';
 
-function spawnAppProcess(t, { runnerPath, appsDir, dataDir, workerId, leaseMs = 300, pollMs = 25 }) {
+function spawnAppProcess(children, { runnerPath, appsDir, dataDir, workerId, leaseMs = 300, pollMs = 25 }) {
   const child = spawn(
     process.execPath,
     [runnerPath, appsDir, dataDir, workerId, String(leaseMs), String(pollMs)],
     { cwd: process.cwd(), stdio: ['pipe', 'pipe', 'pipe'] }
   );
+  children.push(child);
 
   let stderr = '';
   child.stderr.on('data', chunk => {
@@ -47,14 +48,6 @@ function spawnAppProcess(t, { runnerPath, appsDir, dataDir, workerId, leaseMs = 
       clearTimeout(timer);
       rejectReady(new Error('Child server ' + workerId + ' exited early (' + code + '): ' + stderr));
     });
-  });
-
-  t.after(async () => {
-    if (child.exitCode === null && child.signalCode === null) {
-      const exited = once(child, 'exit');
-      child.kill('SIGKILL');
-      await exited.catch(() => {});
-    }
   });
 
   return {
@@ -105,8 +98,18 @@ test('SIN-515: two server processes coordinate HTTP writes, entity conflicts, ex
   const appsDir = join(root, 'apps');
   const dataDir = join(root, 'data');
   const runnerPath = join(root, 'run-server.mjs');
+  const children = [];
   mkdirSync(appsDir, { recursive: true });
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(async () => {
+    for (const child of children) {
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = once(child, 'exit');
+        child.kill('SIGKILL');
+        await exited.catch(() => {});
+      }
+    }
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  });
 
   cpSync('apps/directory.json', join(appsDir, 'directory.json'));
   const onboarding = readJson('apps/onboarding.json');
@@ -138,8 +141,8 @@ process.stdin.on('data', chunk => {
 });
 `);
 
-  const procA = spawnAppProcess(t, { runnerPath, appsDir, dataDir, workerId: 'worker-a', leaseMs: 300, pollMs: 25 });
-  const procB = spawnAppProcess(t, { runnerPath, appsDir, dataDir, workerId: 'worker-b', leaseMs: 300, pollMs: 25 });
+  const procA = spawnAppProcess(children, { runnerPath, appsDir, dataDir, workerId: 'worker-a', leaseMs: 300, pollMs: 25 });
+  const procB = spawnAppProcess(children, { runnerPath, appsDir, dataDir, workerId: 'worker-b', leaseMs: 300, pollMs: 25 });
   const [originA, originB] = await Promise.all([procA.ready, procB.ready]);
 
   const postForm = async (origin, path, fields) => {
@@ -257,7 +260,7 @@ process.stdin.on('data', chunk => {
   assert.equal(receiptFiles(dataDir).length, 2);
 
   // 5. Graceful shutdown releases lease cleanly so a restarted process C takes ownership immediately.
-  const procC = spawnAppProcess(t, { runnerPath, appsDir, dataDir, workerId: 'worker-c', leaseMs: 300, pollMs: 25 });
+  const procC = spawnAppProcess(children, { runnerPath, appsDir, dataDir, workerId: 'worker-c', leaseMs: 300, pollMs: 25 });
   const originC = await procC.ready;
   await survivorProc.stopGracefully();
 
