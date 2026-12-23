@@ -468,3 +468,15 @@ test('Phase 3: four non-internal showcase demos validate, load sample/blank pres
   const bookingsEntity = apps.get('atelier-booking').entities.find(entity => entity.id === 'bookings');
   assert.ok(bookingsEntity.computed.some(field => field.id === 'estimated-total' && field.op === 'multiply'));
 });
+
+test('De-nesting overhaul: single-layer surfaces, collapsed headings, full-width browse-detail, and cleaner shells', () => {
+  assert.match(appCss, /\.app-panels>section,/);
+  assert.doesNotMatch(appCss, /\.app-panels section\{/);
+  assert.match(appCss, /\.app-panels>section:is\(\.kanban-board,\.calendar-view,\.schedule-view/);
+  assert.match(appCss, /\.app-panels>section:has\(>\.entity-card-grid,>\.entity-table,>\.workflow-rows,>\.workflow-register-table\)/);
+  assert.match(appCss, /\.ops-overview-strip\{[^}]*border:0;border-bottom:1px solid var\(--sin-border\)/);
+  assert.match(appCss, /\.browse-detail-pattern\[data-selection-active="false"\]>\.browse-detail-panel\{display:none\}/);
+  assert.match(appCss, /\.app-body main:has\(>\.app-panels>:first-child:is\(\.ops-overview,\.content-pattern\)\) \.app-page-heading h1/);
+  assert.doesNotMatch(portalCss, /border-block-start:2px solid var\(--sin-accent\)/);
+  assert.doesNotMatch(consoleCss, /border-inline-start:3px solid var\(--sin-border\)/);
+});
