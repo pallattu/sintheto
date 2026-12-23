@@ -179,18 +179,18 @@ const css = `
   .top{background:var(--sin-surface);border-bottom:1px solid var(--sin-border)}
   .wrap{width:min(100%,86rem);margin-inline:auto;padding-inline:var(--gutter)}
   .bar{min-height:4.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
-  .brand{display:inline-flex;align-items:center;gap:.6rem;color:var(--sin-text);text-decoration:none;font-weight:740;letter-spacing:-.035em}
+  .brand{display:inline-flex;align-items:center;gap:.6rem;color:var(--sin-text);text-decoration:none;font-weight:700;letter-spacing:-.035em}
   .brand svg{width:2rem;height:2rem}
-  .back{font-size:.9rem;font-weight:650}
+  .back{font-size:.9rem;font-weight:600}
   main{padding-block:clamp(1.7rem,4vw,3.5rem) 4rem}
   .intro{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:1rem;margin-bottom:clamp(1.2rem,3vw,2rem)}
   .eyebrow{margin:0 0 .35rem;color:var(--sin-accent-text);font-size:.85rem;font-weight:700}
   h1,h2,h3{line-height:1.12;overflow-wrap:anywhere;text-wrap:balance}
-  h1{margin:0;font-size:clamp(2.2rem,5vw,3.9rem);letter-spacing:-.055em}
+  h1{margin:0;font-size:clamp(2.2rem,5vw,3.9rem);letter-spacing:-.03em}
   h2{margin:0 0 .8rem;font-size:1.3rem;letter-spacing:-.03em}
   h3{margin:1rem 0 .45rem;font-size:1.05rem}
   .actions{display:flex;flex-wrap:wrap;gap:.5rem}
-  .button{display:inline-flex;align-items:center;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent);color:var(--sin-on-accent);text-decoration:none;font:inherit;font-size:.9rem;font-weight:670;cursor:pointer}
+  .button{display:inline-flex;align-items:center;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent);color:var(--sin-on-accent);text-decoration:none;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
   .button:hover{box-shadow:inset 0 0 0 1px currentColor}
   .button.secondary{color:var(--sin-accent-text);background:var(--sin-surface);border-color:var(--sin-input-border)}
   .button[hidden]{display:none}
@@ -198,16 +198,16 @@ const css = `
   .guide,.source{min-width:0;border:1px solid var(--sin-border);border-radius:var(--sin-radius);background:var(--sin-surface)}
   .guide>section,.source-head{padding:clamp(1rem,2.5vw,1.45rem)}
   .guide>section+section{border-top:1px solid var(--sin-border)}
-  .guide-label{margin-top:.8rem;font-size:.9rem;font-weight:650}
+  .guide-label{margin-top:.8rem;font-size:.9rem;font-weight:600}
   .guide ul{margin:.45rem 0 .8rem;padding-inline-start:1.25rem}
   .guide li+li{margin-top:.36rem}
   .guide li ul{margin-block:.22rem .4rem}
   .guide small{display:block;color:var(--sin-muted);font-size:.86rem;overflow-wrap:anywhere}
   .contract-list{display:grid;gap:.55rem;margin:.5rem 0 .85rem}
-  .contract-list dt{color:var(--sin-muted);font-size:.82rem;font-weight:650}
+  .contract-list dt{color:var(--sin-muted);font-size:.82rem;font-weight:600}
   .contract-list dd{margin:.1rem 0 0}
   details{margin-top:.5rem;padding:.45rem .6rem;border:1px solid var(--sin-border);border-radius:.55rem}
-  summary{cursor:pointer;font-size:.94rem;font-weight:650}
+  summary{cursor:pointer;font-size:.94rem;font-weight:600}
   details p{margin:.45rem 0}
   .source{position:sticky;top:1rem;overflow:hidden}
   .source-head h2{margin:0}
