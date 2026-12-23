@@ -171,9 +171,15 @@ export function verifyRelease(argv = process.argv.slice(2)) {
       const res = spawnSync('npm', ['test'], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
       if (res.status !== 0) {
         const output = res.stdout ?? '';
-        const failed = output.split('\n').filter(line => /^(?:✖ |not ok )/.test(line.trim())).slice(-6);
-        throw new Error(res.error?.message || failed.join('\n').slice(-1000) ||
-          (output || res.stderr || 'Runtime test suite failed').trim().slice(-1000));
+        const lines = output.split('\n');
+        const snippets = [];
+        for (let i = 0; i < lines.length; i++) {
+          if (/^(?:✖ |not ok )/.test(lines[i].trim())) {
+            snippets.push(lines.slice(i, i + 13).join('\n'));
+          }
+        }
+        throw new Error(res.error?.message || snippets.slice(-4).join('\n---\n').slice(-2500) ||
+          (output || res.stderr || 'Runtime test suite failed').trim().slice(-2500));
       }
       const count = name => Number(new RegExp('^(?:ℹ|#) ' + name + ' (\\d+)\\s*$', 'm').exec(res.stdout)?.[1] ?? NaN);
       const passed = count('pass'), skipped = count('skipped');

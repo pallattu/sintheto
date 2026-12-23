@@ -86,6 +86,7 @@ test('Ollama adapter refuses untrusted origins, redirects and oversized or inval
   let observed, socketClosed;
   const target = await listen(t, createServer((_req, res) => { redirects++; json(res, ollama(proposal)); }));
   const origin = await listen(t, createServer((req, res) => {
+    req.resume();
     if (mode === 'redirect') { res.writeHead(307, { location: target }); res.end(); return; }
     if (mode === 'compressed') {
       res.writeHead(200, { 'content-type': 'application/json', 'content-encoding': 'gzip' });
@@ -94,15 +95,6 @@ test('Ollama adapter refuses untrusted origins, redirects and oversized or inval
     if (mode === 'declared' || mode === 'chunked') {
       res.writeHead(200, { 'content-type': 'application/json', ...(mode === 'declared' ? { 'content-length': 530_000 } : {}) });
       res.end(' '.repeat(530_000)); return;
-    }
-    if (mode === 'late') {
-      lateReached = true;
-      res.on('close', socketClosed.resolve);
-      if (res.destroyed) socketClosed.resolve();
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.write('{');
-      observed.resolve();
-      return;
     }
     if (mode === 'invalid-json' || mode === 'invalid-utf8' || mode === 'wrong-type') {
       res.writeHead(200, { 'content-type': mode === 'wrong-type' ? 'text/html' : 'application/json' });
@@ -126,20 +118,42 @@ test('Ollama adapter refuses untrusted origins, redirects and oversized or inval
     await assert.rejects(connection.propose(request, { model }), providerFailure, failureMode);
   }
   assert.equal(redirects, 0);
+  const lateOrigin = await listen(t, createServer((req, res) => {
+    req.resume();
+    lateReached = true;
+    const onClose = () => socketClosed.resolve();
+    res.on('close', onClose);
+    req.socket?.on('close', onClose);
+    if (res.destroyed || req.socket?.destroyed) socketClosed.resolve();
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.write('{');
+    observed.resolve();
+  }));
+  const lateConnection = createOllamaModelConnection({ origin: lateOrigin, models: [model] });
   mode = 'late';
   lateReached = false;
   observed = Promise.withResolvers();
   socketClosed = Promise.withResolvers();
   const abort = new AbortController();
-  const pending = assert.rejects(connection.propose(request, { model, signal: abort.signal }), providerFailure);
-  await observed.promise;
+  let settledEarly = false;
+  const proposePromise = lateConnection.propose(request, { model, signal: abort.signal }).then(
+    value => { settledEarly = true; return value; },
+    err => { settledEarly = true; throw err; }
+  );
+  const pending = assert.rejects(proposePromise, providerFailure);
+  const raceResult = await Promise.race([
+    observed.promise.then(() => 'observed'),
+    pending.then(() => 'early-reject', err => { throw err; })
+  ]);
+  assert.equal(raceResult, 'observed', 'stalled request should reach server before abort');
+  assert.equal(settledEarly, false);
   abort.abort(new Error(token));
   await pending;
   await socketClosed.promise;
   lateReached = false;
   observed = Promise.withResolvers();
   socketClosed = Promise.withResolvers();
-  const limited = createOllamaModelConnection({ origin, models: [model], timeoutMs: 800 });
+  const limited = createOllamaModelConnection({ origin: lateOrigin, models: [model], timeoutMs: 800 });
   await assert.rejects(limited.propose(request, { model }), providerFailure);
   if (lateReached) await socketClosed.promise;
 });

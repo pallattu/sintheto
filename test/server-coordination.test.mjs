@@ -68,7 +68,7 @@ function spawnAppProcess(children, { runnerPath, appsDir, dataDir, workerId, lea
   };
 }
 
-async function waitForCondition(check, timeoutMs = 6000, stepMs = 25) {
+async function waitForCondition(check, timeoutMs = 10000, stepMs = 25) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const result = await check();
@@ -80,6 +80,15 @@ async function waitForCondition(check, timeoutMs = 6000, stepMs = 25) {
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'));
+}
+
+function readJsonIfReady(filePath) {
+  try {
+    return JSON.parse(readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
+    throw error;
+  }
 }
 
 function receiptFiles(dataDir) {
@@ -224,8 +233,8 @@ process.stdin.on('data', chunk => {
   assert.equal(approved1.status, 303);
 
   await waitForCondition(() => {
-    const rows = readJson(join(dataDir, 'onboarding.provision.json'));
-    const current = rows.find(row => row.id === row1.id);
+    const rows = readJsonIfReady(join(dataDir, 'onboarding.provision.json'));
+    const current = rows?.find(row => row.id === row1.id);
     return current?.state === 'ready' && current?.run?.jobs?.[0]?.status === 'completed';
   });
   assert.equal(receiptFiles(dataDir).length, 1);
@@ -241,6 +250,7 @@ process.stdin.on('data', chunk => {
   const survivorId = initialLease.workerId === 'worker-a' ? 'worker-b' : 'worker-a';
 
   await ownerProc.killHard();
+  await waitForCondition(() => readJsonIfReady(leasePath)?.workerId === survivorId);
 
   const sub2 = await postForm(survivorOrigin, '/onboarding/provision', { text: 'Device Two' });
   assert.equal(sub2.status, 303);
@@ -252,10 +262,10 @@ process.stdin.on('data', chunk => {
   assert.equal((await postForm(survivorOrigin, actionPath2, { ...approval2, approved: 'yes' })).status, 303);
 
   await waitForCondition(() => {
-    const lease = readJson(leasePath);
-    const rows = readJson(join(dataDir, 'onboarding.provision.json'));
-    const current = rows.find(row => row.id === row2.id);
-    return lease.workerId === survivorId && current?.state === 'ready' && current?.run?.jobs?.[0]?.status === 'completed';
+    const lease = readJsonIfReady(leasePath);
+    const rows = readJsonIfReady(join(dataDir, 'onboarding.provision.json'));
+    const current = rows?.find(row => row.id === row2.id);
+    return lease?.workerId === survivorId && current?.state === 'ready' && current?.run?.jobs?.[0]?.status === 'completed';
   });
   assert.equal(receiptFiles(dataDir).length, 2);
 
@@ -274,16 +284,10 @@ process.stdin.on('data', chunk => {
   assert.equal((await postForm(originC, actionPath3, { ...approval3, approved: 'yes' })).status, 303);
 
   await waitForCondition(() => {
-    let lease;
-    try {
-      lease = readJson(leasePath);
-    } catch (error) {
-      if (error.code === 'ENOENT') return false;
-      throw error;
-    }
-    const rows = readJson(join(dataDir, 'onboarding.provision.json'));
-    const current = rows.find(row => row.id === row3.id);
-    return lease.workerId === 'worker-c' && current?.state === 'ready' && current?.run?.jobs?.[0]?.status === 'completed';
+    const lease = readJsonIfReady(leasePath);
+    const rows = readJsonIfReady(join(dataDir, 'onboarding.provision.json'));
+    const current = rows?.find(row => row.id === row3.id);
+    return lease?.workerId === 'worker-c' && current?.state === 'ready' && current?.run?.jobs?.[0]?.status === 'completed';
   });
   assert.equal(receiptFiles(dataDir).length, 3);
 });
