@@ -1,7 +1,8 @@
+import { assertSafeOutboundUrl, readBoundedResponse, safeFetch } from './safe-fetch.mjs';
 import { text } from './validation.mjs';
 
-const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const safeModelPattern = /^[a-zA-Z0-9._:/-]{1,120}$/;
+const maxModelResponseBytes = 512 * 1024;
 
 export const modelProviders = Object.freeze({
   'openai-compatible': Object.freeze({
@@ -27,23 +28,25 @@ export const modelProviders = Object.freeze({
   })
 });
 
-export function normalizeEndpoint(provider, rawUrl) {
+export function normalizeEndpoint(provider, rawUrl, { allowLoopback = true, allowedHosts = null } = {}) {
   const spec = modelProviders[provider];
   if (!spec) throw new Error('Choose a supported model provider.');
   const raw = typeof rawUrl === 'string' && rawUrl.trim() ? rawUrl.trim() : spec.defaultBaseUrl;
-  let parsed;
-  try { parsed = new URL(raw); }
-  catch { throw new Error('Enter a valid endpoint URL.'); }
-  if (parsed.username || parsed.password) throw new Error('Do not embed credentials in the endpoint URL.');
-  if (parsed.search || parsed.hash) throw new Error('The endpoint URL must not include a query string or fragment.');
-  const isLoopback = loopbackHosts.has(parsed.hostname.toLowerCase());
   if (provider === 'local-ollama') {
-    if (parsed.protocol !== 'http:' || !isLoopback) {
+    let checkUrl;
+    try { checkUrl = new URL(raw); }
+    catch { throw new Error('Enter a valid endpoint URL.'); }
+    const host = checkUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (checkUrl.protocol !== 'http:' || !['127.0.0.1', 'localhost', '::1'].includes(host)) {
       throw new Error('Local model endpoints must use http:// on localhost or 127.0.0.1.');
     }
-  } else if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
-    throw new Error('Hosted model endpoints must use https:// (http:// is allowed only for loopback testing).');
   }
+  const parsed = assertSafeOutboundUrl(raw, {
+    allowLoopback,
+    allowedHosts,
+    allowQuery: false,
+    label: 'endpoint URL'
+  });
   return parsed.toString().replace(/\/+$/, '');
 }
 
@@ -63,7 +66,7 @@ function stripJsonFence(content) {
 
 const maskKey = key => key.length >= 4 ? '••••' + key.slice(-4) : '••••';
 
-export function createStudioModelManager({ timeoutMs = 15_000 } = {}) {
+export function createStudioModelManager({ timeoutMs = 15_000, allowLoopback = true, allowedHosts = null } = {}) {
   // Credentials live only in process memory here and never serialize into drafts, blueprints, or app data.
   let current = null;
   let state = { status: 'disconnected', availableModels: [], testedAt: null, lastError: '' };
@@ -89,7 +92,7 @@ export function createStudioModelManager({ timeoutMs = 15_000 } = {}) {
   function connect({ provider, baseUrl, model, apiKey } = {}) {
     const spec = modelProviders[provider];
     if (!spec) throw new Error('Choose a supported model provider.');
-    const endpoint = normalizeEndpoint(provider, baseUrl);
+    const endpoint = normalizeEndpoint(provider, baseUrl, { allowLoopback, allowedHosts });
     const modelId = validateModelName(model, provider);
     let key = '';
     if (spec.requiresKey) {
@@ -126,18 +129,27 @@ export function createStudioModelManager({ timeoutMs = 15_000 } = {}) {
       url = baseUrl + '/api/tags';
     }
     try {
-      const response = await fetch(url, { method: 'GET', headers, signal: AbortSignal.timeout(timeoutMs) });
+      const response = await safeFetch(url, {
+        method: 'GET',
+        headers,
+        timeoutMs,
+        maxBytes: maxModelResponseBytes,
+        allowLoopback,
+        allowedHosts
+      });
       if (response.status === 401 || response.status === 403) {
+        if (response.body) void response.body.cancel().catch(() => {});
         const message = 'The model endpoint rejected this credential (HTTP ' + response.status + '). Reconnect with a valid key.';
         state = { status: 'expired', availableModels: [], testedAt, lastError: message };
         return { ok: false, status: 'expired', message };
       }
       if (!response.ok) {
+        if (response.body) void response.body.cancel().catch(() => {});
         const message = 'The model endpoint returned HTTP ' + response.status + '. Check the endpoint URL and try again.';
         state = { status: 'invalid', availableModels: [], testedAt, lastError: message };
         return { ok: false, status: 'invalid', message };
       }
-      const payload = await response.json();
+      const payload = await readBoundedResponse(response, { maxBytes: maxModelResponseBytes, expectJson: true });
       const models = provider === 'openai-compatible'
         ? (payload?.data ?? []).map(entry => entry?.id).filter(Boolean).slice(0, 50)
         : provider === 'gemini'
@@ -196,7 +208,16 @@ export function createStudioModelManager({ timeoutMs = 15_000 } = {}) {
     }
     let response;
     try {
-      response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: combinedSignal });
+      response = await safeFetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: combinedSignal,
+        timeoutMs,
+        maxBytes: maxModelResponseBytes,
+        allowLoopback,
+        allowedHosts
+      });
     } catch (error) {
       const message = error?.name === 'TimeoutError'
         ? 'The connected model timed out before returning a draft. Try again or author offline.'
@@ -205,21 +226,24 @@ export function createStudioModelManager({ timeoutMs = 15_000 } = {}) {
       throw new Error(message);
     }
     if (response.status === 401 || response.status === 403) {
+      if (response.body) void response.body.cancel().catch(() => {});
       const message = 'The connected model credential expired or was rejected (HTTP ' + response.status + '). Reconnect and try again.';
       state = { ...state, status: 'expired', lastError: message };
       throw new Error(message);
     }
     if (response.status === 429) {
+      if (response.body) void response.body.cancel().catch(() => {});
       const message = 'The connected model rate-limited this request. Wait and try again.';
       state = { ...state, lastError: message };
       throw new Error(message);
     }
     if (!response.ok) {
+      if (response.body) void response.body.cancel().catch(() => {});
       const message = 'The connected model returned HTTP ' + response.status + '. Check the model name and endpoint, then try again.';
       state = { ...state, lastError: message };
       throw new Error(message);
     }
-    const payload = await response.json();
+    const payload = await readBoundedResponse(response, { maxBytes: maxModelResponseBytes, expectJson: true });
     const content = provider === 'openai-compatible'
       ? payload?.choices?.[0]?.message?.content
       : provider === 'gemini'

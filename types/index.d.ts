@@ -2044,7 +2044,11 @@ export declare function createSqliteStorage(filePath: string, options?: Record<s
 export declare function migrateFileStorageToSqlite(sourceDir: string, sqliteFilePath: string, options?: Record<string, unknown>): { collectionsMigrated: number; recordsMigrated: number; receiptsMigrated: number };
 export declare function migrateSqliteToFileStorage(sqliteFilePath: string, targetDir: string, options?: Record<string, unknown>): { collectionsMigrated: number; recordsMigrated: number; receiptsMigrated: number };
 export declare function collectOperatorSnapshot(options?: Record<string, unknown>): Promise<Readonly<Record<string, unknown>>>;
-export declare function createOperatorDashboardHandler(options?: Record<string, unknown>): (req: unknown, res: unknown) => Promise<boolean>;
+export declare function createOperatorDashboardHandler(options?: Record<string, unknown>): (req: unknown, res: unknown, context?: Record<string, unknown>) => Promise<boolean>;
 export declare function createUsageTracker(options?: Record<string, unknown>): Readonly<Record<string, unknown>>;
 export declare function createPackInstallManager(options: Record<string, unknown>): Readonly<Record<string, unknown>>;
 export declare function rehearseUpgrade(options: Record<string, unknown>): Promise<Readonly<Record<string, unknown>>>;
+export declare function isBlockedIp(rawIp: string, options?: { allowLoopback?: boolean }): boolean;
+export declare function assertSafeOutboundUrl(rawUrl: string, options?: Record<string, unknown>): URL;
+export declare function readBoundedResponse(response: Response, options?: { maxBytes?: number; expectJson?: boolean }): Promise<unknown>;
+export declare function safeFetch(rawUrl: string, options?: Record<string, unknown>): Promise<Response>;

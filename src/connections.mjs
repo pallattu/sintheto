@@ -3,9 +3,9 @@ import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSy
 import { join, resolve } from 'node:path';
 import { connectorError, ConnectorError } from './connectors.mjs';
 import { esc } from './render.mjs';
+import { assertSafeOutboundUrl, readBoundedResponse, safeFetch } from './safe-fetch.mjs';
 import { fail, id, text } from './validation.mjs';
 
-const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const authTypes = new Set(['bearer', 'header', 'none']);
 const safeHeaderPattern = /^[a-z][a-z0-9-]{1,63}$/i;
 const forbiddenHeaders = new Set(['host', 'content-length', 'transfer-encoding', 'cookie', 'connection']);
@@ -71,18 +71,18 @@ function decryptSecret(entry, key) {
   throw new Error('Unsupported encrypted secret format.');
 }
 
-function normalizeEndpoint(rawUrl) {
-  if (typeof rawUrl !== 'string' || !rawUrl.trim()) fail('Connection endpoint URL is required.');
-  let parsed;
-  try { parsed = new URL(rawUrl.trim()); }
-  catch { fail('Enter a valid connection endpoint URL.'); }
-  if (parsed.username || parsed.password) fail('Do not embed credentials in the connection endpoint URL.');
-  if (parsed.search || parsed.hash) fail('The connection endpoint URL must not include a query string or fragment.');
-  const isLoopback = loopbackHosts.has(parsed.hostname.toLowerCase());
-  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {
-    fail('External connections must use https:// (http:// is allowed only on loopback hosts for testing).');
+function normalizeEndpoint(rawUrl, { allowLoopback = true, allowedHosts = null } = {}) {
+  try {
+    const parsed = assertSafeOutboundUrl(rawUrl, {
+      allowLoopback,
+      allowedHosts,
+      allowQuery: false,
+      label: 'connection endpoint URL'
+    });
+    return parsed.toString().replace(/\/+$/, '');
+  } catch (error) {
+    fail(error.message);
   }
-  return parsed.toString().replace(/\/+$/, '');
 }
 
 function normalizeSecret(authType, headerName, rawSecret, existingSecret = '') {
@@ -160,7 +160,14 @@ export function renderConnectionBanner(connection) {
     esc(guidance) + '</aside>';
 }
 
-export function createConnectionStore({ directory, allowedEnvironments = ['development', 'staging', 'production'], secretKey } = {}) {
+export function createConnectionStore({
+  directory,
+  allowedEnvironments = ['development', 'staging', 'production'],
+  secretKey,
+  allowLoopback = true,
+  allowedHosts = null
+} = {}) {
+  const endpointPolicy = { allowLoopback, allowedHosts };
   const envSet = new Set(allowedEnvironments);
   const key = deriveKey(secretKey);
   const metaPath = directory ? join(ownedDirectory(resolve(directory)), 'connections.json') : null;
@@ -240,7 +247,7 @@ export function createConnectionStore({ directory, allowedEnvironments = ['devel
       const scope = validateScope({ workspaceId, appId, environment, connectorId });
       id(ownerRole, 'connection ownerRole');
       const normalizedOwner = owner ? (text(owner, 'connection owner', 120), owner.trim()) : ownerRole;
-      const normalizedEndpoint = normalizeEndpoint(endpoint);
+      const normalizedEndpoint = normalizeEndpoint(endpoint, endpointPolicy);
       const auth = normalizeSecret(authType, headerName, secret);
       const parsedExpiry = parseExpiry(expiresAt);
       const record = {
@@ -281,7 +288,7 @@ export function createConnectionStore({ directory, allowedEnvironments = ['devel
       const auth = normalizeSecret(nextAuthType, nextHeaderName, secret, existingSecret);
       const nextRecord = {
         ...existing,
-        endpoint: endpoint !== undefined ? normalizeEndpoint(endpoint) : existing.endpoint,
+        endpoint: endpoint !== undefined ? normalizeEndpoint(endpoint, endpointPolicy) : existing.endpoint,
         authType: nextAuthType,
         headerName: auth.header,
         keyHint: maskSecret(auth.secret),
@@ -351,9 +358,18 @@ export function createConnectionStore({ directory, allowedEnvironments = ['devel
           const result = await probe({ endpoint: existing.endpoint, headers, signal, connection: publicView(existing) });
           statusCode = result?.status ?? 200;
         } else {
-          const response = await fetch(existing.endpoint, { method: 'GET', headers, signal });
+          const response = await safeFetch(existing.endpoint, {
+            method: 'GET',
+            headers,
+            signal,
+            timeoutMs,
+            maxBytes: 64 * 1024,
+            allowLoopback,
+            allowedHosts,
+            allowQuery: false
+          });
           statusCode = response.status;
-          await response.arrayBuffer().catch(() => {});
+          await readBoundedResponse(response, { maxBytes: 64 * 1024 }).catch(() => {});
         }
         if (statusCode === 401 || statusCode === 403) {
           const expired = { ...existing, status: 'expired', testedAt, lastError: 'Endpoint rejected credential (HTTP ' + statusCode + ').' };

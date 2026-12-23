@@ -45,3 +45,4 @@ export { collectOperatorSnapshot, createOperatorDashboardHandler } from './opera
 export { createUsageTracker } from './usage-metrics.mjs';
 export { createPackInstallManager } from './pack-lifecycle.mjs';
 export { rehearseUpgrade } from './upgrade-rehearsal.mjs';
+export { assertSafeOutboundUrl, isBlockedIp, readBoundedResponse, safeFetch } from './safe-fetch.mjs';
