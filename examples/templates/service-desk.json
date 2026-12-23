@@ -18,6 +18,7 @@
         "body": "Capture internal requests in one place, triage the queue, and track work through resolution.",
         "source": "tickets",
         "showBreakdown": false,
+        "layout": "strip",
         "links": [
           { "page": "intake", "label": "Submit a request" },
           { "page": "queue", "label": "Open the queue" },

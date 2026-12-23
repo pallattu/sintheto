@@ -123,8 +123,10 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
     const darkStrip = isDarkCard
       ? '<span class="card-dark-strip" aria-hidden="true"><span>Dark workspace</span><span class="card-dark-dots"><i></i><i></i></span></span>'
       : '';
+    const category = meta?.category ?? 'internal';
+    const isFeatured = Boolean(meta?.featured);
     return `
-    <li${actions ? ' class="with-blueprint"' : ''}${isDarkCard ? ' data-scheme="dark"' : ''}${themeVars ? ' style="' + escape(themeVars) + '"' : ''}>${darkStrip}<a class="app-card" href="/${escape(app.id)}">
+    <li${actions ? ' class="with-blueprint"' : ''}${isDarkCard ? ' data-scheme="dark"' : ''} data-category="${escape(category)}" data-featured="${isFeatured ? 'true' : 'false'}"${themeVars ? ' style="' + escape(themeVars) + '"' : ''}>${darkStrip}<a class="app-card" href="/${escape(app.id)}">
       <span class="card-title">${escape(app.title)}</span>
       <span class="card-monogram" aria-hidden="true">${escape(appMonogram(app.title))}</span>
       <span class="card-type">${escape(type)}${shellChip}</span>
@@ -197,6 +199,18 @@ export function homeContent({ apps, errors, blueprints = new Map(), appThemes = 
       <section class="home-section${studioHref ? ' showcase-demos' : ''}" aria-labelledby="apps">
         <div class="section-heading"><h2 id="apps" tabindex="-1">${studioHref ? 'Explore the demos' : 'Your apps'}</h2>${studioHref ? '' : `<span class="app-count">${count} ${count === 1 ? 'app' : 'apps'}</span>`}</div>
         ${studioHref ? '<p class="demo-intro">Work through a scenario with sample data, then open the blueprint to see the rules behind it.</p>' : ''}
+        ${studioHref ? `<input class="demo-tab-input" type="radio" name="demo-category" id="demo-tab-featured" checked>
+        <input class="demo-tab-input" type="radio" name="demo-category" id="demo-tab-community">
+        <input class="demo-tab-input" type="radio" name="demo-category" id="demo-tab-education-creative">
+        <input class="demo-tab-input" type="radio" name="demo-category" id="demo-tab-internal">
+        <input class="demo-tab-input" type="radio" name="demo-category" id="demo-tab-all">
+        <div class="demo-tabs" role="navigation" aria-label="Demo categories">
+          <label for="demo-tab-featured">Featured</label>
+          <label for="demo-tab-community">Public &amp; Community</label>
+          <label for="demo-tab-education-creative">Education &amp; Creative</label>
+          <label for="demo-tab-internal">Internal Operations</label>
+          <label for="demo-tab-all">All demos</label>
+        </div>` : ''}
         ${warnings}
         ${bothFlagships && !studioHref ? `<nav class="flagship-links" aria-label="Flagship demos"><a href="/northline">Open Northline ${arrow}</a>
           <a href="/hospital-facilities">Open Facilities Desk ${arrow}</a></nav>` : ''}
@@ -340,7 +354,26 @@ export const homeCss = `
   .card-shell{padding:.1rem .42rem;border:1px solid var(--card-border,var(--line));border-radius:999px;background:var(--card-accent-surface,#f1ebfc);color:var(--card-accent-text,var(--accent-dark));font-size:.66rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
   .card-title{grid-column:2;grid-row:1;font-size:1.04rem;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}
   .app-card .arrow{grid-column:3;grid-row:2;align-self:center;justify-self:end;color:var(--card-accent,var(--accent))}
-  .demo-intro{max-width:63ch;margin:-.35rem 0 1.3rem;color:var(--muted);text-wrap:pretty}
+  .demo-intro{max-width:63ch;margin:-.35rem 0 1rem;color:var(--muted);text-wrap:pretty}
+  .demo-tab-input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+  .demo-tabs{display:flex;align-items:center;gap:.35rem;overflow-x:auto;scrollbar-width:none;padding:.24rem;margin:0 0 1.2rem;border:1px solid var(--line);border-radius:999px;background:#fff;width:fit-content;max-width:100%}
+  .demo-tabs::-webkit-scrollbar{display:none}
+  .demo-tabs label{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;padding:.42rem .85rem;border-radius:999px;color:var(--muted);font-size:.84rem;font-weight:600;cursor:pointer;transition:background-color .14s ease,color .14s ease}
+  .demo-tabs label:hover{color:var(--ink);background:#f3f0fa}
+  #demo-tab-featured:focus-visible~.demo-tabs label[for="demo-tab-featured"],
+  #demo-tab-community:focus-visible~.demo-tabs label[for="demo-tab-community"],
+  #demo-tab-education-creative:focus-visible~.demo-tabs label[for="demo-tab-education-creative"],
+  #demo-tab-internal:focus-visible~.demo-tabs label[for="demo-tab-internal"],
+  #demo-tab-all:focus-visible~.demo-tabs label[for="demo-tab-all"]{outline:2px solid var(--accent);outline-offset:2px}
+  #demo-tab-featured:checked~.demo-tabs label[for="demo-tab-featured"],
+  #demo-tab-community:checked~.demo-tabs label[for="demo-tab-community"],
+  #demo-tab-education-creative:checked~.demo-tabs label[for="demo-tab-education-creative"],
+  #demo-tab-internal:checked~.demo-tabs label[for="demo-tab-internal"],
+  #demo-tab-all:checked~.demo-tabs label[for="demo-tab-all"]{background:var(--accent);color:#fff}
+  #demo-tab-featured:checked~.app-grid>li:not([data-featured="true"]),
+  #demo-tab-community:checked~.app-grid>li:not([data-category="community"]),
+  #demo-tab-education-creative:checked~.app-grid>li:not([data-category="education-creative"]),
+  #demo-tab-internal:checked~.app-grid>li:not([data-category="internal"]){display:none}
   .showcase-demos .app-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.05rem}
   .showcase-demos .with-blueprint{border-radius:1rem}
   .showcase-demos .app-card{align-content:start;gap:.45rem .9rem;padding:clamp(1rem,2.6vw,1.65rem)}
@@ -427,6 +460,13 @@ export const homeCss = `
     .card-type{color:#c0cbe2}
     .card-footer{background:#141c2f;border-top-color:#344363}
     .showcase-demos .card-type,.home .app-blueprint,.home .app-customize{color:#f2eeff}
+    .demo-tabs{background:#192237;border-color:#2d3a54}
+    .demo-tabs label:hover{background:#222c44;color:#f2f4ff}
+    #demo-tab-featured:checked~.demo-tabs label[for="demo-tab-featured"],
+    #demo-tab-community:checked~.demo-tabs label[for="demo-tab-community"],
+    #demo-tab-education-creative:checked~.demo-tabs label[for="demo-tab-education-creative"],
+    #demo-tab-internal:checked~.demo-tabs label[for="demo-tab-internal"],
+    #demo-tab-all:checked~.demo-tabs label[for="demo-tab-all"]{background:var(--accent);color:#101525}
     .home-empty{background:#192237;border-color:#2d3a54}
     .home-warning{background:#332612;border-color:#6d5126;color:#fde68a}
     .home .with-blueprint[data-scheme="dark"] .app-card:hover{background:#222c44;border-color:var(--card-accent)}

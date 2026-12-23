@@ -22,6 +22,7 @@
         "body": "Assign an implementation lead, clear blockers, and record the handoff to Customer Success.",
         "source": "rollouts",
         "showBreakdown": false,
+        "layout": "strip",
         "links": [
           { "page": "intake", "label": "Start an onboarding" },
           { "page": "queue", "label": "Review the launch queue" },

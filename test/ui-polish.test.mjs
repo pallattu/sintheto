@@ -342,3 +342,52 @@ test('Phase 1: overview strip layout, entity card-grid presentation, and distinc
   assert.match(boardCss, /inline-size:100%;max-width:none/);
   assert.match(consoleCss, /--app-panel-gap:\.75rem/);
 });
+
+test('Phase 2: zero-JS category tabs on homepage and Studio, and refreshed demo layouts', async t => {
+  const registry = createBuiltinRegistry();
+  const storage = createMemoryStorage();
+  const apps = new Map();
+  for (const id of ['customer-onboarding', 'service-desk', 'church-ministry', 'resource-hub', 'hospital-facilities', 'meridian-ops']) {
+    const { definition, fixtures } = await loadStarter(id);
+    const app = validate(definition, registry);
+    apps.set(app.id, app);
+    for (const { scope, collection, rows } of fixtures) storage.save(scope, app.id, collection, rows);
+  }
+  const server = createAppServer({
+    registry,
+    storage,
+    getDefinitions: () => ({ apps, errors: [] }),
+    mountStudio: srv => mountShowcaseStudio(srv)
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { server.close(done); server.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  // Showcase homepage renders zero-JS category tabs and tags cards.
+  const homeHtml = await (await fetch(origin + '/')).text();
+  assert.doesNotMatch(homeHtml, /<script\b/);
+  assert.match(homeHtml, /id="demo-tab-featured" checked/);
+  assert.match(homeHtml, /id="demo-tab-community"/);
+  assert.match(homeHtml, /id="demo-tab-education-creative"/);
+  assert.match(homeHtml, /id="demo-tab-internal"/);
+  assert.match(homeHtml, /id="demo-tab-all"/);
+  assert.match(homeHtml, /data-category="community"/);
+  assert.match(homeHtml, /data-category="education-creative"/);
+  assert.match(homeHtml, /data-category="internal"/);
+
+  // Studio renders category filter tabs on starter cards.
+  const studioHtml = await (await fetch(origin + studioPath)).text();
+  assert.match(studioHtml, /id="starter-tab-all" checked/);
+  assert.match(studioHtml, /id="starter-tab-community"/);
+  assert.match(studioHtml, /id="starter-tab-education-creative"/);
+  assert.match(studioHtml, /id="starter-tab-internal"/);
+  assert.match(studioHtml, /class="starter"[^>]*data-category="community"/);
+
+  // Refreshed demos use compact KPI strip and card-grid catalog.
+  for (const route of ['/customer-onboarding', '/service-desk', '/ministry-hub', '/hospital-facilities', '/meridian-ops']) {
+    const html = await (await fetch(origin + route)).text();
+    assert.match(html, /class="ops-overview ops-overview-strip"/, route + ' should render compact KPI strip');
+  }
+  const resourceHtml = await (await fetch(origin + '/resource-hub')).text();
+  assert.match(resourceHtml, /class="entity-card-grid"/);
+});

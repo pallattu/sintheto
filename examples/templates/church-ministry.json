@@ -43,6 +43,7 @@
           "heading": "Know what’s covered before Sunday.",
           "body": "Plan services, fill open serving slots, and give volunteers one place to check when and where to arrive.",
           "entitySource": "slots",
+          "layout": "strip",
           "links": [
             { "page": "plan", "label": "Plan next service" },
             { "page": "roster", "label": "Fill open slots" },

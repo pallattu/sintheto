@@ -57,7 +57,8 @@
             "filters": ["category", "owner"],
             "sort": ["title", "updated"],
             "pageSize": 8,
-            "compactFilters": true
+            "compactFilters": true,
+            "presentation": "cards"
           },
           "detail": {
             "heading": "Policy and guide detail",

@@ -25,6 +25,7 @@
           "body": "Check readiness before the next shift. A fault report puts the asset on hold until Facilities records its return to service.",
           "source": "repairs",
           "showBreakdown": false,
+          "layout": "strip",
           "links": [
             { "page": "equipment", "label": "Check equipment availability" },
             { "page": "queue", "label": "Report or review a fault" },

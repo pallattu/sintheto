@@ -77,6 +77,18 @@ const css = `
   .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0 1.2rem}
   a{color:var(--sin-accent-text)}:focus-visible{outline:2px solid var(--sin-focus);outline-offset:3px}
   .starter-heading{margin:0 0 1rem}
+  .starter-filter-input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+  .starter-tabs{display:flex;align-items:center;gap:.32rem;overflow-x:auto;scrollbar-width:none;padding:.24rem;margin:0 0 1.1rem;border:1px solid var(--sin-border);border-radius:999px;background:var(--sin-surface);width:fit-content;max-width:100%}
+  .starter-tabs::-webkit-scrollbar{display:none}
+  .starter-tabs label{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;padding:.38rem .8rem;border-radius:999px;color:var(--sin-muted);font-size:.83rem;font-weight:600;cursor:pointer;margin:0}
+  .starter-tabs label:hover{background:var(--sin-accent-surface);color:var(--sin-accent-text)}
+  #starter-tab-all:checked~.starter-tabs label[for="starter-tab-all"],
+  #starter-tab-community:checked~.starter-tabs label[for="starter-tab-community"],
+  #starter-tab-education-creative:checked~.starter-tabs label[for="starter-tab-education-creative"],
+  #starter-tab-internal:checked~.starter-tabs label[for="starter-tab-internal"]{background:var(--sin-accent);color:var(--sin-on-accent)}
+  #starter-tab-community:checked~.starter-grid>.starter:not([data-category="community"]),
+  #starter-tab-education-creative:checked~.starter-grid>.starter:not([data-category="education-creative"]),
+  #starter-tab-internal:checked~.starter-grid>.starter:not([data-category="internal"]){display:none}
   .starter-group{margin:1.25rem 0 .75rem;font-size:1.12rem;letter-spacing:-.02em}
   .starters + .grid{margin-top:clamp(1.5rem,4vw,3rem)}
   .starter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
@@ -235,7 +247,7 @@ function studioPage(starterCards, draft, revision, error, goal = '', actor = nul
             card.pages.map(title => '<li' + chipStyle + '>' + esc(title) + '</li>').join('') +
           '</ul><div class="starter-mini-metrics">' + metricTiles + '</div></div></div>';
     return `
-    <form class="starter" data-kind="${card.kind}" method="post" action="${route}/template">
+    <form class="starter" data-kind="${card.kind}" data-category="${esc(card.category ?? 'internal')}" method="post" action="${route}/template">
       ${version}<input type="hidden" name="template" value="${card.id}">
       <div class="starter-art" aria-label="Template preview"${artStyle}>
         <div class="starter-meta">
@@ -303,7 +315,17 @@ function studioPage(starterCards, draft, revision, error, goal = '', actor = nul
     '</section>' : '';
   const gallerySection = '<section class="starters" aria-labelledby="starter-title"><div class="starter-heading"><h2 id="starter-title">Start with a template</h2>' +
     (draft ? '<p class="hint">Choosing a template replaces the open draft. ' + storageNotice + '</p>' : '') +
-    '</div><h3 class="starter-group">Featured walkthroughs</h3><div class="starter-grid">' + featuredStarters + '</div>' +
+    '</div>' +
+    '<input class="starter-filter-input" type="radio" name="starter-category" id="starter-tab-all" checked>' +
+    '<input class="starter-filter-input" type="radio" name="starter-category" id="starter-tab-community">' +
+    '<input class="starter-filter-input" type="radio" name="starter-category" id="starter-tab-education-creative">' +
+    '<input class="starter-filter-input" type="radio" name="starter-category" id="starter-tab-internal">' +
+    '<div class="starter-tabs" role="navigation" aria-label="Starter categories">' +
+    '<label for="starter-tab-all">All starters</label>' +
+    '<label for="starter-tab-community">Public &amp; Community</label>' +
+    '<label for="starter-tab-education-creative">Education &amp; Creative</label>' +
+    '<label for="starter-tab-internal">Internal Operations</label></div>' +
+    '<h3 class="starter-group">Featured walkthroughs</h3><div class="starter-grid">' + featuredStarters + '</div>' +
     '<h3 class="starter-group">More operational and reference starters</h3><div class="starter-grid">' + moreStarters + '</div></section>';
   const connected = modelConnection?.configured && modelConnection.status !== 'revoked';
   const drafts = '<div class="grid"><section class="card"><h2>Start a draft</h2><form method="post" action="' + route + '/draft">' +
