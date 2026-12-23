@@ -10,7 +10,7 @@ Use Northline Spend Desk as the first quality benchmark. Prove the same capabili
 
 ## Current focus
 
-Start with **SIN-909** (v0.4 Visual Builder). All v0.3 Reliability and release quality tickets are complete and verified across all 243 tests (`npm test` `243/243`): nine confirmed review defects (`242bc0d`, `919bb29`, `1cbcd8e`, `cee89b1`, `26a2512`, `c536926`, `da67ad6`, `4b620a2`, `327a04f`) and all five release checks (**SIN-807** `a150976`, **SIN-808** `685c099`, **SIN-809** `25ac4ca`, **SIN-810** `e89d0b9`, and **SIN-811**). Customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside v0.4.
+Start with **SIN-909** (v0.4 Visual Builder). Release `v0.3.0` is recorded and **SIN-919** (modularized Visual Builder client) is complete (`npm test` `246/246`). All v0.3 Reliability and release quality tickets are complete and verified across the test suite. Customer discovery (SIN-801) and integration selection (SIN-701) can proceed alongside v0.4.
 
 ## How to work through this file
 
@@ -69,7 +69,7 @@ Build on SIN-901 through SIN-907 and the existing Studio draft, preview and rele
 - [ ] **SIN-916 Compare blueprint versions.** Reuse Studio's change review to compare a draft with a saved revision or live release. Highlight data, permission, rule and layout changes before publication.
 - [ ] **SIN-917 Persist editing history.** Extend undo and redo across sessions using named draft revisions. Reopen a draft, restore an earlier edit and verify that newer concurrent work cannot be silently overwritten.
 - [ ] **SIN-918 Publish and roll back from Builder.** Expose preflight, staging, approval, activation and rollback through existing release controls. Verify the live revision after each action and preserve role checks, audit history and recovery guidance.
-- [ ] **SIN-919 Separate Builder client responsibilities.** Extract cohesive state and history, inspector, rendering and server communication modules from [the client](src/studio-builder-client.mjs). Cover each boundary and rerun the interactive and static demo checks after each extraction.
+- [x] **SIN-919 Separate Builder client responsibilities.** Extract cohesive state and history, inspector, rendering and server communication modules from [the client](src/studio-builder-client.mjs). Cover each boundary and rerun the interactive and static demo checks after each extraction. *(Extracted [studio-builder-state.mjs](src/studio-builder-state.mjs), [studio-builder-api.mjs](src/studio-builder-api.mjs), [studio-builder-render.mjs](src/studio-builder-render.mjs), and [studio-builder-inspector.mjs](src/studio-builder-inspector.mjs) from `studio-builder-client.mjs`, bundled via `src/studio-builder.mjs` `stripModuleExports`, with unit tests in [studio-builder-modules.test.mjs](test/studio-builder-modules.test.mjs); `npm test` `246/246` passing including static demo build and bundled module syntax check.)*
 
 ### v0.5 AI-assisted authoring
 

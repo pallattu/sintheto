@@ -8,7 +8,7 @@ export { builderPath, builderScriptPath };
 
 function stripModuleExports(source) {
   return source
-    .replace(/^import\s+[^;]*['"]\.\/studio-builder-flow\.mjs['"];?\n?/gm, '')
+    .replace(/^import\s+[^;]*['"]\.\/studio-builder-[^'"]+\.mjs['"];?\n?/gm, '')
     .replace(/^export\s+(?=(?:const|let|var|function|class)\b)/gm, '');
 }
 
@@ -18,6 +18,10 @@ export const builderScript = [
   loadBuilderSource('./studio-builder-flow.mjs'),
   loadBuilderSource('./studio-builder-flow-ui.mjs'),
   loadBuilderSource('./studio-builder-ui-inspectors.mjs'),
+  loadBuilderSource('./studio-builder-state.mjs'),
+  loadBuilderSource('./studio-builder-api.mjs'),
+  loadBuilderSource('./studio-builder-render.mjs'),
+  loadBuilderSource('./studio-builder-inspector.mjs'),
   readFileSync(new URL('./studio-builder-client.mjs', import.meta.url), 'utf8')
 ].join('\n');
 

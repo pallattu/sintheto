@@ -1,0 +1,47 @@
+export async function validateDraftOnServer({ validatePath, definition, fetchImpl = fetch }) {
+  const response = await fetchImpl(validatePath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ definition })
+  });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
+export async function saveDraftToServer({ savePath, definition, revision, fetchImpl = fetch }) {
+  const response = await fetchImpl(savePath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ definition, revision })
+  });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
+export async function copyBlueprintJson(definition, clipboard = navigator?.clipboard) {
+  const json = JSON.stringify(definition, null, 2);
+  await clipboard.writeText(json);
+  return json;
+}
+
+export function downloadBlueprintJson(definition) {
+  const json = JSON.stringify(definition, null, 2) + '\n';
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = (definition.id || 'sintheto-app') + '.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  return link.download;
+}
+
+export async function readImportedBlueprintFile(file) {
+  const parsed = JSON.parse(await file.text());
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Imported file must contain a JSON object.');
+  }
+  return parsed;
+}
