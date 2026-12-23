@@ -20,7 +20,7 @@ Every `pack.json` manifest declares `manifestVersion: 1` and one of three pack k
   "name": "Service Status Feed Pack",
   "summary": "Hybrid pack combining a permissioned status-feed capability and connector with an incident tracking workflow.",
   "kind": "hybrid-pack",
-  "runtimeVersion": "0.3.0",
+  "runtimeVersion": "0.4.0",
   "tags": ["operations", "status", "connector"],
   "author": "Pallattu",
   "license": "Apache-2.0",

@@ -4,8 +4,23 @@ All notable changes to Sintheto are documented in this file.
 
 ## Unreleased
 
-### Visual Studio Builder (v0.4)
-- Planned Visual Builder client modularization, visual relationship/rules/roles editors, inline repairs, preview fixtures, tablet viewport, blueprint diffing, persisted history, and release controls.
+### Planned (v0.5+)
+- Conversational authoring sessions, pilot production workflows, SQLite storage adapter, operator dashboard, usage metrics, pack versioning, compatibility policy, and upgrade rehearsals.
+
+## 0.4.0 (2026-12-22)
+
+### Visual Studio Builder
+- Separated Visual Builder client into cohesive modules (`studio-builder-state.mjs`, `studio-builder-api.mjs`, `studio-builder-render.mjs`, `studio-builder-inspector.mjs`) (`SIN-919`).
+- Added visual entity relationship diagram with create/retarget/remove controls and broken-binding diagnostics (`SIN-909`).
+- Added visual workflow business rule editor and inline threshold rehearsal matching `workflow-rules.mjs` (`SIN-910`).
+- Added visual roles and permissions designer with toolbar role preview and server-enforced self-approval blocking (`SIN-911`).
+- Added cross-page drag-and-drop and `Alt+Arrow` keyboard block composition with pre-mutation drop validation (`SIN-912`).
+- Added structured inline validation diagnostics with `Jump to field` and undoable `Apply fix` repairs (`SIN-913`).
+- Added deterministic fictional preview data generation (`Generate`/`Regenerate`/`Clear samples`) isolated from published records (`SIN-914`).
+- Added `768px` tablet preview preset alongside desktop and phone across Builder and live preview (`SIN-915`).
+- Added blueprint version comparison (`Compare`) reusing `summarizeAppReview` across `saved`, `revision:<n>`, and `live` baselines (`SIN-916`).
+- Added persisted named draft revision history (`/history`, `/checkpoint`, `/open-draft`, `/restore-revision`) with `409` concurrency protection (`SIN-917`).
+- Exposed release preflight, staging, two-person approval, direct publish, rollback, and audit trail in Builder and via `sintheto studio --release-dir` (`SIN-918`).
 
 ## 0.3.0 (2026-12-22)
 
