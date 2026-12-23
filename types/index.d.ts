@@ -2023,3 +2023,12 @@ export declare function amountToCents(amount: number | string, currency?: string
 export declare function createWorkflowDeliveryBridge(options: Record<string, unknown>): {
   handleTransition: (event: Record<string, unknown>) => Record<string, unknown>;
 };
+export declare function buildDeliveryTrace(options: Record<string, unknown>): Readonly<Record<string, unknown>>;
+export declare function renderDeliveryTraceHtml(trace: Record<string, unknown>): string;
+export declare function createOperatorDeliveryController(options: Record<string, unknown>): Readonly<{
+  inspect: (jobId: string, options?: Record<string, unknown>) => Readonly<Record<string, unknown>>;
+  listTraces: (filter?: Record<string, unknown>, options?: Record<string, unknown>) => Array<Readonly<Record<string, unknown>>>;
+  replay: (jobId: string, options?: Record<string, unknown>) => Record<string, unknown>;
+  reconcile: (jobId: string, options?: Record<string, unknown>) => Record<string, unknown>;
+  reconnectAndReplay: (jobId: string, options?: Record<string, unknown>) => Promise<{ job: Record<string, unknown>; connection: Record<string, unknown> }>;
+}>;

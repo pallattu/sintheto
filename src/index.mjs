@@ -38,3 +38,4 @@ export {
 export { analyzeBriefAmbiguities, createConversationalAuthoringSession } from './conversational-authoring.mjs';
 export { createNotificationDispatcher } from './notifications.mjs';
 export { amountToCents, createWorkflowDeliveryBridge } from './workflow-effects.mjs';
+export { buildDeliveryTrace, createOperatorDeliveryController, renderDeliveryTraceHtml } from './delivery-operator.mjs';
