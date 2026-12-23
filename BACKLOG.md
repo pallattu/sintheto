@@ -10,7 +10,7 @@ Use Northline Spend Desk as the first quality benchmark. Prove the same capabili
 
 ## Current focus
 
-Start with **SIN-420** (v0.5 AI-assisted authoring) alongside live provider evaluation (**SIN-406**, **SIN-412**, **SIN-405**) once a model provider or local Ollama is configured. Release `v0.3.0` and all 11 v0.4 Visual Builder tickets (**SIN-909** through **SIN-919**) are complete and verified (`npm test` `256/256`, `npm run verify:release` `ok: true`). Customer discovery (**SIN-801**), integration selection (**SIN-701**), and real device checks (**SIN-311**) remain open in parallel.
+Start with **SIN-028** (v0.6 Northline production pilot). Release `v0.4.0` (Visual Builder) and **SIN-420** (conversational authoring session) are complete (`npm test` `257/257`). Live AI evaluation (**SIN-406**, **SIN-412**, **SIN-405**), customer discovery (**SIN-801**), integration selection (**SIN-701**), and real device checks (**SIN-311**) remain open pending external setup.
 
 ## How to work through this file
 
@@ -73,7 +73,7 @@ Build on SIN-901 through SIN-907 and the existing Studio draft, preview and rele
 
 ### v0.5 AI-assisted authoring
 
-- [ ] **SIN-420 Complete a conversational authoring session.** Use a purchase approval brief covering department budgets, manager approval, escalation above $5,000 and a monthly spending dashboard. Ask about missing rules and distinguish “above” from “at least”. Produce a validated blueprint or explain unsupported requirements. Show fictional data in a working preview, accept a follow-up change, display its diff, rehearse an action and let the author decide whether to publish. Verify the released app runs with the model disconnected.
+- [x] **SIN-420 Complete a conversational authoring session.** Use a purchase approval brief covering department budgets, manager approval, escalation above $5,000 and a monthly spending dashboard. Ask about missing rules and distinguish “above” from “at least”. Produce a validated blueprint or explain unsupported requirements. Show fictional data in a working preview, accept a follow-up change, display its diff, rehearse an action and let the author decide whether to publish. Verify the released app runs with the model disconnected. *(Added [conversational-authoring.mjs](src/conversational-authoring.mjs) with `analyzeBriefAmbiguities` and `createConversationalAuthoringSession`, exported from `src/index.mjs` and `types/index.d.ts`; verified clarifying questions, `gt` vs `gte` threshold handling, unsupported refusal, fictional preview, diffed follow-up edit, rehearsal, publish, model disconnect, and live HTTP execution in [conversational-authoring.test.mjs](test/conversational-authoring.test.mjs).)*
 
 Use SIN-406 for an explicitly configured live provider, SIN-412 for representative edits, ambiguity, repairs and unsupported requests, and SIN-405 for the [two-minute browser benchmark](docs/studio-benchmark.md). Record human time, model latency, follow-ups, manual edits and unsuccessful trials separately. Compare results with offline authoring.
 

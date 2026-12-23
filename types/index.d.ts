@@ -1989,3 +1989,13 @@ export declare function materializePackBlueprints(
   targetDir: string,
   options?: MaterializePackOptions
 ): Promise<MaterializePackResult>;
+export declare function analyzeBriefAmbiguities(brief: string): {
+  thresholdOperator: 'gt' | 'gte' | null;
+  thresholdAmount: number | null;
+  questions: Array<{ id: string; prompt: string; options: string[] }>;
+  unsupportedReasons: string[];
+};
+export declare function createConversationalAuthoringSession(options: {
+  registry: CapabilityRegistry;
+  propose?: ((request: unknown, context: unknown) => unknown | Promise<unknown>) | null;
+}): Record<string, unknown>;

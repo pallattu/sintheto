@@ -35,3 +35,4 @@ export {
   materializePackBlueprints,
   validatePackManifest
 } from './pack-registry.mjs';
+export { analyzeBriefAmbiguities, createConversationalAuthoringSession } from './conversational-authoring.mjs';
