@@ -1,11 +1,11 @@
-import { createHash, createPublicKey, randomBytes, timingSafeEqual, verify } from 'node:crypto';
+import { constants, createHash, createPublicKey, randomBytes, timingSafeEqual, verify } from 'node:crypto';
 import { checkedActor } from './access.mjs';
 import { createHostSessions } from './session.mjs';
 import { id } from './validation.mjs';
 
 const maxJwtBytes = 16 * 1024;
 const maxTokenResponseBytes = 64 * 1024;
-const supportedAlgs = Object.freeze({ RS256: 'RSA', ES256: 'EC' });
+const supportedAlgs = Object.freeze({ RS256: 'RSA', PS256: 'RSA', ES256: 'EC', EdDSA: 'OKP' });
 const loopbackHosts = new Set(['127.0.0.1', '::1', '[::1]']);
 
 const sha256Hex = value => createHash('sha256').update(value).digest('hex');
@@ -43,6 +43,7 @@ function resolveVerificationKey(jwks, header) {
   const expectedKty = supportedAlgs[header.alg];
   const candidates = keys.filter(entry => {
     if (!isPlainObject(entry) || entry.kty !== expectedKty) return false;
+    if (header.alg === 'EdDSA' && entry.crv !== 'Ed25519') return false;
     if (entry.use && entry.use !== 'sig') return false;
     if (entry.alg && entry.alg !== header.alg) return false;
     if (header.kid !== undefined) return entry.kid === header.kid;
@@ -57,7 +58,16 @@ function resolveVerificationKey(jwks, header) {
   return createPublicKey({ key: candidates[0], format: 'jwk' });
 }
 
-export function verifySignedIdToken(token, { issuer, audience, nonce, jwks, now = Date.now, clockSkewSeconds = 60 } = {}) {
+export function verifySignedIdToken(token, {
+  issuer,
+  audience,
+  nonce,
+  jwks,
+  now = Date.now,
+  clockSkewSeconds = 60,
+  requireIat = true,
+  maxAuthAgeSeconds
+} = {}) {
   if (typeof token !== 'string' || !token || Buffer.byteLength(token, 'utf8') > maxJwtBytes) {
     throw new Error('ID token is missing or exceeds maximum size.');
   }
@@ -66,6 +76,9 @@ export function verifySignedIdToken(token, { issuer, audience, nonce, jwks, now 
   }
   if (!Number.isFinite(clockSkewSeconds) || clockSkewSeconds < 0 || clockSkewSeconds > 300) {
     throw new RangeError('Clock skew must be between 0 and 300 seconds.');
+  }
+  if (maxAuthAgeSeconds !== undefined && (!Number.isFinite(maxAuthAgeSeconds) || maxAuthAgeSeconds < 0)) {
+    throw new RangeError('maxAuthAgeSeconds must be a non-negative number.');
   }
   const parts = token.split('.');
   if (parts.length !== 3 || parts.some(part => !part)) throw new Error('ID token must be a 3-segment compact JWS.');
@@ -78,9 +91,20 @@ export function verifySignedIdToken(token, { issuer, audience, nonce, jwks, now 
   const key = resolveVerificationKey(jwks, header);
   const signingInput = Buffer.from(headerB64 + '.' + payloadB64, 'utf8');
   const signature = Buffer.from(signatureB64, 'base64url');
-  const verified = header.alg === 'ES256'
-    ? verify('sha256', signingInput, { key, dsaEncoding: 'ieee-p1363' }, signature)
-    : verify('sha256', signingInput, key, signature);
+  let verified = false;
+  if (header.alg === 'ES256') {
+    verified = verify('sha256', signingInput, { key, dsaEncoding: 'ieee-p1363' }, signature);
+  } else if (header.alg === 'PS256') {
+    verified = verify('sha256', signingInput, {
+      key,
+      padding: constants.RSA_PKCS1_PSS_PADDING,
+      saltLength: constants.RSA_PSS_SALTLEN_DIGEST
+    }, signature);
+  } else if (header.alg === 'EdDSA') {
+    verified = verify(null, signingInput, key, signature);
+  } else {
+    verified = verify('sha256', signingInput, key, signature);
+  }
   if (!verified) throw new Error('ID token signature verification failed.');
 
   const claims = decodeSegmentJson(payloadB64, 'ID token payload');
@@ -89,6 +113,12 @@ export function verifySignedIdToken(token, { issuer, audience, nonce, jwks, now 
     ? claims.aud === audience
     : Array.isArray(claims.aud) && claims.aud.includes(audience);
   if (!audValid) throw new Error('ID token audience mismatch.');
+  if (Array.isArray(claims.aud) && claims.aud.length > 1 && claims.azp !== audience) {
+    throw new Error('ID token azp claim is required and must match audience when multiple audiences are present.');
+  }
+  if (claims.azp !== undefined && claims.azp !== audience) {
+    throw new Error('ID token authorized party (azp) mismatch.');
+  }
   if (typeof claims.sub !== 'string' || !claims.sub.trim() || claims.sub.length > 200) {
     throw new Error('ID token subject is invalid.');
   }
@@ -102,8 +132,19 @@ export function verifySignedIdToken(token, { issuer, audience, nonce, jwks, now 
   if (claims.nbf !== undefined && (typeof claims.nbf !== 'number' || !Number.isFinite(claims.nbf) || nowSeconds + clockSkewSeconds < claims.nbf)) {
     throw new Error('ID token is not valid yet.');
   }
+  if (requireIat && (typeof claims.iat !== 'number' || !Number.isFinite(claims.iat))) {
+    throw new Error('ID token issued-at (iat) claim is required.');
+  }
   if (claims.iat !== undefined && (typeof claims.iat !== 'number' || !Number.isFinite(claims.iat) || claims.iat > nowSeconds + clockSkewSeconds)) {
     throw new Error('ID token issued-at timestamp is invalid.');
+  }
+  if (maxAuthAgeSeconds !== undefined) {
+    if (typeof claims.auth_time !== 'number' || !Number.isFinite(claims.auth_time)) {
+      throw new Error('ID token auth_time claim is required for maxAuthAgeSeconds.');
+    }
+    if (nowSeconds - claims.auth_time > maxAuthAgeSeconds + clockSkewSeconds) {
+      throw new Error('ID token authentication is too old.');
+    }
   }
   return Object.freeze({ ...claims });
 }
@@ -175,14 +216,18 @@ export function createOidcHostAuth({
   jwks,
   roleClaim = 'roles',
   roleMap,
+  scopeClaims = null,
   sessions = createHostSessions(),
   stateCookieName = '__Host-sintheto-oidc',
   stateTtlSeconds = 300,
   maxPending = 500,
+  maxPendingPerClient = 20,
   tenantId = null,
   now = Date.now,
   fetchImpl = fetch,
-  clockSkewSeconds = 60
+  clockSkewSeconds = 60,
+  requireIat = true,
+  maxAuthAgeSeconds
 } = {}) {
   assertEndpointUrl(issuer, 'OIDC issuer');
   assertEndpointUrl(authorizeEndpoint, 'OIDC authorizeEndpoint');
@@ -211,21 +256,31 @@ export function createOidcHostAuth({
     authenticate: sessions.authenticate,
     authenticateMembership: sessions.authenticateMembership,
     sessions,
-    startLogin({ returnTo = '/' } = {}) {
+    startLogin({ returnTo = '/', clientKey = 'default' } = {}) {
       if (typeof returnTo !== 'string' || !returnTo.startsWith('/') || returnTo.startsWith('//') || /[\r\n\0]/.test(returnTo)) {
         throw new Error('returnTo must be a safe application-relative path.');
       }
+      const key = typeof clientKey === 'string' && clientKey.trim() ? clientKey.trim().slice(0, 128) : 'default';
       const time = now();
+      for (const [entryKey, entry] of pending) {
+        if (entry.expiresAt <= time) pending.delete(entryKey);
+      }
+      let clientCount = 0;
+      for (const entry of pending.values()) {
+        if (entry.clientKey === key) clientCount++;
+      }
+      if (clientCount >= maxPendingPerClient) {
+        throw new Error('Too many pending OIDC sign-in requests for this client.');
+      }
       if (pending.size >= maxPending) {
-        for (const [key, entry] of pending) if (entry.expiresAt <= time) pending.delete(key);
-        if (pending.size >= maxPending) throw new Error('Too many pending OIDC sign-in requests.');
+        throw new Error('Too many pending OIDC sign-in requests.');
       }
       const state = randomBytes(24).toString('base64url');
       const nonce = randomBytes(24).toString('base64url');
       const codeVerifier = randomBytes(32).toString('base64url');
       const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
       pending.set(sha256Hex(state), {
-        nonce, codeVerifier, returnTo, expiresAt: time + stateTtlSeconds * 1000
+        nonce, codeVerifier, returnTo, clientKey: key, expiresAt: time + stateTtlSeconds * 1000
       });
       const url = new URL(authorizeEndpoint);
       url.searchParams.set('response_type', 'code');
@@ -273,7 +328,7 @@ export function createOidcHostAuth({
       const tokens = await readBoundedJson(tokenResponse);
       const activeJwks = typeof jwks === 'function' ? await jwks() : jwks;
       const claims = verifySignedIdToken(tokens.id_token, {
-        issuer, audience: clientId, nonce: entry.nonce, jwks: activeJwks, now, clockSkewSeconds
+        issuer, audience: clientId, nonce: entry.nonce, jwks: activeJwks, now, clockSkewSeconds, requireIat, maxAuthAgeSeconds
       });
       const rawRoles = Array.isArray(claims[roleClaim]) ? claims[roleClaim]
         : typeof claims[roleClaim] === 'string' ? [claims[roleClaim]] : [];
@@ -282,7 +337,24 @@ export function createOidcHostAuth({
         for (const mapped of mappedRoles.get(value) ?? []) roles.add(mapped);
       }
       if (!roles.size) throw new Error('Signed-in identity does not map to any authorized Sintheto role.');
-      const actor = checkedActor({ id: claims.sub, roles: [...roles] });
+      let scopes;
+      if (scopeClaims && typeof scopeClaims === 'object' && !Array.isArray(scopeClaims)) {
+        const mappedScopes = {};
+        for (const [claimName, scopeKey] of Object.entries(scopeClaims)) {
+          const val = claims[claimName];
+          if (typeof val === 'string' && val.trim()) mappedScopes[scopeKey] = val.trim();
+        }
+        if (Object.keys(mappedScopes).length) scopes = mappedScopes;
+      }
+      const authTime = typeof claims.auth_time === 'number' && Number.isFinite(claims.auth_time)
+        ? Math.floor(claims.auth_time)
+        : (typeof claims.iat === 'number' && Number.isFinite(claims.iat) ? Math.floor(claims.iat) : undefined);
+      const actor = checkedActor({
+        id: claims.sub,
+        roles: [...roles],
+        ...(scopes ? { scopes } : {}),
+        ...(authTime !== undefined ? { authTime } : {})
+      });
       const setCookie = sessions.issue({ actor, tenantId, replace: request });
       return { actor, claims, setCookie, clearStateCookie, returnTo: entry.returnTo };
     },

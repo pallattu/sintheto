@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request as httpRequest } from 'node:http';
-import { createHash } from 'node:crypto';
+import { constants as cryptoConstants, createHash, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +17,10 @@ import { createFileStorage } from '../src/storage.mjs';
 import { createStudioServer } from '../src/studio.mjs';
 import { builderReleasePath } from '../src/application.mjs';
 import { serializeEntityCsv } from '../src/entity-csv.mjs';
+import { checkedActor } from '../src/access.mjs';
+import { createOidcHostAuth, verifySignedIdToken } from '../src/idp.mjs';
+import { createHostSessions, createSqliteHostSessions } from '../src/session.mjs';
+import { createWorkspaceAdmin } from '../src/workspace-admin.mjs';
 import { createServer } from 'node:http';
 
 function rawRequest(port, path, { method = 'GET', headers = {}, body = '' } = {}) {
@@ -527,4 +531,110 @@ test('SIN-528: HTTP server enforces slowloris timeouts, security headers, HSTS, 
 
   const bob1 = await fetch(origin + '/requests', { headers: { 'x-test-actor': 'bob' } });
   assert.equal(bob1.status, 200);
+});
+
+test('SIN-529: OIDC enforces PS256/EdDSA/azp/iat/maxAuthAge/per-client limits; SQLite sessions & null-proto workspace admin hold', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'sintheto-sin529-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+
+  // actorPattern supports | and authTime
+  const auth0Actor = checkedActor({ id: 'auth0|user-42', roles: ['reviewer'], authTime: 1700000000 });
+  assert.equal(auth0Actor.id, 'auth0|user-42');
+  assert.equal(auth0Actor.authTime, 1700000000);
+
+  // PS256 and EdDSA ID tokens + azp + iat + maxAuthAgeSeconds
+  const { publicKey: rsaPub, privateKey: rsaPriv } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const { publicKey: edPub, privateKey: edPriv } = generateKeyPairSync('ed25519');
+  const jwks = {
+    keys: [
+      { ...rsaPub.export({ format: 'jwk' }), kid: 'ps-1', use: 'sig', alg: 'PS256' },
+      { ...edPub.export({ format: 'jwk' }), kid: 'ed-1', use: 'sig', alg: 'EdDSA' }
+    ]
+  };
+  const nowMs = 1_700_000_000_000;
+  const nowSec = Math.floor(nowMs / 1000);
+  const makeJwt = (header, payload, key) => {
+    const h = Buffer.from(JSON.stringify(header)).toString('base64url');
+    const p = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const input = Buffer.from(h + '.' + p, 'utf8');
+    const sig = header.alg === 'PS256'
+      ? cryptoSign('sha256', input, { key, padding: cryptoConstants.RSA_PKCS1_PSS_PADDING, saltLength: cryptoConstants.RSA_PSS_SALTLEN_DIGEST })
+      : cryptoSign(null, input, key);
+    return h + '.' + p + '.' + sig.toString('base64url');
+  };
+  const baseClaims = {
+    iss: 'https://idp.example.test',
+    aud: ['other-client', 'sintheto-client'],
+    azp: 'sintheto-client',
+    sub: 'auth0|alice',
+    iat: nowSec - 5,
+    auth_time: nowSec - 30,
+    exp: nowSec + 300
+  };
+  assert.equal(verifySignedIdToken(makeJwt({ alg: 'PS256', kid: 'ps-1' }, baseClaims, rsaPriv), {
+    issuer: baseClaims.iss, audience: 'sintheto-client', jwks, now: () => nowMs, maxAuthAgeSeconds: 60
+  }).sub, 'auth0|alice');
+  assert.equal(verifySignedIdToken(makeJwt({ alg: 'EdDSA', kid: 'ed-1' }, baseClaims, edPriv), {
+    issuer: baseClaims.iss, audience: 'sintheto-client', jwks, now: () => nowMs, maxAuthAgeSeconds: 60
+  }).sub, 'auth0|alice');
+  // Missing azp with multi-audience rejected
+  const { azp: _omit, ...noAzp } = baseClaims;
+  assert.throws(() => verifySignedIdToken(makeJwt({ alg: 'EdDSA', kid: 'ed-1' }, noAzp, edPriv), {
+    issuer: baseClaims.iss, audience: 'sintheto-client', jwks, now: () => nowMs
+  }), /azp/i);
+  // Missing iat rejected
+  const { iat: _omitIat, ...noIat } = baseClaims;
+  assert.throws(() => verifySignedIdToken(makeJwt({ alg: 'EdDSA', kid: 'ed-1' }, noIat, edPriv), {
+    issuer: baseClaims.iss, audience: 'sintheto-client', jwks, now: () => nowMs
+  }), /iat/i);
+  // Stale auth_time rejected
+  assert.throws(() => verifySignedIdToken(makeJwt({ alg: 'EdDSA', kid: 'ed-1' }, { ...baseClaims, auth_time: nowSec - 500 }, edPriv), {
+    issuer: baseClaims.iss, audience: 'sintheto-client', jwks, now: () => nowMs, maxAuthAgeSeconds: 60
+  }), /too old/i);
+
+  // Per-client pending OIDC limit isolates floods
+  const oidc = createOidcHostAuth({
+    issuer: 'https://idp.example.test',
+    clientId: 'sintheto-client',
+    redirectUri: 'https://app.example.test/callback',
+    authorizeEndpoint: 'https://idp.example.test/authorize',
+    tokenEndpoint: 'https://idp.example.test/token',
+    jwks,
+    roleMap: { rev: 'reviewer' },
+    maxPending: 10,
+    maxPendingPerClient: 2,
+    now: () => nowMs
+  });
+  oidc.startLogin({ clientKey: 'client-a' });
+  oidc.startLogin({ clientKey: 'client-a' });
+  assert.throws(() => oidc.startLogin({ clientKey: 'client-a' }), /this client/i);
+  assert.ok(oidc.startLogin({ clientKey: 'client-b' }).authorizationUrl);
+
+  // Session idle TTL + per-actor cap (in-memory)
+  let clockMs = 1_000_000;
+  const memSessions = createHostSessions({ ttlSeconds: 60, idleTtlSeconds: 10, maxSessionsPerActor: 2, now: () => clockMs });
+  const c1 = memSessions.issue({ actor: { id: 'u1', roles: ['member'] } }).split(';')[0];
+  clockMs += 1000;
+  const c2 = memSessions.issue({ actor: { id: 'u1', roles: ['member'] } }).split(';')[0];
+  clockMs += 1000;
+  const c3 = memSessions.issue({ actor: { id: 'u1', roles: ['member'] } }).split(';')[0];
+  assert.equal(memSessions.authenticate({ headers: { cookie: c1 } }), null); // evicted
+  assert.ok(memSessions.authenticate({ headers: { cookie: c2 } }));
+  assert.ok(memSessions.authenticate({ headers: { cookie: c3 } }));
+  clockMs += 11_000;
+  assert.equal(memSessions.authenticate({ headers: { cookie: c3 } }), null); // idle expired
+
+  // SQLite host sessions persist across reopen
+  const sessDbPath = join(scratch, 'sessions.sqlite');
+  const s1 = createSqliteHostSessions({ filePath: sessDbPath, ttlSeconds: 60, now: () => clockMs });
+  const persistedCookie = s1.issue({ actor: { id: 'sqlite-u', roles: ['operator'] } }).split(';')[0];
+  s1.close();
+  const s2 = createSqliteHostSessions({ filePath: sessDbPath, ttlSeconds: 60, now: () => clockMs });
+  t.after(() => s2.close());
+  assert.equal(s2.authenticate({ headers: { cookie: persistedCookie } }).id, 'sqlite-u');
+
+  // Workspace admin rejects prototype-key lookups
+  const admin = createWorkspaceAdmin({ directory: join(scratch, 'ws-admin'), sessions: s2 });
+  admin.createWorkspace({ workspaceId: 'ws-safe', name: 'Safe WS', adminUserId: 'alice', adminEmail: 'alice@example.test' });
+  assert.equal(admin.authenticateRequest({ headers: { cookie: s2.issue({ actor: { id: 'constructor', roles: ['member'] }, tenantId: 'ws-safe' }).split(';')[0] } }, 'ws-safe'), null);
 });

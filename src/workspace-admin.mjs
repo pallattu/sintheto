@@ -38,6 +38,26 @@ function checkRoles(roles, at = 'roles') {
   return [...roles];
 }
 
+function toNullProtoMap(source) {
+  const map = Object.create(null);
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return map;
+  for (const [key, value] of Object.entries(source)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    map[key] = value;
+  }
+  return map;
+}
+
+function hydrateWorkspace(raw) {
+  return {
+    ...raw,
+    members: toNullProtoMap(raw?.members),
+    environments: toNullProtoMap(raw?.environments),
+    connectorGrants: toNullProtoMap(raw?.connectorGrants),
+    credentialOwners: toNullProtoMap(raw?.credentialOwners)
+  };
+}
+
 export function createWorkspaceAdmin({
   directory,
   sessions = null,
@@ -49,16 +69,21 @@ export function createWorkspaceAdmin({
   const statePath = directory ? join(ownedDirectory(resolve(directory)), 'workspace-admin.json') : null;
 
   let state = {
-    workspaces: {},
-    invites: {}
+    workspaces: Object.create(null),
+    invites: Object.create(null)
   };
 
   if (statePath) {
     try {
       const loaded = JSON.parse(readFileSync(statePath, 'utf8'));
+      const workspaces = Object.create(null);
+      for (const [wsId, ws] of Object.entries(loaded.workspaces ?? {})) {
+        if (wsId === '__proto__' || wsId === 'constructor' || wsId === 'prototype') continue;
+        workspaces[wsId] = hydrateWorkspace(ws);
+      }
       state = {
-        workspaces: loaded.workspaces ?? {},
-        invites: loaded.invites ?? {}
+        workspaces,
+        invites: toNullProtoMap(loaded.invites)
       };
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
@@ -72,14 +97,14 @@ export function createWorkspaceAdmin({
 
   function requireWorkspace(workspaceId) {
     id(workspaceId, 'workspaceId');
-    const ws = state.workspaces[workspaceId];
+    const ws = Object.hasOwn(state.workspaces, workspaceId) ? state.workspaces[workspaceId] : null;
     if (!ws) fail('Unknown workspace: ' + workspaceId);
     return ws;
   }
 
   function requireAdminActor(ws, actorId) {
     text(actorId, 'admin actorId', 120);
-    const member = ws.members[actorId];
+    const member = Object.hasOwn(ws.members, actorId) ? ws.members[actorId] : null;
     if (!member || member.status !== 'active' || !member.roles.includes('workspace-admin')) {
       fail('Only an active workspace-admin may perform this administrative action.');
     }
@@ -103,7 +128,7 @@ export function createWorkspaceAdmin({
       if (!actor) fail('Invalid initial adminUserId.');
       const email = checkEmail(adminEmail, 'adminEmail');
       const createdAt = new Date(now()).toISOString();
-      state.workspaces[workspaceId] = {
+      state.workspaces[workspaceId] = hydrateWorkspace({
         workspaceId,
         name: name.trim(),
         createdAt,
@@ -119,7 +144,7 @@ export function createWorkspaceAdmin({
         environments: {},
         connectorGrants: {},
         credentialOwners: {}
-      };
+      });
       persist();
       return structuredClone(state.workspaces[workspaceId]);
     },
@@ -245,15 +270,19 @@ export function createWorkspaceAdmin({
       const ws = requireWorkspace(workspaceId);
       requireAdminActor(ws, updatedBy);
       text(userId, 'member userId', 120);
-      const member = ws.members[userId];
+      const member = Object.hasOwn(ws.members, userId) ? ws.members[userId] : null;
       if (!member || member.status !== 'active') fail('Active workspace member not found: ' + userId);
       const nextRoles = checkRoles(roles, 'member roles');
       if (member.roles.includes('workspace-admin') && !nextRoles.includes('workspace-admin') && activeAdminCount(ws) <= 1) {
         fail('Cannot remove the workspace-admin role from the last workspace administrator.');
       }
+      const removedAnyRole = member.roles.some(role => !nextRoles.includes(role));
       member.roles = nextRoles;
       member.updatedBy = updatedBy;
       member.updatedAt = new Date(now()).toISOString();
+      if (removedAnyRole && sessions) {
+        sessions.revokeActor(userId, workspaceId);
+      }
       persist();
       return structuredClone(member);
     },
@@ -262,7 +291,7 @@ export function createWorkspaceAdmin({
       const ws = requireWorkspace(workspaceId);
       requireAdminActor(ws, removedBy);
       text(userId, 'member userId', 120);
-      const member = ws.members[userId];
+      const member = Object.hasOwn(ws.members, userId) ? ws.members[userId] : null;
       if (!member || member.status !== 'active') fail('Active workspace member not found: ' + userId);
       if (member.roles.includes('workspace-admin') && activeAdminCount(ws) <= 1) {
         fail('Cannot remove the last workspace administrator.');
@@ -277,11 +306,11 @@ export function createWorkspaceAdmin({
 
     authenticateRequest(req, workspaceId) {
       if (!sessions) throw new Error('Workspace admin requires sessions to authenticate HTTP requests.');
-      const ws = state.workspaces[workspaceId];
+      const ws = Object.hasOwn(state.workspaces, workspaceId) ? state.workspaces[workspaceId] : null;
       if (!ws) return null;
       const membership = sessions.authenticateMembership(req, workspaceId);
       if (!membership) return null;
-      const member = ws.members[membership.actor.id];
+      const member = Object.hasOwn(ws.members, membership.actor.id) ? ws.members[membership.actor.id] : null;
       if (!member || member.status !== 'active') return null;
       const liveActor = checkedActor({ id: member.userId, roles: member.roles });
       if (!liveActor) return null;

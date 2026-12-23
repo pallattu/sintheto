@@ -1,7 +1,7 @@
 import { fail, id, list, shape } from './validation.mjs';
 
 const rolePattern = /^[a-z][a-z0-9-]{0,47}$/;
-const actorPattern = /^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,119}$/;
+const actorPattern = /^[A-Za-z0-9][A-Za-z0-9_.:@|-]{0,119}$/;
 
 export function checkedActor(value) {
   if (!value || typeof value.id !== 'string' || !actorPattern.test(value.id) ||
@@ -19,10 +19,16 @@ export function checkedActor(value) {
     }
     scopes = Object.freeze(clean);
   }
+  let authTime;
+  if (value.authTime !== undefined) {
+    if (typeof value.authTime !== 'number' || !Number.isFinite(value.authTime) || value.authTime < 0) return null;
+    authTime = Math.floor(value.authTime);
+  }
   return Object.freeze({
     id: value.id,
     roles: Object.freeze([...new Set(value.roles)]),
-    ...(scopes ? { scopes } : {})
+    ...(scopes ? { scopes } : {}),
+    ...(authTime !== undefined ? { authTime } : {})
   });
 }
 function roleList(roles, at) {

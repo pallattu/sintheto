@@ -50,7 +50,7 @@ test('verifySignedIdToken enforces RS256/ES256 signatures, issuer, audience, non
 
   const esToken = signJwt({
     header: { alg: 'ES256', kid: 'ec-1', typ: 'JWT' },
-    payload: { ...basePayload, aud: ['other', 'sintheto-client'] },
+    payload: { ...basePayload, aud: ['other', 'sintheto-client'], azp: 'sintheto-client' },
     privateKey: ecPriv,
     alg: 'ES256'
   });
@@ -198,7 +198,7 @@ test('OIDC host auth performs PKCE login, role mapping, session rotation, logout
     state: authUrl1.searchParams.get('state'),
     stateCookie: cookiePair(login1.stateCookie)
   });
-  assert.deepEqual(cb1.actor, { id: 'ada-oidc', roles: ['reviewer'] });
+  assert.deepEqual(cb1.actor, { id: 'ada-oidc', roles: ['reviewer'], authTime: 1_700_000_000 });
   assert.equal(cb1.returnTo, '/protected');
   assert.match(cb1.clearStateCookie, /Max-Age=0$/);
 

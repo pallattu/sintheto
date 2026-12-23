@@ -153,27 +153,38 @@ test('workspace administration enforces invite onboarding, live role downgrades,
 
   admin.updateMemberRoles({ workspaceId: 'acme', userId: 'pat', roles: ['member'], updatedBy: 'alice' });
 
-  // Using the SAME active cookie, Pat's review permission and credential owner access are revoked immediately!
-  const deniedReview = await fetch(origin + decisionPath, {
+  // Role removal immediately revokes the prior privileged session (401).
+  const revokedAfterDowngrade = await fetch(origin + decisionPath, {
     method: 'POST',
     headers: { origin, cookie: patCookie },
+    body: new URLSearchParams(decisionFields),
+    redirect: 'manual'
+  });
+  assert.equal(revokedAfterDowngrade.status, 401);
+  await revokedAfterDowngrade.text();
+
+  // After a fresh sign-in as member, review permission and credential owner access remain denied (403).
+  const patMemberCookie = sessions.issue({ actor: { id: 'pat', roles: ['member'] }, tenantId: 'acme' }).split(';')[0];
+  const deniedReview = await fetch(origin + decisionPath, {
+    method: 'POST',
+    headers: { origin, cookie: patMemberCookie },
     body: new URLSearchParams(decisionFields),
     redirect: 'manual'
   });
   assert.equal(deniedReview.status, 403);
   await deniedReview.text();
   assert.equal(admin.canManageConnection({
-    req: { headers: { cookie: patCookie } }, workspaceId: 'acme', appId: 'team-ops', environment: 'production', connectorId: 'erp'
+    req: { headers: { cookie: patMemberCookie } }, workspaceId: 'acme', appId: 'team-ops', environment: 'production', connectorId: 'erp'
   }).allowed, false);
 
-  // Now remove Pat completely -> SAME active session cookie is rejected across records, CSV export, workflows, AND connectors.
+  // Now remove Pat completely -> active member session cookie is rejected across records, CSV export, workflows, AND connectors.
   const removed = admin.removeMember({ workspaceId: 'acme', userId: 'pat', removedBy: 'alice' });
   assert.equal(removed.revokedSessions, 1);
 
-  assert.equal((await fetch(origin + '/team-ops', { headers: { cookie: patCookie } })).status, 401);
-  assert.equal((await fetch(origin + csvPath, { headers: { cookie: patCookie } })).status, 401);
+  assert.equal((await fetch(origin + '/team-ops', { headers: { cookie: patMemberCookie } })).status, 401);
+  assert.equal((await fetch(origin + csvPath, { headers: { cookie: patMemberCookie } })).status, 401);
   assert.equal(admin.authorizeConnector({
-    req: { headers: { cookie: patCookie } }, workspaceId: 'acme', appId: 'team-ops', connectorOperation: 'erp.list-orders', appDefinition: protectedApp
+    req: { headers: { cookie: patMemberCookie } }, workspaceId: 'acme', appId: 'team-ops', connectorOperation: 'erp.list-orders', appDefinition: protectedApp
   }).allowed, false);
 
   // Admin can manage environment config & connections cleanly.

@@ -4,6 +4,8 @@ import type { Readable, Writable } from 'node:stream';
 export interface Actor {
   readonly id: string;
   readonly roles: readonly string[];
+  readonly scopes?: Readonly<Record<string, string>>;
+  readonly authTime?: number;
 }
 
 export interface BlueprintAccess {
@@ -677,7 +679,9 @@ export interface TenantProcessHandle {
 export interface HostSessionsOptions {
   name?: string;
   ttlSeconds?: number;
+  idleTtlSeconds?: number;
   capacity?: number;
+  maxSessionsPerActor?: number;
   now?: () => number;
 }
 
@@ -1906,6 +1910,7 @@ export declare function createStudioServer(options?: StudioServerOptions): Serve
 export declare function createTenantServer(options: TenantServerOptions): Server;
 export declare function startTenantProcess(options: StartTenantProcessOptions): TenantProcessHandle;
 export declare function createHostSessions(options?: HostSessionsOptions): HostSessions;
+export declare function createSqliteHostSessions(options: HostSessionsOptions & { filePath: string }): HostSessions & { close(): void };
 export declare function connectorError(
   kind: ConnectorErrorKind,
   message: string,
