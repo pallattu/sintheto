@@ -586,6 +586,7 @@ test('built-in and flagship themes meet text, control and keyboard focus contras
     for (const [text, bg] of [
       ['text', 'canvas'], ['text', 'surface'], ['text', 'accentSurface'],
       ['muted', 'surface'], ['muted', 'canvas'], ['accent', 'surface'], ['accent', 'canvas'],
+      ['onAccent', 'accent'],
       ['accentText', 'accentSurface'], ['accentText', 'surface'], ['accentText', 'canvas'],
       ['successText', 'successSurface'], ['warningText', 'warningSurface'], ['dangerText', 'dangerSurface']
     ]) assert.ok(ratio(text, bg) >= 4.5, name + ': ' + text + ' vs ' + bg);

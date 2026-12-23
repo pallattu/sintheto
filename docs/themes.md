@@ -18,6 +18,7 @@ A theme file accepts `base` (`light` or `midnight`, default `light`), global `to
 | `canvas`, `surface` | App background and panel/control backgrounds; `canvas` is global only. |
 | `navigationSurface` | App navigation background, which defaults to `surface`. This is a global token. |
 | `text`, `muted`, `accent` | Main, secondary, and interactive text. |
+| `onAccent` | Text and icon color rendered directly on `accent`-filled buttons, monograms, and active navigation pills. |
 | `border`, `inputBorder`, `focus` | Panel outlines, input borders, and keyboard focus ring. |
 | `accentSurface`, `accentText` | Selected rows and emphasis backgrounds, plus button text. |
 | `radius` | Panel corner radius, an integer from 0 to 32 CSS pixels. |

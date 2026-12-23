@@ -2,7 +2,7 @@ export const uiFont = 'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",san
 
 export const lightPalette = Object.freeze({
   canvas: '#f8f7fb', surface: '#ffffff', text: '#211b34', muted: '#595568',
-  border: '#e7e3ef', inputBorder: '#8e829e', accent: '#5234bc',
+  border: '#e7e3ef', inputBorder: '#8e829e', accent: '#5234bc', onAccent: '#ffffff',
   accentSurface: '#f1ebfc', accentText: '#412594', focus: '#5234bc',
   successSurface: '#e3f4ea', successText: '#14532d',
   warningSurface: '#fef3d6', warningText: '#783f04',

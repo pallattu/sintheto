@@ -139,6 +139,7 @@
       "border": "#2a3b4e",
       "inputBorder": "#7896b0",
       "accent": "#38d9a9",
+      "onAccent": "#07251d",
       "accentSurface": "#12382f",
       "accentText": "#96f2d7",
       "focus": "#63e6be",

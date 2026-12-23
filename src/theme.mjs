@@ -3,7 +3,7 @@ const presets = new Map([
   ['light', { scheme: 'light', tokens: defaults }],
   ['midnight', { scheme: 'dark', tokens: {
     canvas: '#101525', surface: '#192237', text: '#f2f4ff', muted: '#c0cbe2',
-    border: '#465675', inputBorder: '#8c9bbb', accent: '#b6a8ff',
+    border: '#465675', inputBorder: '#8c9bbb', accent: '#b6a8ff', onAccent: '#101525',
     accentSurface: '#322858', accentText: '#f2eeff', focus: '#d4caff',
     successSurface: '#133829', successText: '#86efac',
     warningSurface: '#3f2b0d', warningText: '#fcd34d',
