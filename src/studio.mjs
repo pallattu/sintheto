@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { appReview } from './app-review.mjs';
+import { appReview, summarizeAppReview } from './app-review.mjs';
+import { releaseDefinitions } from './releases.mjs';
 import { entityCollection } from './entities.mjs';
 import { previewConnectorMapping, renderMappingStudioPage, validateConnectorMapping } from './connector-mapping.mjs';
 import { mockCatalogPack } from './packs/mock-catalog.mjs';
@@ -12,7 +13,7 @@ import { applyStudioRepair, describeStudioRepair, inspectStudioImport, repairPat
 import { guidePath, guidedMaintenanceId, guidedActors, guidedPage, recognizeGuidedGoal, buildGuidedMaintenance } from './guided-authoring.mjs';
 import { createPreviewTargetCheck } from './preview-target.mjs';
 import { createDemoIdentity, demoActors } from './demo-identity.mjs';
-import { appPages, builderPath, builderPreviewDataPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
+import { appPages, builderComparePath, builderPath, builderPreviewDataPath, builderSavePath, builderValidatePath, handoffPath, pagePath, previewPath, remixStarterPath, studioPath as route, studioPreviewPath, docsPath } from './application.mjs';
 import { clearPreviewData, generateFictionalPreviewData } from './studio-builder-fixtures.mjs';
 import { fingerprint } from './fingerprint.mjs';
 import { builderScript, builderScriptPath, renderBuilderPage } from './studio-builder.mjs';
@@ -648,7 +649,7 @@ function defaultMappingState(draft, connectors) {
   };
 }
 
-function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, target, rehearseIntegrations, connectors } = {}, server) {
+function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, target, rehearseIntegrations, connectors, releaseDirectory } = {}, server) {
   if (propose !== undefined && typeof propose !== 'function') throw new TypeError('Studio propose must be a function');
   if (!Number.isInteger(modelTimeoutMs) || modelTimeoutMs < 1 || modelTimeoutMs > 120_000) {
     throw new RangeError('Studio model timeout must be between 1 and 120000 milliseconds');
@@ -824,6 +825,7 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
             revision: editorVersion(),
             previewHref: server ? studioPreviewPath : previewPath,
             installedCapabilities: staticExport ? null : workspace.registry.catalogEntries().map(entry => entry.type),
+            releaseEnabled: Boolean(releaseDirectory),
             showcase: Boolean(server)
           }),
           allowScript: true,
@@ -1266,6 +1268,76 @@ function studioRuntime({ propose, modelTimeoutMs = 30_000, draftDirectory, targe
       const seed = Number.isInteger(payload?.seed) && payload.seed >= 1 ? payload.seed : 1;
       const previewData = generateFictionalPreviewData(def, { seed });
       return jsonResponse(200, { ok: true, previewData });
+    }
+    if (url.pathname === builderComparePath) {
+      if (req.headers.origin !== url.origin) {
+        return jsonResponse(403, { ok: false, error: 'Submit from the Studio Visual Builder page.' });
+      }
+      let payload;
+      try {
+        payload = await readStudioJson(req);
+      } catch (error) {
+        return jsonResponse(error.status ?? 400, { ok: false, error: error.message });
+      }
+      const definition = payload?.definition;
+      if (!definition || typeof definition !== 'object' || Array.isArray(definition)) {
+        return jsonResponse(422, { ok: false, error: 'Provide a JSON blueprint definition object.' });
+      }
+      let validated;
+      try {
+        validated = validate(definition, workspace.registry);
+      } catch (error) {
+        return jsonResponse(422, { ok: false, error: error.message, path: error.path ?? null });
+      }
+      const baseline = String(payload?.baseline || 'saved');
+      let baselineDef = null;
+      let baselineLabel = 'Saved draft';
+      let baselineMissing = false;
+      if (baseline === 'saved') {
+        baselineDef = workspace.current() ?? null;
+        if (!baselineDef) {
+          baselineMissing = true;
+          baselineLabel = 'No saved draft yet';
+        }
+      } else if (baseline.startsWith('revision:')) {
+        const revNum = Number(baseline.slice('revision:'.length));
+        if (!savedDrafts || !active || !Number.isInteger(revNum)) {
+          return jsonResponse(404, { ok: false, error: 'Requested draft revision is not available.' });
+        }
+        let inspected;
+        try {
+          inspected = savedDrafts.inspect(active, revNum);
+        } catch {
+          return jsonResponse(409, { ok: false, error: 'The active draft changed. Reload before comparing revisions.' });
+        }
+        if (!inspected) return jsonResponse(404, { ok: false, error: 'Revision ' + revNum + ' was not found.' });
+        baselineDef = inspected.definition;
+        baselineLabel = 'Saved revision ' + revNum;
+      } else if (baseline === 'live') {
+        if (!releaseDirectory) {
+          baselineMissing = true;
+          baselineLabel = 'No release directory configured';
+        } else {
+          try {
+            const live = await releaseDefinitions({ directory: releaseDirectory, registry: workspace.registry, cache: false })();
+            baselineDef = live.apps.get(validated.id) ?? null;
+            baselineLabel = baselineDef ? 'Live release' : 'No live release for ' + validated.id;
+            baselineMissing = !baselineDef;
+          } catch {
+            baselineMissing = true;
+            baselineLabel = 'No live release published yet';
+          }
+        }
+      } else {
+        return jsonResponse(400, { ok: false, error: 'Unsupported baseline "' + baseline + '".' });
+      }
+      return jsonResponse(200, {
+        ok: true,
+        baseline,
+        baselineLabel,
+        baselineMissing,
+        summary: summarizeAppReview(baselineDef, validated, workspace.registry)
+      });
     }
     if (url.pathname === builderValidatePath || url.pathname === builderSavePath) {
       if (req.headers.origin !== url.origin) {

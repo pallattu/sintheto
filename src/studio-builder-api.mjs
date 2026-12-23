@@ -18,6 +18,16 @@ export async function saveDraftToServer({ savePath, definition, revision, fetchI
   return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
 }
 
+export async function compareDraftOnServer({ comparePath, definition, baseline = 'saved', fetchImpl = fetch }) {
+  const response = await fetchImpl(comparePath, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ definition, baseline })
+  });
+  const data = await response.json();
+  return { ok: Boolean(response.ok && data?.ok), status: response.status, data };
+}
+
 export async function copyBlueprintJson(definition, clipboard = navigator?.clipboard) {
   const json = JSON.stringify(definition, null, 2);
   await clipboard.writeText(json);

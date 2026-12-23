@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { builderPath, builderSavePath, builderScriptPath, builderValidatePath, docsPath, getStartedPath, studioPath } from './application.mjs';
+import { builderComparePath, builderPath, builderSavePath, builderScriptPath, builderValidatePath, docsPath, getStartedPath, studioPath } from './application.mjs';
 import { esc } from './render.mjs';
 import { BUILDER_THEME_PRESETS, builderCss } from './studio-builder-styles.mjs';
 import { sinthetoMark } from './ui-design.mjs';
@@ -96,7 +96,7 @@ export const paletteGroups = [
   }
 ];
 
-export function renderBuilderPage({ starters = [], initialDraft = null, localMode = false, revision = '', previewHref = '', installedCapabilities = null, showcase = false } = {}) {
+export function renderBuilderPage({ starters = [], initialDraft = null, localMode = false, revision = '', previewHref = '', installedCapabilities = null, releaseEnabled = false, showcase = false } = {}) {
   const initialPayload = {
     starters,
     initialDraft,
@@ -104,9 +104,11 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     revision,
     previewHref,
     installedCapabilities,
+    releaseEnabled,
     themePresets: BUILDER_THEME_PRESETS,
     validatePath: builderValidatePath,
     savePath: builderSavePath,
+    comparePath: builderComparePath,
     showcase
   };
   const safeJson = JSON.stringify(initialPayload).replace(/</g, '\\u003c');
@@ -158,6 +160,7 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '<button type="button" data-view-mode="canvas" aria-pressed="false">Canvas</button>' +
     '<button type="button" data-view-mode="split" aria-pressed="true">Split</button>' +
     '<button type="button" data-view-mode="flow" aria-pressed="false">Flow</button>' +
+    '<button type="button" data-view-mode="compare" aria-pressed="false">Compare</button>' +
     '<button type="button" data-view-mode="json" aria-pressed="false">JSON</button>' +
     '</div>' +
     '<div class="segmented" role="group" aria-label="Canvas device">' +
@@ -232,6 +235,14 @@ export function renderBuilderPage({ starters = [], initialDraft = null, localMod
     '</div>' +
     '</section>' +
     '<section id="builder-flow-pane" class="flow-pane" aria-label="Page flow map"></section>' +
+    '<section id="builder-compare-pane" class="compare-pane" aria-label="Blueprint version comparison">' +
+    '<div class="json-pane-head"><h2>Compare blueprint versions</h2>' +
+    '<select id="builder-compare-baseline" class="builder-select" aria-label="Comparison baseline">' +
+    '<option value="saved">Saved draft</option>' +
+    '<option value="live">Live release</option>' +
+    '</select></div>' +
+    '<div id="builder-compare-output" class="inspector-note">Click Compare to review data, permission, rule, and layout changes.</div>' +
+    '</section>' +
     '<section class="json-pane" aria-label="Live JSON blueprint">' +
     '<div class="json-pane-head"><h2>Blueprint JSON source</h2>' +
     '<span id="builder-json-bytes" class="json-stats">0 B / 128 KiB</span></div>' +

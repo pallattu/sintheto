@@ -12,6 +12,8 @@ const centerEl = document.getElementById('builder-canvas-region');
 const canvasFrameEl = document.getElementById('builder-canvas-frame');
 const canvasContentEl = document.getElementById('builder-canvas-content');
 const flowPaneEl = document.getElementById('builder-flow-pane');
+const compareBaselineEl = document.getElementById('builder-compare-baseline');
+const compareOutputEl = document.getElementById('builder-compare-output');
 const jsonBytesEl = document.getElementById('builder-json-bytes');
 const validationBoxEl = document.getElementById('builder-validation-box');
 const jsonOutputEl = document.getElementById('builder-json-output');
@@ -589,10 +591,67 @@ if (starterSelect) {
   });
 }
 
+async function refreshComparePane() {
+  if (!compareOutputEl) return;
+  if (!payload.localMode || !payload.comparePath) {
+    compareOutputEl.textContent = 'Version comparison requires a local Studio server.';
+    return;
+  }
+  compareOutputEl.textContent = 'Comparing blueprint...';
+  try {
+    const baseline = compareBaselineEl?.value || 'saved';
+    const { ok, data } = await compareDraftOnServer({
+      comparePath: payload.comparePath,
+      definition: blueprint,
+      baseline
+    });
+    compareOutputEl.textContent = '';
+    if (!ok) {
+      compareOutputEl.textContent = data?.error || 'Could not compare blueprint versions.';
+      return;
+    }
+    const header = document.createElement('p');
+    header.className = 'inspector-note';
+    header.textContent = 'Baseline: ' + data.baselineLabel + ' · ' + data.summary.totalChanges + ' change(s) detected.';
+    compareOutputEl.appendChild(header);
+    for (const grp of data.summary.groups) {
+      const box = document.createElement('div');
+      box.className = 'compare-group';
+      const h = document.createElement('h3');
+      h.textContent = grp.group + ' (' + grp.items.length + ')';
+      box.appendChild(h);
+      if (!grp.items.length) {
+        const none = document.createElement('p');
+        none.className = 'inspector-note';
+        none.textContent = 'No changes.';
+        box.appendChild(none);
+      } else {
+        const ul = document.createElement('ul');
+        for (const item of grp.items) {
+          const li = document.createElement('li');
+          li.textContent = item.kind + ': ' + item.label + (item.where ? ' (page ' + item.where + ')' : '');
+          ul.appendChild(li);
+        }
+        box.appendChild(ul);
+      }
+      compareOutputEl.appendChild(box);
+    }
+  } catch {
+    compareOutputEl.textContent = 'Network error while comparing blueprint versions.';
+  }
+}
+
 for (const btn of viewButtons) {
   btn.addEventListener('click', () => {
     state.viewMode = btn.dataset.viewMode;
     renderToolbarControls();
+    if (state.viewMode === 'compare') refreshComparePane();
+  });
+}
+
+if (compareBaselineEl) {
+  compareBaselineEl.addEventListener('change', () => {
+    if (state.viewMode === 'compare') refreshComparePane();
   });
 }
 

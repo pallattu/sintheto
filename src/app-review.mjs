@@ -63,33 +63,44 @@ const show = value => {
   return esc(raw.length > 180 ? raw.slice(0, 180) + '…' : raw);
 };
 
-export function appReview(before, after, registry) {
+export function summarizeAppReview(before, after, registry) {
   const old = inventory(before, registry);
   const next = inventory(after, registry);
   const changes = new Map(subjects.map(group => [group, []]));
+  let totalChanges = 0;
   for (const key of new Set([...old.keys(), ...next.keys()])) {
     const left = old.get(key), right = next.get(key);
     const details = excerpts(left?.value, right?.value);
     if (!details.length) continue;
     const { group, label, where } = right ?? left;
     changes.get(group).push({ label, where, details, kind: !left ? 'Added' : !right ? 'Removed' : 'Changed' });
+    totalChanges++;
   }
-  const approval = [
+  const approvalNotes = [
     ['Records', 'Confirm compatibility or a migration plan before changing stored record fields.'],
     ['Workflow rules and actions', 'Have the workflow owner confirm routing, decisions, and how in-flight requests will be handled.'],
     ['Permissions', 'Have the access owner confirm who can open, submit, and review on the release target.'],
     ['Integrations', 'Have the integration owner confirm the target connection and permitted data scope.']
-  ].filter(([group]) => changes.get(group).length);
+  ];
+  const groups = [...changes].map(([group, items]) => ({ group, items }));
+  const approvals = approvalNotes
+    .filter(([group]) => changes.get(group).length)
+    .map(([group, note]) => ({ group, note }));
+  return { hasBaseline: Boolean(before), totalChanges, groups, approvals };
+}
+
+export function appReview(before, after, registry) {
+  const summary = summarizeAppReview(before, after, registry);
   return '<section class="app-review" aria-label="App change review"><h2>App change review</h2>' +
-    '<p>' + (before ? 'Compared with the selected baseline.' : 'No baseline supplied. Review this draft as a new app.') +
+    '<p>' + (summary.hasBaseline ? 'Compared with the selected baseline.' : 'No baseline supplied. Review this draft as a new app.') +
     ' This reviews blueprint definitions, not live records. It does not approve or publish anything.</p>' +
-    [...changes].map(([group, rows]) => '<details' + (rows.length && before ? ' open' : '') + '><summary>' + group + ' · ' + rows.length +
+    summary.groups.map(({ group, items: rows }) => '<details' + (rows.length && summary.hasBaseline ? ' open' : '') + '><summary>' + group + ' · ' + rows.length +
       '</summary>' + (rows.length ? '<ul class="diff">' + rows.slice(0, limits.items).map(({ kind, label, where, details }) =>
         '<li><strong>' + kind + ': ' + esc(label) + '</strong>' + (where ? ' · page ' + esc(where) : '') + '<ul>' +
         details.slice(0, limits.details).map(change => '<li>' + esc(change.path || 'Definition') + ': <code>' +
           show(change.before) + '</code> → <code>' + show(change.after) + '</code></li>').join('') +
         (details.length > limits.details ? '<li>More changes in the blueprint.</li>' : '') + '</ul></li>').join('') + '</ul>' +
         (rows.length > limits.items ? '<p>Showing the first ' + limits.items + ' entries.</p>' : '') : '<p>No changes.</p>') + '</details>').join('') +
-    '<h3>Before publishing</h3>' + (approval.length ? '<ul>' + approval.map(([, note]) => '<li>' + note + '</li>').join('') +
+    '<h3>Before publishing</h3>' + (summary.approvals.length ? '<ul>' + summary.approvals.map(({ note }) => '<li>' + note + '</li>').join('') +
       '</ul>' : '<p>No record, workflow, access, or integration changes were identified in this comparison.</p>') + '</section>';
 }
