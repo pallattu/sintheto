@@ -36,15 +36,37 @@ This repository also ships `.vscode/mcp.json` and `.vscode/settings.json` so VS 
 
 Omit `--apps-dir ./apps` if you want strictly read-only blueprint exploration, validation, workflow rehearsal, and temporary loopback previews without saving files to disk.
 
+### Bootstrap configs automatically
+
+In a project directory, run:
+
+```sh
+npx sintheto init --ai mcp
+```
+
+This writes portable `.mcp.json` and `.vscode/mcp.json` files (using your local `node_modules/@pallattu/sintheto/src/cli.mjs` when installed, or `npx -y @pallattu/sintheto` otherwise) along with `.vscode/settings.json` for schema validation.
+
 ### Other MCP clients (Claude Code, Cursor, Claude Desktop)
 
-Register the same stdio command with your client's MCP configuration:
+Register the stdio command with your client's MCP configuration. Using a package install or npx:
+
+```sh
+npx -y @pallattu/sintheto mcp --apps-dir ./apps
+```
+
+For Claude Code:
+
+```sh
+claude mcp add sintheto -- npx -y @pallattu/sintheto mcp --apps-dir ./apps
+```
+
+From a local Sintheto repository checkout:
 
 ```sh
 node src/cli.mjs mcp --apps-dir ./apps
 ```
 
-Optional pack flags (`--mock-catalog`, `--pallattu-table`, `--pallattu-charts`, `--pallattu-deck`, `--pallattu-forms`) can be appended so the MCP catalog and validator recognize installed optional packs.
+Optional pack flags (`--mock-catalog`, `--pallattu-table`, `--pallattu-charts`, `--pallattu-deck`, `--pallattu-forms`, `--pallattu-schedule`, `--pallattu-query`, `--pallattu-ingest`, `--pallattu-ui`, `--pack <dir> --grant <permission>`) can be appended so the MCP catalog and validator recognize installed optional packs.
 
 ## Tools
 

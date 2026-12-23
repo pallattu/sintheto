@@ -127,3 +127,48 @@ export function exportCatalog(registry) {
     packs: registry.installedPacks().sort((a, b) => a.id.localeCompare(b.id)),
     connectors: registry.catalogConnectors() };
 }
+
+function collectSchemaFields(def, requiredSet = new Set(), fieldSet = new Set()) {
+  if (!def || typeof def !== 'object') return { requiredFields: [...requiredSet], fields: [...fieldSet] };
+  if (Array.isArray(def.allOf)) {
+    for (const part of def.allOf) collectSchemaFields(part, requiredSet, fieldSet);
+  }
+  if (Array.isArray(def.required)) {
+    for (const key of def.required) requiredSet.add(key);
+  }
+  if (def.properties && typeof def.properties === 'object') {
+    for (const key of Object.keys(def.properties)) fieldSet.add(key);
+  }
+  return { requiredFields: [...requiredSet], fields: [...fieldSet] };
+}
+
+export function exportCompactCatalog(registry) {
+  const catalog = exportCatalog(registry);
+  const defs = catalog.schema.$defs ?? {};
+  const capabilities = catalog.capabilities.map(cap => {
+    const defName = typeof cap.schemaRef === 'string' ? cap.schemaRef.split('/').at(-1) : null;
+    const { requiredFields, fields } = collectSchemaFields(defName ? defs[defName] : null);
+    return {
+      type: cap.type,
+      summary: cap.summary,
+      action: cap.action,
+      nested: cap.nested,
+      provider: cap.provider,
+      version: cap.version,
+      signature: cap.signature,
+      requiredFields,
+      fields,
+      example: cap.example
+    };
+  });
+  return {
+    catalogVersion: catalog.catalogVersion,
+    runtimeVersion: catalog.runtimeVersion,
+    definitionVersion: catalog.definitionVersion,
+    presentations: ['workspace', 'editorial', 'portal', 'board', 'console', 'command'],
+    limits: catalog.limits,
+    capabilities,
+    packs: catalog.packs,
+    connectors: catalog.connectors
+  };
+}

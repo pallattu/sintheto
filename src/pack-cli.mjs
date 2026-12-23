@@ -19,7 +19,8 @@ const disallowedOnPacks = [
   'pallattu-charts', 'pallattu-deck', 'pallattu-forms', 'pallattu-schedule',
   'pallattu-query', 'pallattu-ingest', 'pallattu-ui', 'mock-catalog', 'pack',
   'sqlite', 'operator-dashboard', 'operator-token', 'queue-dir', 'audit-dir',
-  'connections-dir', 'connections-key', 'simulate-interrupt'
+  'connections-dir', 'connections-key', 'simulate-interrupt',
+  'compact', 'starter', 'ai', 'id', 'title', 'modular', 'fixtures', 'preset', 'cases'
 ];
 
 export async function installCliPacks(registry, packDirs = [], grants = []) {

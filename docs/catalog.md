@@ -5,8 +5,11 @@ everything Sintheto could theoretically support:
 
 ```sh
 npx sintheto catalog --mock-catalog > sintheto-catalog.json
+npx sintheto catalog --compact --mock-catalog
 npx sintheto validate ./draft-apps --mock-catalog
 ```
+
+Add `--compact` when you want a smaller summary for local AI tools or limited context windows. It keeps capability summaries, required and optional field names, examples, limits, presentations, packs, and connectors without embedding the full JSON Schema.
 
 A running local server also returns its own catalog at
 `GET /__sintheto/catalog`. Use the exact same pack flags for export, validation,

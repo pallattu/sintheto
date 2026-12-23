@@ -158,7 +158,7 @@ export function verifyRelease(argv = process.argv.slice(2)) {
     }
     const packList = JSON.parse(res.stdout);
     const files = (packList[0]?.files ?? []).map(item => item.path);
-    for (const prefix of ['src/', 'types/', 'apps/', 'docs/', 'examples/']) {
+    for (const prefix of ['src/', 'types/', 'apps/', 'docs/', 'examples/', 'skills/']) {
       if (!files.some(path => path.startsWith(prefix))) {
         throw new Error('Package tarball is missing expected directory: ' + prefix);
       }

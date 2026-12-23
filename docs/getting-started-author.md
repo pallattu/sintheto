@@ -2,6 +2,8 @@
 
 This guide walks a new author through building, customizing, mapping, and fixing an app blueprint without writing per-app source code.
 
+If you prefer using a local coding agent or MCP client instead of the browser Studio, run `npx sintheto init` to scaffold `apps/`, editor schema wiring, the `sintheto-author` skill, and portable MCP configs. See [Author with a local AI](authoring.md#author-with-a-local-ai-without-studio) and the [MCP server guide](mcp.md).
+
 ## 1. Start Studio from the gallery
 
 Install Sintheto (`npm install @pallattu/sintheto`) or run Studio directly with Node.js 22+:

@@ -154,8 +154,20 @@ registered capabilities without changing the app JSON or workflow. See [themes](
 ### Installed capability catalog
 
 Use `npx sintheto catalog` to export the runtime's supported blocks,
-examples, and JSON Schema for humans and AI. Add the same pack flags used by
+examples, and JSON Schema for humans and AI. Add `--compact` for a smaller
+summary suited to local models and agent loops. Add the same pack flags used by
 `serve` and `validate`. See [the installed catalog](docs/catalog.md).
+
+### Scaffold with your local AI
+
+Run `npx sintheto init` in any folder to set up `apps/`, editor schema
+validation, the packaged `sintheto-author` skill (`skills/sintheto-author/SKILL.md`),
+and portable MCP configs (`.mcp.json` and `.vscode/mcp.json`). Use
+`--ai skill`, `--ai mcp`, `--ai all`, or `--ai none` to choose what to generate.
+Pair it with `validate --json`, `starters`, `diff --json`, and `rehearse --json`
+for a fast local authoring loop without opening Studio. See
+[authoring with a local AI](docs/authoring.md#author-with-a-local-ai-without-studio)
+and [the MCP server guide](docs/mcp.md).
 
 ### Draft an app from intent
 

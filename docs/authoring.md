@@ -4,6 +4,35 @@ Sintheto drafts application **definitions**, not application source code.
 Draft from the CLI or Studio. Preparing a proposal does not publish a
 definition.
 
+## Author with a local AI (without Studio)
+
+If you prefer your own coding agent (Claude Code, Codex, Cursor, Copilot, Gemini CLI, or a local model) instead of the browser Studio, scaffold a workspace once:
+
+```sh
+npx sintheto init --starter purchase-approvals --id spend --title "Spend Approvals"
+```
+
+`sintheto init` creates:
+
+- A validated starter blueprint in `apps/<id>.json` (add `--modular` for a folder-per-app layout).
+- `.vscode/settings.json` wiring `docs/app-v1.schema.json` to `apps/*.json` and `apps/*/app.json`. Never add `"$schema"` inside an app blueprint JSON file, because the runtime validator rejects unknown top-level keys.
+- `.agents/skills/sintheto-author/SKILL.md` and `AGENTS.md` (when `--ai skill` or `--ai all`, the default) so shell-capable agents follow the authoring loop automatically.
+- Portable `.mcp.json` and `.vscode/mcp.json` configs (when `--ai mcp` or `--ai all`) for MCP-enabled editors and chat clients.
+
+The packaged skill uses this CLI loop:
+
+```sh
+npx sintheto catalog --compact
+npx sintheto starters list --json
+npx sintheto starters copy purchase-approvals --output ./apps/spend.json --id spend --title "Spend Approvals"
+npx sintheto validate ./apps --json
+npx sintheto diff ./before.json ./apps/spend.json --json
+npx sintheto rehearse ./apps/spend.json --base ./before.json --json
+npx sintheto preview ./apps/spend.json
+```
+
+Use the same optional pack flags across all commands so catalog output, validation, rehearsal, and serving agree. For clients without shell access, use the [built-in MCP server](mcp.md).
+
 ## Offline quick start
 
 The built-in drafter is intentionally narrow and does not use a model or

@@ -4,7 +4,7 @@ import { closeSync, constants, fstatSync, linkSync, lstatSync, openSync, readSyn
 import { lstat, mkdir, readdir, readFile, realpath, unlink } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { appPages, walkBlocks } from './application.mjs';
-import { acceptAuthoringResponse, AuthoringMigrationError, createAuthoringRequest } from './authoring.mjs';
+import { checkEditCompatibility } from './authoring.mjs';
 import { assertSafeInsideRoot, inspectWorkspaceEntries, loadBlueprintSource } from './blueprint-files.mjs';
 import { createBuiltinRegistry } from './capabilities/builtins.mjs';
 import { exportCatalog } from './catalog.mjs';
@@ -80,28 +80,6 @@ function summarizeBlueprint(app, registry) {
     entities,
     workflows
   };
-}
-
-function checkEditCompatibility(base, candidate, registry) {
-  try {
-    const request = createAuthoringRequest({ goal: 'Edit compatibility check', existing: base, registry });
-    acceptAuthoringResponse({
-      response: { kind: 'draft', baseFingerprint: request.baseFingerprint, definition: candidate },
-      existing: base,
-      registry
-    });
-    return { compatible: true, migrationRequired: false };
-  } catch (error) {
-    if (error instanceof AuthoringMigrationError) {
-      return {
-        compatible: false,
-        migrationRequired: true,
-        issue: error.message,
-        migration: { subject: error.subject, before: error.before, after: error.after }
-      };
-    }
-    return { compatible: false, migrationRequired: false, issue: error.message };
-  }
 }
 
 function accessPolicy(app, registry) {

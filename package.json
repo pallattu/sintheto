@@ -47,6 +47,7 @@
     "types/",
     "apps/",
     "docs/",
+    "skills/",
     "README.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
