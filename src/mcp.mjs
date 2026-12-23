@@ -10,6 +10,7 @@ import { createBuiltinRegistry } from './capabilities/builtins.mjs';
 import { exportCatalog } from './catalog.mjs';
 import { validate } from './definition.mjs';
 import { fingerprint } from './fingerprint.mjs';
+import { checkPolicyInvariants } from './policy-invariants.mjs';
 import { compareBlueprints, createPreviewWorkspace } from './preview.mjs';
 import { loadStarter, loadStarterCatalog, loadStarterManifest } from './starter-templates.mjs';
 import { assertBlueprintSize, id, maxBlueprintTotalBytes } from './validation.mjs';
@@ -396,6 +397,7 @@ export function createMcpServer({
   registry = createBuiltinRegistry(),
   appsDir,
   rehearseIntegrations = false,
+  policyInvariants,
   version = pkg.version
 } = {}) {
   const resolvedAppsDir = appsDir === undefined ? null : resolve(appsDir);
@@ -976,6 +978,12 @@ export function createMcpServer({
           if (accessPolicy(existing, registry) !== accessPolicy(checked.app, registry)) {
             return toolResult({ error: 'Workspace saves cannot change the app or protected workflow access policy.' }, true);
           }
+          if (policyInvariants) {
+            const inv = checkPolicyInvariants(existing, checked.app, policyInvariants, registry);
+            if (!inv.ok) {
+              return toolResult({ code: 'policy-invariant-violation', error: inv.violations[0].message, violations: inv.violations }, true);
+            }
+          }
           const compatibility = checkEditCompatibility(existing, checked.app, registry);
           if (!compatibility.compatible && !(compatibility.migrationRequired && args.allowMigration === true)) {
             return toolResult({
@@ -1158,12 +1166,21 @@ export function createMcpServer({
         try {
           const target = workspaceBlueprintBytes(targetPath);
           if ((target && expected === undefined) || (!target && expected !== undefined)) return conflict();
+          let existing = null;
           if (target) {
-            const existing = validate(JSON.parse(target), registry);
+            existing = validate(JSON.parse(target), registry);
             if (existing.id !== candidate.app.id || fingerprint(existing) !== expected) return conflict();
             if (accessPolicy(existing, registry) !== accessPolicy(candidate.app, registry)) {
               return toolResult({ error: 'Workspace saves cannot change the app or protected workflow access policy.' }, true);
             }
+          }
+          if (policyInvariants) {
+            const inv = checkPolicyInvariants(existing, candidate.app, policyInvariants, registry);
+            if (!inv.ok) {
+              return toolResult({ code: 'policy-invariant-violation', error: inv.violations[0].message, violations: inv.violations }, true);
+            }
+          }
+          if (existing) {
             const compatibility = checkEditCompatibility(existing, candidate.app, registry);
             if (!compatibility.compatible && !(compatibility.migrationRequired && args.allowMigration === true)) {
               return toolResult({
@@ -1370,11 +1387,12 @@ export function serveMcpStdio({
   registry,
   appsDir,
   rehearseIntegrations = false,
+  policyInvariants,
   input = process.stdin,
   output = process.stdout,
   errorOutput = process.stderr
 } = {}) {
-  const server = createMcpServer({ registry, appsDir, rehearseIntegrations });
+  const server = createMcpServer({ registry, appsDir, rehearseIntegrations, policyInvariants });
   let buffer = Buffer.alloc(0);
   let queue = Promise.resolve();
   let closing = false;

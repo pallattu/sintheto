@@ -1717,6 +1717,7 @@ export interface McpServerOptions {
   registry?: CapabilityRegistry;
   appsDir?: string;
   rehearseIntegrations?: boolean;
+  policyInvariants?: PolicyInvariants;
   version?: string;
 }
 
@@ -1729,6 +1730,7 @@ export interface ServeMcpStdioOptions {
   registry?: CapabilityRegistry;
   appsDir?: string;
   rehearseIntegrations?: boolean;
+  policyInvariants?: PolicyInvariants;
   input?: Readable;
   output?: Writable;
   errorOutput?: Writable;
@@ -2084,3 +2086,30 @@ export declare function safeFetch(rawUrl: string, options?: Record<string, unkno
 export declare function computePackTreeDigest(packDir: string): Readonly<{ format: string; digest: string; files: ReadonlyArray<{ path: string; sha256: string; bytes: number }> }>;
 export declare function signPack(packDir: string, options: Record<string, unknown>): Readonly<Record<string, unknown>>;
 export declare function verifyPackSignature(packDir: string, options: Record<string, unknown>): Readonly<{ ok: boolean; keyId: string | null; treeDigest: string | null; reason: string }>;
+
+export interface PolicyInvariantViolation {
+  rule: string;
+  message: string;
+  path?: string;
+}
+
+export interface PolicyInvariants {
+  immutableAccess?: boolean;
+  immutableStates?: boolean;
+  maxNumericThreshold?: Record<string, number | Record<string, number>>;
+  disallowThresholdRelaxation?: boolean;
+  disallowNewConnectors?: boolean;
+  disallowAutoApprove?: boolean;
+}
+
+export interface PolicyInvariantResult {
+  readonly ok: boolean;
+  readonly violations: PolicyInvariantViolation[];
+}
+
+export declare function checkPolicyInvariants(
+  beforeApp: BlueprintDefinition | null | undefined,
+  afterApp: BlueprintDefinition,
+  invariants: PolicyInvariants,
+  registry?: CapabilityRegistry
+): PolicyInvariantResult;

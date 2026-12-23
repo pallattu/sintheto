@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { appPages, walkBlocks } from './application.mjs';
 import { exportCatalog } from './catalog.mjs';
 import { validate } from './definition.mjs';
+import { checkPolicyInvariants } from './policy-invariants.mjs';
 import { shape, text } from './validation.mjs';
 
 const maxDefinitionBytes = 128 * 1024;
@@ -110,7 +111,7 @@ function preserveEditIdentity(base, candidate, registry) {
   }
 }
 
-export function acceptAuthoringResponse({ response, existing, registry }) {
+export function acceptAuthoringResponse({ response, existing, registry, policyInvariants }) {
   const result = asJson(response, maxDefinitionBytes + 4096, 'Authoring response');
   if (result?.kind === 'unsupported') {
     shape(result, ['kind', 'reason'], 'Authoring refusal');
@@ -123,14 +124,23 @@ export function acceptAuthoringResponse({ response, existing, registry }) {
   if (result.baseFingerprint !== (base ? digest(base) : null)) throw new Error('The draft does not match the current base definition; request a new draft');
   const definition = checkedDefinition(result.definition, registry);
   if (base) preserveEditIdentity(base, definition, registry);
+  if (policyInvariants) {
+    const inv = checkPolicyInvariants(base, definition, policyInvariants, registry);
+    if (!inv.ok) {
+      const error = new Error(inv.violations[0].message);
+      error.code = 'POLICY_INVARIANT_VIOLATION';
+      error.violations = inv.violations;
+      throw error;
+    }
+  }
   return { kind: 'draft', definition };
 }
 
 // The host supplies the model connector. The core never calls a network service or evaluates model output.
-export async function authorBlueprint({ goal, existing, registry, propose = localProposal }) {
+export async function authorBlueprint({ goal, existing, registry, propose = localProposal, policyInvariants }) {
   const request = createAuthoringRequest({ goal, existing, registry });
   const snapshot = request.base ? structuredClone(request.base) : undefined;
-  return acceptAuthoringResponse({ response: await propose(request), existing: snapshot, registry });
+  return acceptAuthoringResponse({ response: await propose(request), existing: snapshot, registry, policyInvariants });
 }
 
 function slug(title) {
