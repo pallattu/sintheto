@@ -475,10 +475,11 @@ export const workspaceCss = `
 .workspace-app .ops-actions{margin-top:0;flex:0 1 auto;min-width:0;max-width:100%}
 @media(max-width:790px){
  .workspace-app{display:block}
- .workspace-rail{position:static;height:auto;padding:.85rem var(--gutter) .75rem;border-inline-end:0;border-bottom:1px solid var(--sin-border)}
- .workspace-rail .app-identity{padding:0;margin-bottom:.65rem}
- .workspace-rail .app-nav{flex-direction:row;flex-wrap:wrap;align-items:center;gap:.4rem .35rem;padding-top:.5rem}
- .workspace-rail .app-nav a{display:inline-flex;width:auto;padding:.4rem .55rem}
+ .workspace-rail{position:static;height:auto;padding:.7rem var(--gutter) .6rem;border-inline-end:0;border-bottom:1px solid var(--sin-border)}
+ .workspace-rail .app-identity{padding:0;margin-bottom:.45rem}
+ .workspace-rail .app-nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;align-items:center;gap:.4rem .35rem;padding-top:.45rem}
+ .workspace-rail .app-nav::-webkit-scrollbar{display:none}
+ .workspace-rail .app-nav a{display:inline-flex;flex:0 0 auto;white-space:nowrap;width:auto;padding:.4rem .55rem}
  .workspace-rail .app-nav .back-to-apps{margin:0;margin-inline-start:.2rem;padding:.4rem .55rem .4rem .75rem;border-top:0;border-inline-start:1px solid var(--sin-border);border-start-start-radius:0;border-end-start-radius:0}
 }
 `;

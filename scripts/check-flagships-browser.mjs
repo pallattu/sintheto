@@ -93,7 +93,7 @@ for (const [mode, viewport] of Object.entries({ desktop: { width: 1280, height: 
     assert.equal(await page.getByLabel('Department').inputValue(), 'Technology');
     assert.equal(await page.getByLabel('Supplier').inputValue(), 'Example Supply Co.');
     await screenshot('northline-recovery');
-    await keys.press('Control+A'); await keys.type('5000');
+    await keys.press('ControlOrMeta+A'); await keys.type('5000');
     await submit(() => keys.press('Enter'));
     assert.match(page.url(), /\/purchase\/[^/#]+#main-content$/);
     await waitForFocus('id', 'main-content');
@@ -131,13 +131,13 @@ for (const [mode, viewport] of Object.entries({ desktop: { width: 1280, height: 
     assert.equal(await invalidReason.getAttribute('aria-invalid'), 'true');
     assert.equal(await page.locator('.workflow-decision-options [name=approved]:visible').isChecked(), true);
     await screenshot('northline-review-recovery');
-    await keys.press('Control+A'); await keys.type('Replaces failed equipment');
+    await keys.press('ControlOrMeta+A'); await keys.type('Replaces failed equipment');
     await keys.press('Tab'); await keys.press('Tab');
     await submit(() => keys.press('Enter'));
     await waitForFocus('id', 'workflow-filters-spend');
     await page.getByText('No requests match these filters.').waitFor();
     await screenshot('northline-empty');
-    await tabTo(filter); await keys.press('Control+A'); await keys.type('QA · Storage');
+    await tabTo(filter); await keys.press('ControlOrMeta+A'); await keys.type('QA · Storage');
     await activate(page.getByRole('button', { name: 'Apply filters' }));
     await activate(page.getByRole('link', { name: 'Jump to first result' }));
     await tabTo(page.locator('summary[aria-label="Decline purchase · ' + crates + '"]'));

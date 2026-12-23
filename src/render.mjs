@@ -102,20 +102,20 @@ export function render(app, current, registry, readRecords, record, entityAccess
       const activeRows = rows.filter(row => activeStates.has(row.state));
       if (!activeRows.length) return '';
       const hasAlert = workflow.deadline && activeRows.some(row => ['overdue', 'escalation'].includes(deadlineStatus(workflow, row, renderedAt)));
-      return '<span class="app-nav-count"' + (hasAlert ? ' data-alert="true"' : '') + '>' + esc(locale.number(activeRows.length)) + '</span>';
+      return '<span aria-hidden="true" class="app-nav-count"' + (hasAlert ? ' data-alert="true"' : '') + '>' + esc(locale.number(activeRows.length)) + '</span>';
     }
     const entityBlock = blocks.find(b => b.type === 'entity-list' || b.type === 'browse-detail');
     if (entityBlock && typeof entityAccess?.readEntity === 'function') {
       try {
         const count = entityAccess.readEntity(entityBlock.entity).filter(r => !r.archivedAt).length;
-        return count > 0 ? '<span class="app-nav-count app-nav-count-muted">' + esc(locale.number(count)) + '</span>' : '';
+        return count > 0 ? '<span aria-hidden="true" class="app-nav-count app-nav-count-muted">' + esc(locale.number(count)) + '</span>' : '';
       } catch { return ''; }
     }
     const recordsBlock = blocks.find(b => b.type === 'records');
     if (recordsBlock) {
       try {
         const count = (readRecords(recordsBlock.source) ?? []).length;
-        return count > 0 ? '<span class="app-nav-count app-nav-count-muted">' + esc(locale.number(count)) + '</span>' : '';
+        return count > 0 ? '<span aria-hidden="true" class="app-nav-count app-nav-count-muted">' + esc(locale.number(count)) + '</span>' : '';
       } catch { return ''; }
     }
     return '';
