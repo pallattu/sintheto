@@ -8,7 +8,7 @@ import { workflowFields, workflowValue } from '../workflow-fields.mjs';
 import { entityDisplayText } from './entity-form.mjs';
 
 function buildWorkflowTimelineItems(block, context) {
-  const { appId, appPrefix, readRecords, workflowDefinition, entities, readEntity, locale: { t } } = context;
+  const { appId, appPrefix, readRecords, workflowDefinition, entities, readEntity, locale: { t, dateLabel } } = context;
   const workflow = workflowDefinition?.(block.source);
   if (!workflow) return [];
   const allFields = workflowFields(workflow);
@@ -27,14 +27,16 @@ function buildWorkflowTimelineItems(block, context) {
     }
   }
 
-  const items = rows.map(row => {
+  const entries = rows.map(row => {
     const state = statesById.get(row.state);
     const stateLabel = t(state?.label ?? row.state);
     const step = row.history?.at(-1);
-    const stamp = (typeof step?.at === 'string' && step.at.trim()) ||
+    const rawStamp = (typeof step?.at === 'string' && step.at.trim()) ||
       (typeof row.updatedAt === 'string' && row.updatedAt.trim()) ||
       (typeof row.createdAt === 'string' && row.createdAt.trim()) ||
       stateLabel;
+    const sortMs = Date.parse(rawStamp);
+    const stamp = Number.isFinite(sortMs) && typeof dateLabel === 'function' ? dateLabel(sortMs) : rawStamp;
     const tone = semanticTone(row.state);
     const href = block.detailPage ? pagePath(appId, block.detailPage, row.id, appPrefix) : undefined;
     const assignedRaw = assignmentField ? row.values?.[assignmentField.id] : undefined;
@@ -44,7 +46,7 @@ function buildWorkflowTimelineItems(block, context) {
     if (step?.from && step?.to) {
       const fromLabel = t(statesById.get(step.from)?.label ?? step.from);
       const toLabel = t(statesById.get(step.to)?.label ?? step.to);
-      descriptionParts.push(fromLabel + ' -> ' + toLabel);
+      descriptionParts.push(fromLabel + ' \u2192 ' + toLabel);
     }
     if (step?.reason) descriptionParts.push(String(step.reason));
     const metadata = selectedFields
@@ -52,25 +54,26 @@ function buildWorkflowTimelineItems(block, context) {
       .filter(entry => Boolean(entry.value));
 
     return {
-      id: row.id,
-      title: String(row.text || row.id),
-      timestamp: stamp,
-      ...(descriptionParts.length ? { description: descriptionParts.join(': ') } : {}),
-      ...(actor ? { actor } : {}),
-      category: stateLabel,
-      ...(tone ? { tone } : {}),
-      ...(href ? { href } : {}),
-      ...(metadata.length ? { metadata: metadata.map(m => ({ label: m.label, value: String(m.value) })) } : {})
+      sortMs,
+      item: {
+        id: row.id,
+        title: String(row.text || row.id),
+        timestamp: stamp,
+        ...(descriptionParts.length ? { description: descriptionParts.join(': ') } : {}),
+        ...(actor ? { actor } : {}),
+        category: stateLabel,
+        ...(tone ? { tone } : {}),
+        ...(href ? { href } : {}),
+        ...(metadata.length ? { metadata: metadata.map(m => ({ label: m.label, value: String(m.value) })) } : {})
+      }
     };
   });
 
-  items.sort((a, b) => {
-    const aMs = Date.parse(a.timestamp);
-    const bMs = Date.parse(b.timestamp);
-    if (Number.isFinite(aMs) && Number.isFinite(bMs)) return bMs - aMs;
+  entries.sort((a, b) => {
+    if (Number.isFinite(a.sortMs) && Number.isFinite(b.sortMs)) return b.sortMs - a.sortMs;
     return 0;
   });
-  return items;
+  return entries.map(entry => entry.item);
 }
 
 function buildEntityTimelineItems(block, context) {

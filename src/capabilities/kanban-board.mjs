@@ -23,9 +23,10 @@ function cardMarkup(row, workflow, fields, stateId, context) {
     : '';
   const tagValues = [];
   const chips = fields.map(field => {
-    const val = workflowValue(field, row.values?.[field.id], context);
-    if (!val) return '';
-    tagValues.push(String(val));
+    const raw = workflowValue(field, row.values?.[field.id], context);
+    const val = String(raw ?? '').trim();
+    if (!val || val === '\u2014' || val === '-') return '';
+    tagValues.push(val);
     return '<span class="kanban-chip">' + esc(val) + '</span>';
   }).filter(Boolean).join('');
   return {

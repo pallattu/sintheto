@@ -155,7 +155,11 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .workflow-filters{display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;scroll-margin-top:1rem}
 .workflow-filters label{display:grid;gap:.3rem;flex:1 1 11rem;min-width:0;font-size:.86rem;font-weight:600}
 .workflow-filters a{align-self:center;font-size:.88rem}
-.app-body .workflow-result-count{margin:.55rem 0 0;font-size:.82rem}
+.app-body .workflow-result-count{margin:0;font-size:.82rem}
+.workflow-filter-footer{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.35rem .75rem;margin-top:.55rem}
+.workflow-jump-bar{margin:.45rem 0 .65rem;text-align:end}
+.app-body .workflow-jump-link{font-size:.82rem;font-weight:600;text-decoration:none}
+.app-body .workflow-jump-link:hover{text-decoration:underline}
 .browse-detail-pattern{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,.85fr);align-items:start;gap:1rem}
 .browse-detail-pattern>div{min-width:0}
 .entity-detail a{display:inline-block;margin-bottom:.5rem;font-size:.88rem}
@@ -181,6 +185,9 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .record-facts>div[data-tone="success"] dd,.workflow-values>div[data-tone="success"] dd{color:var(--sin-success-text);font-weight:600}
 .app-panels .entity-detail{margin-top:.8rem}
 .app-panels .browse-detail-panel .entity-detail{margin-top:0}
+.browse-detail-panel .entity-detail dl{grid-template-columns:minmax(0,1fr);gap:.16rem}
+.browse-detail-panel .entity-detail dd+dt{margin-top:.55rem}
+.browse-detail-panel .entity-detail .empty-state{margin-top:.4rem}
 .entity-mobile-cards,.workflow-register-cards{display:none;list-style:none;margin:.75rem 0;padding:0}
 :is(.entity-mobile-cards,.workflow-register-cards)>li{min-width:0;margin:0;padding:var(--app-row-padding,.8rem) .9rem;border:1px solid var(--sin-border);border-radius:var(--sin-inner-radius);background:var(--sin-surface)}
 .entity-mobile-cards dl{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:.22rem .65rem;margin:0 0 .5rem}
@@ -223,7 +230,7 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .ops-metrics>div[data-tone="success"] dt::before{background:var(--sin-success-text)}
 .ops-metrics>div[data-tone="warning"] dt::before{background:var(--sin-warning-text)}
 .ops-metrics>div[data-tone="danger"] dt::before{background:var(--sin-danger-text)}
-.ops-metrics dd{margin:.24rem 0 0;font-size:clamp(1.32rem,2.4vw,1.88rem);letter-spacing:-.035em;font-weight:700;line-height:1.1;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+.ops-metrics dd:not(.ops-metric-action){margin:.24rem 0 0;font-size:clamp(1.12rem,2.1vw,1.82rem);letter-spacing:-.035em;font-weight:700;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ops-metrics>div[data-tone="success"] dd:not(.ops-metric-action){color:var(--sin-success-text)}
 .ops-metrics>div[data-tone="warning"] dd:not(.ops-metric-action){color:var(--sin-warning-text)}
 .ops-metrics>div[data-tone="danger"] dd:not(.ops-metric-action){color:var(--sin-danger-text)}
@@ -310,8 +317,8 @@ input[hidden],select[hidden],label[hidden]{display:none}
 .kanban-head h2{margin:0}
 .kanban-queue-link{font-size:.84rem;font-weight:600;text-decoration:none}
 .kanban-queue-link:hover{text-decoration:underline}
-.kanban-lanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(15.5rem,1fr);gap:.75rem;overflow-x:auto;padding-bottom:.35rem;align-items:start}
-.kanban-lane{display:grid;gap:.55rem;padding:.75rem;border:1px solid var(--sin-border);border-radius:var(--sin-inner-radius);background:var(--sin-surface-subtle);min-width:0}
+.kanban-lanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(14rem,1fr);gap:.75rem;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:.35rem;align-items:start}
+.kanban-lane{display:grid;gap:.55rem;padding:.75rem;border:1px solid var(--sin-border);border-radius:var(--sin-inner-radius);background:var(--sin-surface-subtle);min-width:0;scroll-snap-align:start}
 .kanban-lane-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding-bottom:.45rem;border-bottom:2px solid var(--sin-border)}
 .kanban-lane[data-tone="warning"] .kanban-lane-head{border-bottom-color:var(--sin-warning-text)}
 .kanban-lane[data-tone="danger"] .kanban-lane-head{border-bottom-color:var(--sin-danger-text)}
@@ -511,7 +518,7 @@ export const portalCss = `
 .portal-app main{inline-size:min(100%,86rem);margin-inline:auto;padding-block:clamp(1.25rem,3vw,2.2rem) 3.5rem;container:portal-main / inline-size}
 .portal-app .app-page-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;margin-block-end:1.15rem;padding-block-end:.85rem;border-block-end:1px solid var(--sin-border)}
 .portal-app h1{font-size:clamp(1.45rem,1rem + 1.5vw,2.2rem);letter-spacing:-.032em}
-.portal-app .app-panels{display:grid;gap:1.1rem;align-items:start}
+.portal-app .app-panels{display:grid;gap:1.1rem;align-items:stretch}
 .portal-app .app-panels>section:not(.ops-overview){border-block-start:2px solid var(--sin-accent)}
 .portal-app .ops-overview{padding:clamp(1.1rem,2.4vw,1.65rem);border:1px solid var(--sin-border);border-block-start:3px solid var(--sin-accent);border-radius:var(--sin-radius);background:linear-gradient(155deg,color-mix(in srgb,var(--sin-accent-surface) 38%,var(--sin-surface)) 0%,var(--sin-surface) 62%);display:grid;gap:1rem 1.4rem;align-items:start}
 .portal-app .ops-hero{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
@@ -520,8 +527,8 @@ export const portalCss = `
 .portal-app .ops-metrics>div{background:var(--sin-surface-subtle)}
 @container portal-main (inline-size > 54rem){
  .portal-app .app-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
- .portal-app .app-panels>:is(.ops-overview,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.workflow-intake-card),
- .portal-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table){grid-column:1 / -1}
+ .portal-app .app-panels>:is(.ops-overview,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.workflow-intake-card,.deck-panel,.tabs-panel,.text-block,.form-pattern),
+ .portal-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.form-pattern,.entity-entry){grid-column:1 / -1}
  .portal-app .ops-overview{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
  .portal-app .ops-overview .ops-insights,.portal-app .ops-overview .ops-attention,.portal-app .ops-overview .ops-breakdown{grid-column:1 / -1}
 }
@@ -607,7 +614,7 @@ export const commandCss = `
 .command-app .ops-hero h2{font-size:clamp(1.18rem,1.8vw,1.5rem)}
 @container command-main (inline-size > 58rem){
  .command-app .app-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
- .command-app .app-panels>:is(.deck-panel,.schedule-view,.calendar-view,.timeline-view,.tabs-panel,.accordion-panel,.stepper-panel,.tree-view,.command-palette-panel,.dialog-panel,.action-menu-panel,.split-pane-panel,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
+ .command-app .app-panels>:is(.ops-overview,.deck-panel,.schedule-view,.calendar-view,.timeline-view,.tabs-panel,.accordion-panel,.stepper-panel,.tree-view,.command-palette-panel,.dialog-panel,.action-menu-panel,.split-pane-panel,.browse-detail-pattern,.content-pattern,.layout-regions,.layout-stack,.kanban-board,.query-builder-panel),
  .command-app .app-panels>section:has(.workflow-rows,.workflow-register-table,.entity-table,.pallattu-schedule-mount,.pallattu-calendar-mount,.pallattu-timeline-mount,.pallattu-kanban-mount,.pallattu-deck-mount,.pallattu-tabs-mount,.pallattu-accordion-mount,.pallattu-stepper-mount,.pallattu-tree-mount,.pallattu-split-mount){grid-column:1 / -1}
 }
 `;

@@ -8,7 +8,7 @@ import { confirmationDescription, confirmationMarkup, esc } from '../render.mjs'
 import { actionIcon, semanticTone } from '../ui-design.mjs';
 import { fail, id, list, shape, text } from '../validation.mjs';
 import { checkExclusiveActive, readWorkflowReferences, readWorkflowTextFields, validateWorkflowReferences, validateWorkflowTextFields, workflowFields, workflowValue } from '../workflow-fields.mjs';
-import { deadlineMarkup, deadlineMatches, initialDeadline, validateDeadline } from '../workflow-deadline.mjs';
+import { deadlineMarkup, deadlineMatches, deadlineStatus, initialDeadline, validateDeadline } from '../workflow-deadline.mjs';
 import { assigneeInput, assignmentField, canChangeAssignment, prepareAssignment, validateAssignment } from '../workflow-assignment.mjs';
 import { reasonLimit, rememberWorkflowStep, validateDecisionActions } from '../workflow-history.mjs';
 import { applyIntakeRouting, readWorkflowNumbers, runWorkflowEvent, validateIntakeRouting, validateWorkflowRules } from '../workflow-rules.mjs';
@@ -70,7 +70,7 @@ export function workflowReturnQuery(block, query, isTransition) {
   return isTransition ? queueQuery(block, queueFilters(block, query), requestedPage(block, query)) : '';
 }
 
-function filterForm(block, path, query, filters, count, { msg, t, number }, summary) {
+function filterForm(block, path, query, filters, count, { msg, t, number }, summary, jumpHtml = '') {
   if (!block.queueFilters) return '';
   const controls = new Set([pageKey(block), searchKey(block), stateKey(block), ...(block.deadline ? [deadlineKey(block)] : [])]);
   const retained = [...(query ?? [])].filter(([key]) => !controls.has(key));
@@ -91,7 +91,7 @@ function filterForm(block, path, query, filters, count, { msg, t, number }, summ
       (block.deadline.escalationHours ? '<option value="escalation"' + (filters.deadline === 'escalation' ? ' selected' : '') +
         '>' + esc(msg('workflow.needsEscalation')) + '</option>' : '') + '</select></label>' : '') +
     '<button type="submit">' + esc(msg('workflow.applyFilters')) + '</button>' + clear + '</form>' +
-    '<p class="workflow-result-count">' + esc(msg(count === 1 ? 'workflow.matchingRequest' : 'workflow.matchingRequests', { count: number(count) })) + '</p></div>';
+    '<div class="workflow-filter-footer"><p class="workflow-result-count">' + esc(msg(count === 1 ? 'workflow.matchingRequest' : 'workflow.matchingRequests', { count: number(count) })) + '</p>' + jumpHtml + '</div></div>';
 }
 
 function orderedQueue(block, authorizedRecords, filters, at) {
@@ -120,10 +120,12 @@ function pageRecords(block, authorizedRecords, { appId, appPrefix, pageId, query
   const shown = confirmation?.blockId === block.id ? confirmation : undefined;
   const confirmationRow = shown && rows.some(record => record.id === shown.recordId) ? shown.recordId : undefined;
   const summary = shown && !confirmationRow ? confirmationMarkup(locale.t(shown.message)) : undefined;
-  const form = filterForm(block, path, query, filters, ordered.length, locale, summary);
+  const jumpHtml = block.queuePriority && rows.length ?
+    '<a class="workflow-jump-link" href="#' + esc(recordAnchor(block, rows[0].id)) + '">' + esc(locale.msg('workflow.jumpToFirstResult')) + '</a>' : '';
+  const form = filterForm(block, path, query, filters, ordered.length, locale, summary, jumpHtml);
   const empty = filters.term || filters.state || filters.all || filters.deadline ? 'workflow.noMatchingFilters' :
     block.queuePriority ? 'workflow.noPriorityRequests' : 'workflow.noRecords';
-  const view = { rows, form, empty, confirmationRow, summary: block.queueFilters ? '' : summary ?? '' };
+  const view = { rows, form, jumpHtml, empty, confirmationRow, summary: block.queueFilters ? '' : summary ?? '' };
   if (!block.pageSize) return { ...view, controls: '', actionQuery: queueQuery(block, filters, 1) };
   const { msg, t, number } = locale;
   const link = (page, key) => {
@@ -342,15 +344,14 @@ export const workflowCapability = {
         esc(current ? t(current.label) : record.state) + '</span></div>' +
         (confirmed ? confirmationMarkup(t(context.confirmation.message)) : '') +
         (values ? '<dl class="workflow-values">' + values + '</dl>' : '') +
-        (block.deadline ? '<p class="workflow-run">' + esc(msg('workflow.due')) + ': ' + deadlineMarkup(block, record, context) + '</p>' : '') +
+        (block.deadline ? '<p class="workflow-run">' + (deadlineStatus(block, record, context.renderedAt ?? Date.now()) ? '' : esc(msg('workflow.due')) + ': ') + deadlineMarkup(block, record, context) + '</p>' : '') +
         describeRun(block, record, locale) +
         (rowError && !confirmError && !reasonError ? feedback(rowError) : '') + assignmentForm + actions + '</li>';
     }).join('');
     const intake = block.intakePage ? '' : canSubmit(block, actor) ? renderIntake(block, route, context, intakeIssue) :
       '<p>' + esc(msg('workflow.reviewOnly')) + '</p>';
-    const jump = block.queuePriority && result.rows.length ?
-      '<p><a href="#' + esc(recordAnchor(block, result.rows[0].id)) + '">' + esc(msg('workflow.jumpToFirstResult')) + '</a></p>' : '';
-    return '<section><h2>' + esc(t(block.heading)) + '</h2>' + notice + result.summary + intake + result.form + jump +
+    const standaloneJump = !block.queueFilters && result.jumpHtml ? '<div class="workflow-jump-bar">' + result.jumpHtml + '</div>' : '';
+    return '<section><h2>' + esc(t(block.heading)) + '</h2>' + notice + result.summary + intake + result.form + standaloneJump +
       (rows ? '<ul class="workflow-rows">' + rows + '</ul>' : '<p class="empty-state">' + esc(msg(result.empty)) + '</p>') + result.controls + '</section>';
   },
   action(block, { segments, data, query, readRecords, saveRecords, readEntity, entities, actor, now = Date.now, ruleTrace }) {

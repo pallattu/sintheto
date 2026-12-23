@@ -43,7 +43,7 @@ function northlinePreview(featured, escape) {
       <div class="preview-window">
         <div class="preview-chrome" aria-hidden="true">
           <span class="preview-dots"><i></i><i></i><i></i></span>
-          <span class="preview-url">127.0.0.1:3000/northline</span>
+          <span class="preview-url">northline.internal/spend</span>
           <span class="preview-chip">Live runtime</span>
         </div>
         <aside class="preview-rail" aria-hidden="true">
@@ -318,7 +318,7 @@ export const homeCss = `
   .home .with-blueprint[data-scheme="dark"] .card-shell{background:var(--card-surface);color:var(--card-accent);border-color:var(--card-border)}
   .home .with-blueprint[data-scheme="dark"] .card-type,.home .with-blueprint[data-scheme="dark"] .app-blueprint,.home .with-blueprint[data-scheme="dark"] .app-customize{color:var(--accent-dark)}
   .home .with-blueprint[data-scheme="dark"] .app-card:hover{background:#f7f5fb;border-color:var(--card-surface)}
-  .home .with-blueprint[data-scheme="dark"] .app-blueprint:hover,.home .with-blueprint[data-scheme="dark"] .app-customize:hover{background:#f1ebfc}
+  .home .with-blueprint[data-scheme="dark"] .app-blueprint:hover,.home .with-blueprint[data-scheme="dark"] .app-customize:hover{background:#eef2f7}
   .card-monogram{grid-column:1;grid-row:1 / 3;align-self:center;display:grid;place-items:center;width:2.15rem;height:2.15rem;border-radius:.55rem;background:var(--card-accent,var(--accent));color:var(--card-canvas,#fff);font-size:.82rem;font-weight:700;letter-spacing:-.02em;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(15,23,42,.12)}
   .card-swatches{grid-column:3;grid-row:1;align-self:center;justify-self:end;display:inline-flex;align-items:center;gap:.24rem}
   .card-swatches>span{width:.5rem;height:.5rem;border-radius:50%;border:1px solid rgba(15,23,42,.12)}

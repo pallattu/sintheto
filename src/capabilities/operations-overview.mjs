@@ -75,11 +75,13 @@ function categoryBreakdownMarkup(block, rows, context) {
   if (!items.length || !totalAmount) return '';
   const title = msg('overview.byField', { field: t(categorical.label) });
   const listMarkup = items.map(item => {
-    const pct = Math.max(2, Math.round((item.amount / totalAmount) * 100));
-    const displayValue = sumMetric ? formatCurrency(item.amount, sumMetric.currency, lang) : number(item.count);
+    const rawPct = Math.round((item.amount / totalAmount) * 100);
+    const barPct = Math.max(2, rawPct);
+    const primary = sumMetric ? formatCurrency(item.amount, sumMetric.currency, lang) : number(item.count);
+    const secondary = sumMetric ? number(item.count) : number(rawPct) + '%';
     return '<li><span class="ops-cat-label">' + esc(item.label) + '</span>' +
-      '<span class="ops-legend-track" aria-hidden="true"><span class="ops-legend-fill" style="width:' + pct + '%"></span></span>' +
-      '<span class="ops-cat-nums"><strong>' + esc(displayValue) + '</strong><span>' + esc(number(item.count)) + '</span></span></li>';
+      '<span class="ops-legend-track" aria-hidden="true"><span class="ops-legend-fill" style="width:' + barPct + '%"></span></span>' +
+      '<span class="ops-cat-nums"><strong>' + esc(primary) + '</strong><span>' + esc(secondary) + '</span></span></li>';
   }).join('');
   return '<div class="ops-breakdown ops-category-breakdown" role="region" aria-label="' + esc(title) + '">' +
     '<div class="ops-breakdown-head"><span class="ops-breakdown-title">' + esc(title) + '</span>' +
