@@ -715,15 +715,43 @@ export function validateDraft(app, installedCapabilities = null) {
     }
   }
 
+  const entityFieldsMap = new Map(
+    (app.entities ?? []).filter(e => e?.id).map(e => [e.id, new Set((e.fields ?? []).map(f => f?.id).filter(Boolean))])
+  );
+
   for (const page of pages) {
     const selectionIds = new Set((page.selections ?? []).map(s => s.id));
     for (const { block } of walkBlockEntries(page.blocks)) {
       if ((block.type === 'entity-form' || block.type === 'form' || block.type === 'pallattu-form' || block.type === 'entity-list') && !entityIds.has(block.entity)) {
         errors.push(block.type + ' "' + (block.heading || block.id) + '" points to unknown entity "' + block.entity + '".');
+      } else if (block.type === 'entity-list' && entityFieldsMap.has(block.entity)) {
+        const known = entityFieldsMap.get(block.entity);
+        for (const key of ['columns', 'search', 'filters', 'sort']) {
+          for (const fieldId of block[key] ?? []) {
+            if (!known.has(fieldId)) {
+              errors.push('entity-list "' + (block.heading || block.id) + '" ' + key + ' references missing field "' + block.entity + '.' + fieldId + '".');
+            }
+          }
+        }
       }
       if (block.type === 'browse-detail') {
         if (!entityIds.has(block.entity)) errors.push('browse-detail points to unknown entity "' + block.entity + '".');
         if (!selectionIds.has(block.selection)) errors.push('browse-detail selection "' + block.selection + '" is missing from page selections.');
+        if (entityFieldsMap.has(block.entity)) {
+          const known = entityFieldsMap.get(block.entity);
+          for (const key of ['columns', 'search', 'filters', 'sort']) {
+            for (const fieldId of block.list?.[key] ?? []) {
+              if (!known.has(fieldId)) {
+                errors.push('browse-detail "' + (block.list?.heading || block.entity) + '" ' + key + ' references missing field "' + block.entity + '.' + fieldId + '".');
+              }
+            }
+          }
+          for (const fieldId of block.detail?.fields ?? []) {
+            if (!known.has(fieldId)) {
+              errors.push('browse-detail detail references missing field "' + block.entity + '.' + fieldId + '".');
+            }
+          }
+        }
       }
       if (block.type === 'workflow-intake' && !workflowMap.has(block.source)) {
         errors.push('workflow-intake source "' + block.source + '" is not a declared workflow.');

@@ -1164,6 +1164,20 @@ export function renderDataPanel() {
   );
   card.appendChild(addBox);
   dataPanelEl.appendChild(card);
+
+  if (typeof renderEntityRelationshipDiagram === 'function') {
+    renderEntityRelationshipDiagram(dataPanelEl, blueprint, {
+      commitMutation,
+      setStatus,
+      makeFieldRow,
+      onJumpToBlock: (pageId, blockPath) => {
+        state.activePageId = pageId;
+        state.selectedPath = blockPath;
+        state.railTab = 'build';
+        renderAll();
+      }
+    });
+  }
 }
 
 export function renderWorkflowsPanel() {
