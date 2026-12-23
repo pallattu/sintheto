@@ -149,39 +149,46 @@ function insertNewComponent(type, containerPath = [], index = null) {
   setStatus('Added ' + type + ' component.');
 }
 
-function moveBlockTo(sourcePath, targetContainerPath, targetIndex) {
-  if (!Array.isArray(sourcePath) || !sourcePath.length) return;
-  if (isPrefixPath(sourcePath, targetContainerPath)) {
-    setStatus('Cannot drop a layout container inside itself.');
+function moveBlockTo(sourcePath, targetContainerPath, targetIndex, targetPageId = state.activePageId) {
+  const sourceLoc = { pageId: state.activePageId, path: sourcePath };
+  const targetLoc = { pageId: targetPageId, containerPath: targetContainerPath, index: targetIndex };
+  const check = validateBlockDrop(blueprint, sourceLoc, targetLoc);
+  if (!check.ok) {
+    setStatus(check.reason);
+    return false;
+  }
+  let nextLoc = null;
+  commitMutation(() => {
+    const res = moveBlockAcrossPages(blueprint, sourceLoc, targetLoc);
+    if (res.ok) nextLoc = res.nextLocation;
+  });
+  if (nextLoc) {
+    state.activePageId = nextLoc.pageId;
+    state.selectedPath = nextLoc.path;
+  }
+  renderAll();
+  setStatus(check.note || 'Moved component.');
+  return true;
+}
+
+function handleKeyboardMove(path, action) {
+  const sourceLoc = { pageId: state.activePageId, path };
+  const probe = moveBlockKeyboard(clone(blueprint), sourceLoc, action);
+  if (!probe.ok) {
+    setStatus(probe.error);
     return;
   }
-  let nextSelected = null;
+  let nextLoc = null;
   commitMutation(() => {
-    const srcParentPath = sourcePath.slice(0, -1);
-    const srcIdx = sourcePath[sourcePath.length - 1];
-    const srcList = getContainerByPath(srcParentPath);
-    if (!srcList || srcIdx < 0 || srcIdx >= srcList.length) return;
-    const [item] = srcList.splice(srcIdx, 1);
-
-    let adjParentPath = [...targetContainerPath];
-    for (let d = 0; d < adjParentPath.length; d++) {
-      if (srcParentPath.length === d && adjParentPath[d] > srcIdx) {
-        adjParentPath[d]--;
-      }
-    }
-    const dstList = getContainerByPath(adjParentPath);
-    if (!dstList) return;
-    let insertAt = targetIndex;
-    if (samePath(srcParentPath, adjParentPath) && targetIndex > srcIdx) {
-      insertAt--;
-    }
-    insertAt = Math.max(0, Math.min(insertAt, dstList.length));
-    dstList.splice(insertAt, 0, item);
-    nextSelected = [...adjParentPath, insertAt];
+    const res = moveBlockKeyboard(blueprint, sourceLoc, action);
+    if (res.ok) nextLoc = res.nextLocation;
   });
-  if (nextSelected) state.selectedPath = nextSelected;
-  renderAll();
-  setStatus('Moved component.');
+  if (nextLoc) {
+    state.activePageId = nextLoc.pageId;
+    state.selectedPath = nextLoc.path;
+    renderAll();
+    setStatus(probe.note || 'Moved component.');
+  }
 }
 
 function nudgeBlock(path, delta) {
@@ -296,6 +303,13 @@ function renderBlockList(blocks, containerPath) {
       renderAll();
     });
     card.addEventListener('keydown', event => {
+      if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault();
+        event.stopPropagation();
+        const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'into-layout', ArrowLeft: 'out-of-layout' };
+        handleKeyboardMove(path, map[event.key]);
+        return;
+      }
       if (event.key === 'Enter' || event.key === ' ') {
         if (event.target !== card) return;
         event.preventDefault();
@@ -425,6 +439,9 @@ function renderPagesRail() {
         if (state.activePageId === page.id) state.activePageId = 'home';
       }, null);
       setStatus('Removed page ' + page.title + '.');
+    },
+    onDropBlock: (srcPath, targetPageId) => {
+      moveBlockTo(srcPath, [], Number.MAX_SAFE_INTEGER, targetPageId);
     }
   });
 }

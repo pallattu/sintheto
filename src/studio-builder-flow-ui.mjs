@@ -28,14 +28,29 @@ export function makeJumpBtn(label, targetPageId, className, onNavigate) {
   return btn;
 }
 
-export function renderPagesRailView({ pagesListEl, pages, activePage, onSelect, onReorder, onRemove }) {
+export function renderPagesRailView({ pagesListEl, pages, activePage, onSelect, onReorder, onRemove, onDropBlock }) {
   pagesListEl.textContent = '';
   pages.forEach((page, index) => {
     const btn = el('button', { type: 'button', class: 'page-btn', 'aria-current': page.id === activePage.id ? 'page' : null },
       el('span', { text: page.title + (page.recordSource ? ' (detail)' : '') }),
       el('span', { class: 'page-count', text: String((page.blocks || []).length) }));
     btn.addEventListener('click', () => onSelect(page.id));
-    const li = el('li', { class: 'page-row' }, btn);
+    const li = el('li', { class: 'page-row', 'data-page-drop': page.id }, btn);
+    if (onDropBlock) {
+      li.addEventListener('dragover', event => {
+        if (!event.dataTransfer?.types?.includes('application/x-sintheto-block')) return;
+        event.preventDefault();
+        li.classList.add('is-drop-target');
+      });
+      li.addEventListener('dragleave', () => li.classList.remove('is-drop-target'));
+      li.addEventListener('drop', event => {
+        li.classList.remove('is-drop-target');
+        const raw = event.dataTransfer?.getData('application/x-sintheto-block');
+        if (!raw) return;
+        event.preventDefault();
+        try { onDropBlock(JSON.parse(raw), page.id); } catch { /* ignore malformed drag payload */ }
+      });
+    }
 
     if (pages.length > 1) {
       const up = el('button', { type: 'button', class: 'btn btn-sm page-move', text: '↑', disabled: index === 0, 'aria-label': 'Move page ' + page.title + ' up' });

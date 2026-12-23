@@ -23,6 +23,7 @@ export const builderScript = [
   loadBuilderSource('./studio-builder-relations.mjs'),
   loadBuilderSource('./studio-builder-rules.mjs'),
   loadBuilderSource('./studio-builder-access.mjs'),
+  loadBuilderSource('./studio-builder-compose.mjs'),
   loadBuilderSource('./studio-builder-render.mjs'),
   loadBuilderSource('./studio-builder-inspector.mjs'),
   readFileSync(new URL('./studio-builder-client.mjs', import.meta.url), 'utf8')
