@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { appPages, walkBlocks } from './application.mjs';
 import { exportCatalog } from './catalog.mjs';
 import { esc } from './render.mjs';
-import { tokenCss } from './theme.mjs';
-import { lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
+import { sinthetoMark, uiFont } from './ui-design.mjs';
 
 export const blueprintsPath = '/__sintheto/blueprints';
 export const blueprintScriptPath = '/__sintheto/blueprint.js';
@@ -171,7 +171,7 @@ function walkthrough(app, registry, starter) {
 }
 
 const css = `
-  :root{color-scheme:light;${tokenCss(lightPalette)};--gutter:clamp(1rem,4vw,3.5rem)}
+  ${hostThemeCss('--gutter:clamp(1rem,4vw,3.5rem)')}
   *{box-sizing:border-box}
   body{margin:0;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
   a{color:var(--sin-accent-text);text-underline-offset:.2em}
@@ -190,7 +190,7 @@ const css = `
   h2{margin:0 0 .8rem;font-size:1.3rem;letter-spacing:-.03em}
   h3{margin:1rem 0 .45rem;font-size:1.05rem}
   .actions{display:flex;flex-wrap:wrap;gap:.5rem}
-  .button{display:inline-flex;align-items:center;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent);color:white;text-decoration:none;font:inherit;font-size:.9rem;font-weight:670;cursor:pointer}
+  .button{display:inline-flex;align-items:center;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent);color:var(--sin-on-accent);text-decoration:none;font:inherit;font-size:.9rem;font-weight:670;cursor:pointer}
   .button:hover{box-shadow:inset 0 0 0 1px currentColor}
   .button.secondary{color:var(--sin-accent-text);background:var(--sin-surface);border-color:var(--sin-input-border)}
   .button[hidden]{display:none}

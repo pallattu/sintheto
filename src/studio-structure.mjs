@@ -1,8 +1,8 @@
 import { appPages, studioPath } from './application.mjs';
 import { validateTranslations } from './localization.mjs';
 import { esc } from './render.mjs';
-import { lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
-import { tokenCss } from './theme.mjs';
+import { sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
 import { assertBlueprintSize, text } from './validation.mjs';
 import { workflowFields } from './workflow-fields.mjs';
 import { workflowComparisonLabels as operatorLabels } from './workflow-rules.mjs';
@@ -391,7 +391,7 @@ function renderTranslations({ app }, form, disclosure) {
 }
 
 const css = `
-  :root{color-scheme:light;${tokenCss(lightPalette)}}
+  ${hostThemeCss()}
   *{box-sizing:border-box}
   body{margin:0;color:var(--sin-text);background:var(--sin-canvas);font:1rem/1.5 ${uiFont}}
   a{color:var(--sin-accent-text);text-underline-offset:.2em}
@@ -429,7 +429,7 @@ const css = `
   .tick{display:flex;align-items:baseline;gap:.45rem;font-weight:500}
   .tick input{margin:0;accent-color:var(--sin-accent)}
   .button,button{min-height:2.5rem;display:inline-flex;align-items:center;justify-content:center;padding:.45rem .75rem;border:1px solid var(--sin-input-border);border-radius:.5rem;background:var(--sin-surface);color:var(--sin-accent-text);font:inherit;font-size:.89rem;font-weight:670;text-decoration:none;cursor:pointer}
-  .primary{background:var(--sin-accent);border-color:var(--sin-accent);color:#fff}
+  .primary{background:var(--sin-accent);border-color:var(--sin-accent);color:var(--sin-on-accent)}
   button:hover,.button:hover{box-shadow:inset 0 0 0 1px currentColor}
   .note{margin:.3rem 0 .7rem;font-size:.9rem;color:var(--sin-muted)}
   .error{padding:.75rem;border:1px solid #be8869;border-radius:.6rem;background:#fff3e9;color:#662d18}

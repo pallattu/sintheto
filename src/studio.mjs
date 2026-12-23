@@ -25,8 +25,8 @@ import { blankStarterFixtures, loadStarter, loadStarterBlueprint, loadStarterCar
 import flagshipThemes from '../examples/flagship-themes.json' with { type: 'json' };
 import { blueprintDownload, blueprintPage, matchBlueprintRoute } from './blueprints.mjs';
 import { validate } from './definition.mjs';
-import { appMonogram, lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
-import { createTheme, tokenCss } from './theme.mjs';
+import { appMonogram, sinthetoMark, uiFont } from './ui-design.mjs';
+import { createTheme, hostThemeCss } from './theme.mjs';
 import { acceptAuthoringResponse, AuthoringMigrationError, authorBlueprint, createAuthoringRequest } from './authoring.mjs';
 import { compareBlueprints, createPreviewWorkspace } from './preview.mjs';
 import { setupCopyPath } from './get-started.mjs';
@@ -41,7 +41,7 @@ const modelPath = route + '/model';
 const mappingPath = route + '/mapping';
 const editorScript = readFileSync(new URL('./studio-editor.mjs', import.meta.url), 'utf8');
 const css = `
-  :root{color-scheme:light dark;${tokenCss(lightPalette)};--studio-gutter:clamp(1rem,4vw,3rem)}
+  ${hostThemeCss('--studio-gutter:clamp(1rem,4vw,3rem)')}
   *{box-sizing:border-box}
   body{margin:0;color:var(--sin-text);background:var(--sin-canvas);font:1rem/1.55 ${uiFont}}
   .bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--sin-border)}
@@ -65,7 +65,7 @@ const css = `
   label,summary{font-size:.9rem;font-weight:650}
   textarea,input,select{display:block;width:100%;min-width:0;min-height:2.65rem;padding:.52rem .68rem;margin:.3rem 0 .85rem;border:1px solid var(--sin-input-border);border-radius:.65rem;background:var(--sin-surface);color:var(--sin-text);font:inherit}
   textarea{min-height:5.4rem;resize:vertical}
-  button,.button{display:inline-flex;align-items:center;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent);color:white;font:inherit;font-size:.9rem;font-weight:670;cursor:pointer;text-decoration:none}
+  button,.button{display:inline-flex;align-items:center;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--sin-accent);border-radius:.65rem;background:var(--sin-accent);color:var(--sin-on-accent);font:inherit;font-size:.9rem;font-weight:670;cursor:pointer;text-decoration:none}
   button:hover,.button:hover{box-shadow:inset 0 0 0 1px currentColor}
   button[hidden]{display:none}
   .secondary{color:var(--sin-accent-text);background:var(--sin-surface);border-color:var(--sin-input-border)}
@@ -143,9 +143,8 @@ const css = `
   @media(max-width:760px){.starter-grid{grid-template-columns:minmax(0,1fr)}}
   @media(max-width:450px){.bar div{min-height:3.75rem}.mode{display:none}}
   @media(prefers-color-scheme:dark){
-    :root{--sin-canvas:#101525;--sin-surface:#192237;--sin-text:#f2f4ff;--sin-muted:#c0cbe2;--sin-border:#344363;--sin-input-border:#8c9bbb;--sin-accent:#b6a8ff;--sin-accent-surface:#322858;--sin-accent-text:#f2eeff;--sin-focus:#d4caff;--sin-success-surface:#133829;--sin-success-text:#86efac;--sin-warning-surface:#3f2b0d;--sin-warning-text:#fcd34d;--sin-danger-surface:#451822;--sin-danger-text:#fda4af}
     .bar{background:rgba(25,34,55,.86)}
-    button,.button{color:#101525}
+    .starter-badge,.starter-art li{background:rgba(16,21,37,.72)}
     .secondary{color:var(--sin-accent-text)}
     .error{background:#3a1d19;border-color:#9b5642;color:#ffd8cc}
     .starter{box-shadow:0 2px 10px rgba(0,0,0,.35)}

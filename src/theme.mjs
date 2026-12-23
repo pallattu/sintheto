@@ -1,15 +1,7 @@
-import { lightPalette as defaults } from './ui-design.mjs';
+import { darkPalette, lightPalette as defaults } from './ui-design.mjs';
 const presets = new Map([
   ['light', { scheme: 'light', tokens: defaults }],
-  ['midnight', { scheme: 'dark', tokens: {
-    canvas: '#101525', surface: '#192237', text: '#f2f4ff', muted: '#c0cbe2',
-    border: '#465675', inputBorder: '#8c9bbb', accent: '#b6a8ff', onAccent: '#101525',
-    accentSurface: '#322858', accentText: '#f2eeff', focus: '#d4caff',
-    successSurface: '#133829', successText: '#86efac',
-    warningSurface: '#3f2b0d', warningText: '#fcd34d',
-    dangerSurface: '#451822', dangerText: '#fda4af',
-    radius: 16
-  } }]
+  ['midnight', { scheme: 'dark', tokens: darkPalette }]
 ]);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 function tokenMap(input, label, component = false) {
@@ -51,4 +43,8 @@ export function tokenCss(tokens) {
   return Object.entries(tokens).map(([key, value]) =>
     '--sin-' + key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()) + ':' +
     value + (key === 'radius' ? 'px' : '')).join(';');
+}
+export function hostThemeCss(extraLight = '', extraDark = '') {
+  return ':root{color-scheme:light dark;' + tokenCss(defaults) + (extraLight ? ';' + extraLight : '') + '}' +
+    '@media(prefers-color-scheme:dark){:root{' + tokenCss(darkPalette) + (extraDark ? ';' + extraDark : '') + '}}';
 }

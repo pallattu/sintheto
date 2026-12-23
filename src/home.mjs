@@ -2,7 +2,7 @@ import flagshipThemes from '../examples/flagship-themes.json' with { type: 'json
 import northlineFixtures from '../examples/northline-fixtures.json' with { type: 'json' };
 import { appPages, docsPath, getStartedPath } from './application.mjs';
 import { showcaseStarters, starterInfo } from './starter-entries.mjs';
-import { appMonogram, lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
+import { appMonogram, darkPalette, lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
 
 const arrow = '<span class="arrow" aria-hidden="true">→</span>';
 
@@ -378,7 +378,7 @@ export const homeCss = `
     .header-inner,.home-header nav{gap:.6rem}
   }
   @media(prefers-color-scheme:dark){
-    :root{--paper:#101525;--ink:#f2f4ff;--muted:#c0cbe2;--line:#344363;--accent:#b6a8ff;--accent-dark:#f2eeff}
+    :root{--paper:${darkPalette.canvas};--ink:${darkPalette.text};--muted:${darkPalette.muted};--line:${darkPalette.border};--accent:${darkPalette.accent};--accent-dark:${darkPalette.accentText}}
     .home-header{background:rgba(16,21,37,.84);border-bottom-color:#27334d}
     .runtime-label{background:#192237;border-color:#2e3d5c}
     .home-header nav,.runtime-label{color:#c0cbe2}

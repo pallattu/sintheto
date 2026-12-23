@@ -10,6 +10,16 @@ export const lightPalette = Object.freeze({
   radius: 16
 });
 
+export const darkPalette = Object.freeze({
+  canvas: '#101525', surface: '#192237', text: '#f2f4ff', muted: '#c0cbe2',
+  border: '#344363', inputBorder: '#7c90b5', accent: '#b6a8ff', onAccent: '#101525',
+  accentSurface: '#2e2554', accentText: '#f2eeff', focus: '#d4caff',
+  successSurface: '#133829', successText: '#86efac',
+  warningSurface: '#3f2b0d', warningText: '#fcd34d',
+  dangerSurface: '#451822', dangerText: '#fda4af',
+  radius: 16
+});
+
 export function appMonogram(title = '') {
   const words = String(title).trim().match(/[\p{L}\p{N}]+/gu) ?? [];
   if (!words.length) return 'A';

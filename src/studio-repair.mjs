@@ -1,8 +1,8 @@
 import { studioPath } from './application.mjs';
 import { validate } from './definition.mjs';
 import { esc } from './render.mjs';
-import { tokenCss } from './theme.mjs';
-import { lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
+import { sinthetoMark, uiFont } from './ui-design.mjs';
 import { fail, maxBlueprintBytes, maxBlueprintLabelLength, text } from './validation.mjs';
 import { workflowComparisonLabels } from './workflow-rules.mjs';
 
@@ -116,7 +116,7 @@ function issueSummary(definition, issue, offer) {
 }
 
 const css = `
-  :root{color-scheme:light;${tokenCss(lightPalette)}}
+  ${hostThemeCss()}
   *{box-sizing:border-box}
   body{margin:0;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
   a{color:var(--sin-accent-text);text-underline-offset:.2em}
@@ -137,7 +137,7 @@ const css = `
   section p:last-child{margin-bottom:0}
   label{display:block;font-weight:650}
   input:not([type=hidden]),select{display:block;width:100%;margin:.38rem 0 .8rem;padding:.55rem .7rem;border:1px solid var(--sin-input-border);border-radius:.5rem;font:inherit;background:var(--sin-surface);color:var(--sin-text)}
-  button,.button{min-height:2.65rem;display:inline-flex;align-items:center;padding:.5rem .8rem;border:1px solid var(--sin-accent);border-radius:.55rem;background:var(--sin-accent);color:#fff;font:inherit;font-weight:680;font-size:.9rem;text-decoration:none;cursor:pointer}
+  button,.button{min-height:2.65rem;display:inline-flex;align-items:center;padding:.5rem .8rem;border:1px solid var(--sin-accent);border-radius:.55rem;background:var(--sin-accent);color:var(--sin-on-accent);font:inherit;font-weight:680;font-size:.9rem;text-decoration:none;cursor:pointer}
   .repair-diff li{overflow-wrap:anywhere;margin:.5rem 0}.repair-diff code{white-space:pre-wrap}
   .actions{display:flex;gap:.65rem 1rem;flex-wrap:wrap;align-items:center}
 `;

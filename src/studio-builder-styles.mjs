@@ -1,5 +1,5 @@
-import { tokenCss } from './theme.mjs';
-import { lightPalette, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
+import { uiFont } from './ui-design.mjs';
 
 export const BUILDER_THEME_PRESETS = {
   default: {
@@ -47,9 +47,8 @@ export const BUILDER_THEME_PRESETS = {
 };
 
 export const builderCss = `
-:root{color-scheme:light dark;${tokenCss(lightPalette)};--builder-code-bg:#211b34;--builder-code-ink:#f2ecff;--builder-panel-bg:#ffffff;--builder-rail-bg:#faf8fd}
+${hostThemeCss('--builder-code-bg:#211b34;--builder-code-ink:#f2ecff;--builder-panel-bg:#ffffff;--builder-rail-bg:#faf8fd', '--builder-panel-bg:#161e31;--builder-rail-bg:#141b2c;--builder-code-bg:#0d101c')}
 @media(prefers-color-scheme:dark){
-  :root{--sin-canvas:#101525;--sin-surface:#192237;--sin-text:#f2f4ff;--sin-muted:#c0cbe2;--sin-border:#344363;--sin-input-border:#6c7fa3;--sin-accent:#b6a8ff;--sin-on-accent:#101525;--sin-accent-surface:#2e2554;--sin-accent-text:#ece6ff;--sin-focus:#d4caff;--sin-success-surface:#133829;--sin-success-text:#86efac;--sin-danger-surface:#451822;--sin-danger-text:#fda4af;--builder-panel-bg:#161e31;--builder-rail-bg:#141b2c;--builder-code-bg:#0d101c}
   .builder-bar,.builder-toolbar{background:rgba(22,30,49,.92)}
 }
 *{box-sizing:border-box}

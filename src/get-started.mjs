@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import manifest from '../package.json' with { type: 'json' };
 import { docsPath, getStartedPath, studioPath } from './application.mjs';
 import { esc } from './render.mjs';
-import { tokenCss } from './theme.mjs';
-import { lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
+import { sinthetoMark, uiFont } from './ui-design.mjs';
 
 export const starterDownloadPath = getStartedPath + '/welcome.json';
 export const setupCopyPath = getStartedPath + '/copy.js';
@@ -37,7 +37,7 @@ function snippet(id, label, code) {
 }
 
 const css = `
-  :root{color-scheme:light;${tokenCss(lightPalette)}}
+  ${hostThemeCss()}
   *{box-sizing:border-box}
   body{margin:0;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
   a{color:var(--sin-accent-text);text-underline-offset:.2em}
@@ -59,9 +59,9 @@ const css = `
   .paths a{padding:.45rem .75rem;border-radius:.4rem;text-decoration:none;font-size:.92rem;font-weight:660}
   .paths a[aria-current]{background:var(--sin-accent-surface)}
   section{min-width:0;margin-bottom:1rem;padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--sin-border);border-radius:var(--sin-radius);background:var(--sin-surface)}
-  .snippet{min-width:0;margin:.9rem 0 .65rem;border:1px solid #d7cce9;border-radius:.65rem;overflow:hidden}
-  .snippet-bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:2.5rem;padding:.35rem .75rem;background:#f1ebfc;color:var(--sin-accent-text);font-size:.86rem;font-weight:670}
-  .snippet button,.download{display:inline-flex;align-items:center;min-height:2.15rem;padding:.32rem .65rem;border:1px solid var(--sin-input-border);border-radius:.45rem;background:#fff;color:var(--sin-accent-text);text-decoration:none;cursor:pointer;font:inherit;font-weight:670}
+  .snippet{min-width:0;margin:.9rem 0 .65rem;border:1px solid var(--sin-border);border-radius:.65rem;overflow:hidden}
+  .snippet-bar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:2.5rem;padding:.35rem .75rem;background:var(--sin-accent-surface);color:var(--sin-accent-text);font-size:.86rem;font-weight:670}
+  .snippet button,.download{display:inline-flex;align-items:center;min-height:2.15rem;padding:.32rem .65rem;border:1px solid var(--sin-input-border);border-radius:.45rem;background:var(--sin-surface);color:var(--sin-accent-text);text-decoration:none;cursor:pointer;font:inherit;font-weight:670}
   button[hidden]{display:none}
   pre{margin:0;background:#241d38;color:#f1ebfc;padding:.85rem 1rem;overflow:auto;font:.87rem/1.65 ui-monospace,Menlo,monospace}
   .copy-status{margin:0;padding:.45rem .75rem;color:var(--sin-muted);font-size:.84rem}

@@ -2,8 +2,8 @@ import { loadStarter } from './starter-templates.mjs';
 import { validate } from './definition.mjs';
 import { text } from './validation.mjs';
 import { esc } from './render.mjs';
-import { lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
-import { tokenCss } from './theme.mjs';
+import { sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
 import { studioPath } from './application.mjs';
 
 export const guidePath = studioPath + '/guide';
@@ -59,7 +59,7 @@ export async function buildGuidedMaintenance(role, registry) {
 }
 
 const css = `
-:root{color-scheme:light;${tokenCss(lightPalette)}}
+${hostThemeCss()}
 *{box-sizing:border-box}body{margin:0;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.55 ${uiFont}}
 header{background:var(--sin-surface);border-bottom:1px solid var(--sin-border)}
 .wrap,main{width:min(52rem,100% - 2rem);margin-inline:auto}
@@ -69,7 +69,7 @@ h1{font-size:clamp(2rem,6vw,3.6rem);letter-spacing:-.05em;line-height:1.12;margi
 h2{line-height:1.2}.card{background:var(--sin-surface);border:1px solid var(--sin-border);border-radius:1rem;padding:clamp(.9rem,3vw,1.6rem);margin:1rem 0}
 textarea,select,button{font:inherit;border-radius:.55rem;padding:.55rem .75rem}
 textarea,select{display:block;width:100%;border:1px solid var(--sin-input-border);margin:.35rem 0 .9rem}
-button{background:var(--sin-accent);color:white;border:1px solid var(--sin-accent);font-weight:700;cursor:pointer}
+button{background:var(--sin-accent);color:var(--sin-on-accent);border:1px solid var(--sin-accent);font-weight:700;cursor:pointer}
 a{color:var(--sin-accent-text);font-weight:650}:focus-visible{outline:2px solid var(--sin-focus);outline-offset:3px}
 dl{display:grid;grid-template-columns:minmax(5rem,.3fr) minmax(0,1fr);gap:.6rem}dt{font-weight:700}dd{margin:0;overflow-wrap:anywhere}
 .alert{border-left:3px solid var(--sin-accent);padding:.5rem .8rem}p{max-width:65ch}

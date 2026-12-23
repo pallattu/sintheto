@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { docsPath, getStartedPath, studioPath } from './application.mjs';
 import { renderMarkdown } from './docs-markdown.mjs';
 import { esc } from './render.mjs';
-import { tokenCss } from './theme.mjs';
-import { lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
+import { sinthetoMark, uiFont } from './ui-design.mjs';
 
 export const docsScriptPath = docsPath + '/docs.js';
 export const docsSchemaPath = docsPath + '/app-v1.schema.json';
@@ -199,10 +199,9 @@ export function listDocEntries() {
 }
 
 const css = `
-:root{color-scheme:light dark;${tokenCss(lightPalette)};--docs-code-bg:#211b34;--docs-code-ink:#f2ecff;--docs-code-bar:#2b2342}
+${hostThemeCss('--docs-code-bg:#211b34;--docs-code-ink:#f2ecff;--docs-code-bar:#2b2342', '--docs-code-bg:#0d101c;--docs-code-bar:#161e31')}
 @media(prefers-color-scheme:dark){
-  :root{--sin-canvas:#12101a;--sin-surface:#1b1826;--sin-accent-surface:#27213d;--sin-accent:#9d88ff;--sin-accent-text:#cbbfff;--sin-text:#f3f0fa;--sin-muted:#b5aec9;--sin-border:#312b46;--sin-input-border:#453d63;--sin-focus:#cbbfff;--docs-code-bg:#141020;--docs-code-bar:#221c36}
-  .docs-bar{background:rgba(27,24,38,.86)}
+  .docs-bar{background:rgba(25,34,55,.88)}
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;color:var(--sin-text);background:var(--sin-canvas);font:1rem/1.62 ${uiFont};max-width:100%}

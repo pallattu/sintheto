@@ -7,8 +7,8 @@ import { installCatalogRehearsal, renderCatalogFixture } from './packs/mock-cata
 import { esc } from './render.mjs';
 import { createPreviewTargetCheck } from './preview-target.mjs';
 import { attachAppRuntime, createAppServer } from './server.mjs';
-import { lightPalette, sinthetoMark, uiFont } from './ui-design.mjs';
-import { tokenCss } from './theme.mjs';
+import { sinthetoMark, uiFont } from './ui-design.mjs';
+import { hostThemeCss } from './theme.mjs';
 import { maxBlueprintBytes } from './validation.mjs';
 
 const maxChanges = 150;
@@ -138,7 +138,7 @@ function rehearsalNotes(app, registry, targetReport) {
 }
 
 const css = `
-:root{color-scheme:light;${tokenCss(lightPalette)};--preview-gutter:clamp(1rem,3vw,2.5rem)}
+${hostThemeCss('--preview-gutter:clamp(1rem,3vw,2.5rem)')}
 *{box-sizing:border-box}
 body{margin:0;background:var(--sin-canvas);color:var(--sin-text);font:1rem/1.5 ${uiFont}}
 .review-bar{border-bottom:1px solid var(--sin-border);background:var(--sin-surface)}

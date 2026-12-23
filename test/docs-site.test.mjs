@@ -133,3 +133,35 @@ test('server serves complete docs site and wires Docs header links across hub su
   const catalogEntries = listDocEntries();
   assert.ok(catalogEntries.length >= 40);
 });
+
+test('SIN-319: host pages share unified dark mode tokens and Docs dark input border meets 3:1 contrast', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'sintheto-host-dark-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  const server = createAppServer({
+    registry: createBuiltinRegistry(),
+    storage: createMemoryStorage(),
+    getDefinitions: () => ({ apps: new Map(), errors: [] }),
+    mountStudio: srv => mountShowcaseStudio(srv, dir)
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => new Promise(done => { server.close(done); server.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+
+  for (const route of [docsPath, getStartedPath, studioPath, studioPath + '/builder', studioPath + '/guide']) {
+    const html = await (await fetch(origin + route)).text();
+    assert.match(html, /color-scheme:light dark/, route + ' supports dark mode');
+    assert.match(html, /@media\(prefers-color-scheme:dark\)\{:root\{--sin-canvas:#101525;--sin-surface:#192237;/, route + ' uses shared dark palette');
+  }
+
+  const docsHtml = await (await fetch(origin + docsPath)).text();
+  assert.doesNotMatch(docsHtml, /#12101a|#1b1826|#453d63/);
+  const darkInput = docsHtml.match(/@media\(prefers-color-scheme:dark\)\{:root\{[^}]*--sin-input-border:(#[0-9a-f]{6})/i)?.[1];
+  const darkSurface = docsHtml.match(/@media\(prefers-color-scheme:dark\)\{:root\{[^}]*--sin-surface:(#[0-9a-f]{6})/i)?.[1];
+  assert.ok(darkInput && darkSurface);
+  const luminance = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
+    .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [luminance(darkInput), luminance(darkSurface)].sort((a, b) => b - a);
+  assert.ok((hi + 0.05) / (lo + 0.05) >= 3, 'Docs dark inputBorder contrast >= 3:1');
+});
