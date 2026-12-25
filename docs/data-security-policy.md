@@ -29,3 +29,7 @@ This policy governs pilot and self-hosted Sintheto deployments using [data-gover
 
 - **Dependencies**: Sintheto ships with zero third-party runtime dependencies (`AGENTS.md`). Every optional package (such as `@pallattu/*`) must declare zero transitive runtime dependencies.
 - **Vulnerability reporting**: follow [SECURITY.md](../SECURITY.md) through private owner contact; target acknowledgment is within 24 hours, compromised connection revocation within 15 minutes (`connectionStore.revoke`), and full restore recovery within 30 minutes.
+
+## Self-hosted vs. upstream boundary
+
+The deploying operator acts as the data controller for any records processed by a self-hosted instance. Upstream Sintheto maintainers do not host, monitor, or back up self-hosted deployments and provide the software under Apache-2.0 without warranty or SLA.

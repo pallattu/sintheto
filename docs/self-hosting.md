@@ -77,3 +77,7 @@ workspaces. Embedded servers use the same local HTTP runtime as the CLI;
 they are not frontend widget libraries or a public hosting service.
 The examples bind to loopback. Do not expose the development server or
 Studio to the public internet.
+
+## Operator responsibilities
+
+When deploying `@pallattu/sintheto` on your own infrastructure, you act as the service operator and data controller responsible for TLS/HTTPS, network isolation, authentication, secret rotation, backups, uptime, user-facing Privacy/Terms notices, and applicable regulatory compliance. Upstream source code is provided under Apache-2.0 with no SLA or support guarantee.

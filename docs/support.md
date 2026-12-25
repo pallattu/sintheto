@@ -15,3 +15,7 @@ Use the channels and checklist below when reporting bugs, asking deployment ques
 ## Security issues
 
 Do not file suspected vulnerabilities in public issue threads. Follow [SECURITY.md](../SECURITY.md) and the [data & security operating policy](data-security-policy.md) to report privately to the project owner with synthetic reproduction steps and redacted identifiers.
+
+## Operational commitments
+
+Sintheto is maintained on a best-effort, personal, noncommercial basis with no SLA, uptime guarantee, or guaranteed issue-response time. Self-hosting operators are responsible for production support and incident handling in their own deployments.

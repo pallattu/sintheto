@@ -45,3 +45,7 @@ Use `node scripts/benchmark-limits.mjs`, `node scripts/benchmark-mixed.mjs`, and
 | Worker scan lag (due timers) | `13.11 ms` file / `11.60 ms` SQLite (100 due of 1,000 rows) | `<= 500 ms` | `> 25,000` rows / `2,500` due (`73.72 ms` file / `93.77 ms` SQLite) | Measured |
 | CSV batch preview and import | `2.58 ms` preview, `2.48 ms` commit (500 rows) | `<= 500 ms` | Within target on 500-row batches | Measured |
 | Recovery time (backup + restore) | `< 10 ms` snapshot ops on 1.5k synthetic rows; `<= 30 min` RTO target | Confirm with pilot | Within target on synthetic snapshot | Measured |
+
+## Pre-pilot disclaimer
+
+Any Sintheto pilot is voluntary, personal, and noncommercial, provided under Apache-2.0 without warranty or SLA. Pilot participants should use synthetic or non-regulated operational data only (no payment card data / PCI, protected health information / PHI, or government ID numbers).

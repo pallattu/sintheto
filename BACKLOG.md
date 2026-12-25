@@ -366,16 +366,16 @@ These results describe earlier checks. See the open v0.3 tickets for cases those
 
 Cross-reference central standards and draft templates in `pallattu/pallattu-governance` (private repository). Keep documentation and hosted previews aligned with runtime behavior.
 
-- [ ] **`SIN-920` [P0] Clarify self-hosted vs. hosted responsibilities and operational non-commitments**
+- [x] **`SIN-920` [P0] Clarify self-hosted vs. hosted responsibilities and operational non-commitments** *(Updated `README.md`, `docs/self-hosting.md`, `docs/support.md`, and `docs/data-security-policy.md`.)*
   - Update `README.md`, `docs/self-hosting.md`, `docs/support.md`, and `docs/data-security-policy.md` using `pallattu/pallattu-governance/templates/SELF-HOSTED-VS-HOSTED-RESPONSIBILITIES-DRAFT.md`.
   - State clearly that Sintheto is a personal, noncommercial open-source project with no SLA, uptime, or support guarantee, and that self-hosting operators are solely responsible as data controllers for hosting, TLS, backups, access control, regulatory compliance, and data-subject rights.
-- [ ] **`SIN-921` [P0] Pre-pilot legal and data-exclusion disclaimers (`SIN-801`, `SIN-802`)**
+- [x] **`SIN-921` [P0] Pre-pilot legal and data-exclusion disclaimers (`SIN-801`, `SIN-802`)** *(Added pre-pilot disclaimer to `docs/pilot-charter.md`.)*
   - Add an explicit draft noncommercial, no-warranty, no-regulated-data (no PCI, PHI, or government IDs) disclaimer to `docs/pilot-charter.md` before inviting any external pilot users.
 - [ ] **`SIN-922` [P1] Hosted-service legal gate (`SIN-508`)**
   - Do not launch hosted Studio or managed app hosting until Hosted Terms of Service (warranty/liability/acceptable use), Privacy Policy, and data-processing boundaries are completed under `pallattu/pallattu-governance`.
-- [ ] **`SIN-923` [P1] External AI provider and connector privacy disclosures (`SIN-406`, `SIN-412`, `SIN-701`, `SIN-706`)**
+- [x] **`SIN-923` [P1] External AI provider and connector privacy disclosures (`SIN-406`, `SIN-412`, `SIN-701`, `SIN-706`)** *(Added data-flow and consent notices to `docs/authoring.md` and `docs/connectors.md`.)*
   - Document what blueprint or prompt data leaves the local host when an operator configures a live AI model provider or external connector, requiring explicit operator consent and secret redaction.
-- [ ] **`SIN-924` [P2] Release legal and licensing verification**
+- [x] **`SIN-924` [P2] Release legal and licensing verification** *(Added license, NOTICE, and release-checklist verification to `docs/release-readiness.md`.)*
   - Integrate Apache-2.0 `LICENSE`, `NOTICE`, zero-dependency check, and `pallattu/pallattu-governance/RELEASE-CHECKLIST.md` into `docs/release-readiness.md`.
 
 ## Visual Studio Builder
