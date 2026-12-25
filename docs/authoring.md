@@ -140,3 +140,7 @@ are not migrations or approvals; review changes before deploying, particularly
 new or modified workflow actions.
 
 For repeatable synthetic jobs, request data, and the live-provider gate, see [Authoring evaluation](authoring-evaluation.md).
+
+## External AI provider data flow
+
+Live AI authoring is opt-in and driven by operator-supplied credentials. When enabled, blueprint context and authoring prompts are transmitted to the configured provider under that provider's terms and privacy policy. Obtain explicit operator consent, redact secrets before sending, and exclude regulated personal data.

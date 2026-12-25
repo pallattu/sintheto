@@ -45,3 +45,9 @@ Repository authentication for publishing uses either:
 
 - Granular npm publish token secret `NPM_TOKEN` in GitHub Settings (`Settings -> Secrets and variables -> Actions`), OR
 - npm OIDC Trusted Publishing (`id-token: write`) linked to `pallattu/sintheto` and `publish-npm.yml`.
+
+## Legal, licensing, and governance checklist
+
+- Preserve Apache-2.0 `LICENSE` and `NOTICE` verbatim and verify zero unapproved runtime dependencies (`npm ls --all`).
+- Verify self-hosted vs. hosted responsibility notices and external AI/connector disclosures remain accurate.
+- Complete `RELEASE-CHECKLIST.md` in `pallattu/pallattu-governance` prior to publishing releases.

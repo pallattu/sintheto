@@ -326,3 +326,7 @@ Inbound webhooks and paginated pull syncs live in [connector-sync.mjs](../src/co
 - **Resumable cursor & backfill**: `runScheduledSync` commits each fetched page's records and `nextCursor` atomically so an interrupted multi-page sync resumes cleanly from the last completed page, while `mode: 'backfill'` processes historical pages without regressing newer records or overwriting the live incremental cursor.
 
 See [compatibility matrix & pack support](compatibility.md) for exact supported pack versions, permissions, fallbacks, and preflight diagnostics, and [webhook ERP connector example](../examples/webhook-connector/README.md) for a complete runnable HTTP integration using `createConnectionStore` and `createDeliveryQueue`.
+
+## External connector data flow
+
+External connectors transmit only the mapped fields configured for each workflow to operator-selected third-party systems. Operators are responsible for configuring least-privilege credentials, rotating secrets, obtaining consent, and reviewing destination privacy policies.
