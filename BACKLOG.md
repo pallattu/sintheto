@@ -362,6 +362,22 @@ These results describe earlier checks. See the open v0.3 tickets for cases those
 - [x] **SIN-804a Run flagship browsers through the release verifier.** The opt-in command takes an explicit temporary Chromium driver and screenshot directory, tests both current demo workflows at desktop and phone widths, and requires all four scenarios in its evidence. Device and assistive-technology sign-off remains under SIN-311.
 - [ ] **SIN-805 Set the launch quality bar and make the release decision.** Use the evidence from SIN-009, SIN-311, SIN-405, and the pilot to assess usability, accessibility, reliability, restore, and support readiness. **Done when** the owner can review the evidence, open issues, and supported deployment scope in one place and decide whether to launch. *(Scorecard prepared in [launch-readiness-scorecard.md](docs/launch-readiness-scorecard.md); awaits external pilot, live model, device, and owner sign-off.)*
 
+## Legal, privacy, security, and release governance
+
+Cross-reference central standards and draft templates in `pallattu/pallattu-governance` (private repository). Keep documentation and hosted previews aligned with runtime behavior.
+
+- [ ] **`SIN-920` [P0] Clarify self-hosted vs. hosted responsibilities and operational non-commitments**
+  - Update `README.md`, `docs/self-hosting.md`, `docs/support.md`, and `docs/data-security-policy.md` using `pallattu/pallattu-governance/templates/SELF-HOSTED-VS-HOSTED-RESPONSIBILITIES-DRAFT.md`.
+  - State clearly that Sintheto is a personal, noncommercial open-source project with no SLA, uptime, or support guarantee, and that self-hosting operators are solely responsible as data controllers for hosting, TLS, backups, access control, regulatory compliance, and data-subject rights.
+- [ ] **`SIN-921` [P0] Pre-pilot legal and data-exclusion disclaimers (`SIN-801`, `SIN-802`)**
+  - Add an explicit draft noncommercial, no-warranty, no-regulated-data (no PCI, PHI, or government IDs) disclaimer to `docs/pilot-charter.md` before inviting any external pilot users.
+- [ ] **`SIN-922` [P1] Hosted-service legal gate (`SIN-508`)**
+  - Do not launch hosted Studio or managed app hosting until Hosted Terms of Service (warranty/liability/acceptable use), Privacy Policy, and data-processing boundaries are completed under `pallattu/pallattu-governance`.
+- [ ] **`SIN-923` [P1] External AI provider and connector privacy disclosures (`SIN-406`, `SIN-412`, `SIN-701`, `SIN-706`)**
+  - Document what blueprint or prompt data leaves the local host when an operator configures a live AI model provider or external connector, requiring explicit operator consent and secret redaction.
+- [ ] **`SIN-924` [P2] Release legal and licensing verification**
+  - Integrate Apache-2.0 `LICENSE`, `NOTICE`, zero-dependency check, and `pallattu/pallattu-governance/RELEASE-CHECKLIST.md` into `docs/release-readiness.md`.
+
 ## Visual Studio Builder
 
 - [x] **SIN-901 Three-pane Studio Builder shell and live JSON workbench.** Added `/__sintheto/studio/builder` ([studio-builder.mjs](src/studio-builder.mjs), [studio-builder-client.mjs](src/studio-builder-client.mjs), exported to `studio/builder/index.html` in [build-demo.mjs](scripts/build-demo.mjs)) featuring a three-pane workspace (Pages/Components rail, Canvas + live JSON Source with Split/Canvas/JSON, Desktop/Phone, Light/Dark toggles, and Inspector rail), starter and blank app loading, Undo/Redo, live v1 blueprint validation, Copy JSON, Download `.json`, and Import `.json`. Verified in [studio-builder.test.mjs](test/studio-builder.test.mjs) and [demo-build.test.mjs](test/demo-build.test.mjs).
