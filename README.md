@@ -218,3 +218,7 @@ Sintheto is licensed under the [Apache License, Version 2.0](LICENSE). See [NOTI
 ## Self-hosted vs. hosted responsibilities
 
 Sintheto is a personal, noncommercial open-source project operated by Jacob George (not a registered legal entity), licensed under Apache-2.0 and provided **"AS IS"** with no SLA, guaranteed uptime, or dedicated support window. When you self-host or embed `@pallattu/sintheto`, you act as the operator and data controller responsible for infrastructure security, TLS, access control, backups, end-user notices, and regulatory compliance.
+
+## Accessibility
+
+See the [accessibility statement](ACCESSIBILITY.md) for our accessibility target and how to report barriers.
